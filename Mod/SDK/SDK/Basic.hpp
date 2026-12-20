@@ -39,7 +39,7 @@
 
 #define DUMPER_7_UE_VERSION_MAJOR 5
 #define DUMPER_7_UE_VERSION_MINOR 4
-#define DUMPER_7_UE_VERSION_STRING "5.4.4-2980+++Halfsword+Main"
+#define DUMPER_7_UE_VERSION_STRING "5.4.4-2705+++Halfsword+Main"
 #define DUMPER_7_GAME_NAME "HalfswordUE5"
 
 #include <string>

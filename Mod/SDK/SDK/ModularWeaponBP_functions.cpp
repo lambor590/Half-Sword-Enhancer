@@ -240,54 +240,6 @@ void AModularWeaponBP_C::Collision_Hit(class UPrimitiveComponent* Hit_Component,
 }
 
 
-// Function ModularWeaponBP.ModularWeaponBP_C.Event Check Stuck In Static Mesh
-// (BlueprintCallable, BlueprintEvent)
-
-void AModularWeaponBP_C::Event_Check_Stuck_In_Static_Mesh()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check Stuck In Static Mesh", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function ModularWeaponBP.ModularWeaponBP_C.Event Force Reenable Static Mesh Collision
-// (BlueprintCallable, BlueprintEvent)
-
-void AModularWeaponBP_C::Event_Force_Reenable_Static_Mesh_Collision()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Force Reenable Static Mesh Collision", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function ModularWeaponBP.ModularWeaponBP_C.Event Just Dropped
-// (BlueprintCallable, BlueprintEvent)
-
-void AModularWeaponBP_C::Event_Just_Dropped()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Just Dropped", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function ModularWeaponBP.ModularWeaponBP_C.Event Just Picked Up
-// (BlueprintCallable, BlueprintEvent)
-
-void AModularWeaponBP_C::Event_Just_Picked_Up()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Just Picked Up", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function ModularWeaponBP.ModularWeaponBP_C.Event Reenable Last Parent Collision
 // (BlueprintCallable, BlueprintEvent)
 
@@ -295,18 +247,6 @@ void AModularWeaponBP_C::Event_Reenable_Last_Parent_Collision()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reenable Last Parent Collision", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function ModularWeaponBP.ModularWeaponBP_C.Event Remove Gifted Tag
-// (BlueprintCallable, BlueprintEvent)
-
-void AModularWeaponBP_C::Event_Remove_Gifted_Tag()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Remove Gifted Tag", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -440,19 +380,13 @@ void AModularWeaponBP_C::Set_Up_Module(class UStaticMeshComponent* Part, class U
 
 // Function ModularWeaponBP.ModularWeaponBP_C.Set Weapon Damping Drop
 // (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// const class UObject*                    Parent_To_Remove                                       (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 
-void AModularWeaponBP_C::Set_Weapon_Damping_Drop(const class UObject* Parent_To_Remove)
+void AModularWeaponBP_C::Set_Weapon_Damping_Drop()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Weapon Damping Drop", FnName));
 
-	Params::ModularWeaponBP_C_Set_Weapon_Damping_Drop Parms{};
-
-	Parms.Parent_To_Remove = Parent_To_Remove;
-
-	UObject::ProcessEvent(Func, &Parms);
+	UObject::ProcessEvent(Func, nullptr);
 }
 
 

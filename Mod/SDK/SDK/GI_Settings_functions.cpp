@@ -94,54 +94,6 @@ void UGI_Settings_C::ExecuteUbergraph_GI_Settings(int32 EntryPoint)
 }
 
 
-// Function GI_Settings.GI_Settings_C.Generate Armor
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// Enum_Ranks                              Tier                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// EArmorSlots_Enum                        Slot                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Module_Spawn_Chance                                    (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Mercenary_Colors                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Force_Armor_Metal_Material                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// ESteel_Type                             Armor_Steel_Type_Forced                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// ESecondaryMetal_Type                    Armor_Metal_Pieces_Type_Forced                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Black_Colors                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// struct FStr_Passport_Armor1*            Armor_Passport                                         (Parm, OutParm, HasGetValueTypeHash)
-
-void UGI_Settings_C::Generate_Armor(Enum_Ranks Tier, EArmorSlots_Enum Slot, double Module_Spawn_Chance, bool Mercenary_Colors, bool Force_Armor_Metal_Material, ESteel_Type Armor_Steel_Type_Forced, ESecondaryMetal_Type Armor_Metal_Pieces_Type_Forced, bool Black_Colors, struct FStr_Passport_Armor1* Armor_Passport)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Armor", FnName));
-
-	Params::GI_Settings_C_Generate_Armor Parms{};
-
-	Parms.Tier = Tier;
-	Parms.Slot = Slot;
-	Parms.Module_Spawn_Chance = Module_Spawn_Chance;
-	Parms.Mercenary_Colors = Mercenary_Colors;
-	Parms.Force_Armor_Metal_Material = Force_Armor_Metal_Material;
-	Parms.Armor_Steel_Type_Forced = Armor_Steel_Type_Forced;
-	Parms.Armor_Metal_Pieces_Type_Forced = Armor_Metal_Pieces_Type_Forced;
-	Parms.Black_Colors = Black_Colors;
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (Armor_Passport != nullptr)
-		*Armor_Passport = std::move(Parms.Armor_Passport);
-}
-
-
-// Function GI_Settings.GI_Settings_C.Generate Character
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void UGI_Settings_C::Generate_Character()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Character", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function GI_Settings.GI_Settings_C.Generate Mercenaries
 // (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
 
@@ -151,38 +103,6 @@ void UGI_Settings_C::Generate_Mercenaries()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Mercenaries", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function GI_Settings.GI_Settings_C.Generate Weapon
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// Enum_WeaponType                         Weapon_Type_Enum                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// Enum_Ranks                              Tier                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Spawn_Specific_Weapon                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// class UClass*                           Specific_Class                                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// const struct FStr_Passport_Weapon1&     Specific_Passport                                      (BlueprintVisible, BlueprintReadOnly, Parm, NoDestructor, HasGetValueTypeHash)
-// Enum_WeaponType_Specific                Weapon_Type_Specific                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// struct FStr_Passport_Weapon1*           Weapon_Passport                                        (Parm, OutParm, NoDestructor, HasGetValueTypeHash)
-
-void UGI_Settings_C::Generate_Weapon(Enum_WeaponType Weapon_Type_Enum, Enum_Ranks Tier, bool Spawn_Specific_Weapon, class UClass* Specific_Class, const struct FStr_Passport_Weapon1& Specific_Passport, Enum_WeaponType_Specific Weapon_Type_Specific, struct FStr_Passport_Weapon1* Weapon_Passport)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Weapon", FnName));
-
-	Params::GI_Settings_C_Generate_Weapon Parms{};
-
-	Parms.Weapon_Type_Enum = Weapon_Type_Enum;
-	Parms.Tier = Tier;
-	Parms.Spawn_Specific_Weapon = Spawn_Specific_Weapon;
-	Parms.Specific_Class = Specific_Class;
-	Parms.Specific_Passport = std::move(Specific_Passport);
-	Parms.Weapon_Type_Specific = Weapon_Type_Specific;
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (Weapon_Passport != nullptr)
-		*Weapon_Passport = std::move(Parms.Weapon_Passport);
 }
 
 
@@ -283,24 +203,6 @@ void UGI_Settings_C::Reset_Player_Character()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Player Character", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function GI_Settings.GI_Settings_C.Save Abyss Progress
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// bool                                    Extracted                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UGI_Settings_C::Save_Abyss_Progress(bool Extracted)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Save Abyss Progress", FnName));
-
-	Params::GI_Settings_C_Save_Abyss_Progress Parms{};
-
-	Parms.Extracted = Extracted;
-
-	UObject::ProcessEvent(Func, &Parms);
 }
 
 

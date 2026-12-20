@@ -116,9 +116,8 @@ void ABP_Armor_Master_C::ReceiveBeginPlay()
 // class USkeletalMeshComponent*           AddedArmorMesh                                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
 // const struct FStr_Passport_Armor1&      Passport                                               (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 // class UMaterialInstanceDynamic*         SetupArmorDynamicMaterial                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// bool                                    Core                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void ABP_Armor_Master_C::Setup_Armor_Material(class USkeletalMeshComponent* AddedArmorMesh, const struct FStr_Passport_Armor1& Passport, class UMaterialInstanceDynamic* SetupArmorDynamicMaterial, bool Core)
+void ABP_Armor_Master_C::Setup_Armor_Material(class USkeletalMeshComponent* AddedArmorMesh, const struct FStr_Passport_Armor1& Passport, class UMaterialInstanceDynamic* SetupArmorDynamicMaterial)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Setup Armor Material", FnName));
@@ -128,7 +127,6 @@ void ABP_Armor_Master_C::Setup_Armor_Material(class USkeletalMeshComponent* Adde
 	Parms.AddedArmorMesh = AddedArmorMesh;
 	Parms.Passport = std::move(Passport);
 	Parms.SetupArmorDynamicMaterial = SetupArmorDynamicMaterial;
-	Parms.Core = Core;
 
 	UObject::ProcessEvent(Func, &Parms);
 }

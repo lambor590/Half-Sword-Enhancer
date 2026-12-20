@@ -514,30 +514,18 @@ void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_CheckBox_0_K2Node_Compo
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_ClothArmorFilter_Btn_K2Node_ComponentBoundEvent_41_OnButtonClickedEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_ClothArmorFilter_Btn_K2Node_ComponentBoundEvent_41_OnButtonClickedEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_ClothArmorFilter_Btn_K2Node_ComponentBoundEvent_41_OnButtonClickedEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_1_OnListItemScrolledIntoViewDynamic__DelegateSignature
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature
 // (BlueprintEvent)
 // Parameters:
 // class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 // class UUserWidget*                      Widget                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
 
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_1_OnListItemScrolledIntoViewDynamic__DelegateSignature(class UObject* Item_0, class UUserWidget* Widget)
+void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature(class UObject* Item_0, class UUserWidget* Widget)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_1_OnListItemScrolledIntoViewDynamic__DelegateSignature", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature", FnName));
 
-	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_1_OnListItemScrolledIntoViewDynamic__DelegateSignature Parms{};
+	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature Parms{};
 
 	Parms.Item_0 = Item_0;
 	Parms.Widget = Widget;
@@ -546,74 +534,18 @@ void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2N
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_46_OnListEntryInitializedDynamic__DelegateSignature
-// (BlueprintEvent)
-// Parameters:
-// class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UUserWidget*                      Widget                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_46_OnListEntryInitializedDynamic__DelegateSignature(class UObject* Item_0, class UUserWidget* Widget)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_46_OnListEntryInitializedDynamic__DelegateSignature", FnName));
-
-	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_46_OnListEntryInitializedDynamic__DelegateSignature Parms{};
-
-	Parms.Item_0 = Item_0;
-	Parms.Widget = Widget;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_47_SimpleListItemEventDynamic__DelegateSignature
-// (BlueprintEvent)
-// Parameters:
-// class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_47_SimpleListItemEventDynamic__DelegateSignature(class UObject* Item_0)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_47_SimpleListItemEventDynamic__DelegateSignature", FnName));
-
-	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_47_SimpleListItemEventDynamic__DelegateSignature Parms{};
-
-	Parms.Item_0 = Item_0;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_48_SimpleListItemEventDynamic__DelegateSignature
-// (BlueprintEvent)
-// Parameters:
-// class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_48_SimpleListItemEventDynamic__DelegateSignature(class UObject* Item_0)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_48_SimpleListItemEventDynamic__DelegateSignature", FnName));
-
-	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_48_SimpleListItemEventDynamic__DelegateSignature Parms{};
-
-	Parms.Item_0 = Item_0;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_49_OnItemIsHoveredChangedDynamic__DelegateSignature
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_21_OnItemIsHoveredChangedDynamic__DelegateSignature
 // (BlueprintEvent)
 // Parameters:
 // class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 // bool                                    bIsHovered                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_49_OnItemIsHoveredChangedDynamic__DelegateSignature(class UObject* Item_0, bool bIsHovered)
+void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_21_OnItemIsHoveredChangedDynamic__DelegateSignature(class UObject* Item_0, bool bIsHovered)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_49_OnItemIsHoveredChangedDynamic__DelegateSignature", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_21_OnItemIsHoveredChangedDynamic__DelegateSignature", FnName));
 
-	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2Node_ComponentBoundEvent_49_OnItemIsHoveredChangedDynamic__DelegateSignature Parms{};
+	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_21_OnItemIsHoveredChangedDynamic__DelegateSignature Parms{};
 
 	Parms.Item_0 = Item_0;
 	Parms.bIsHovered = bIsHovered;
@@ -622,63 +554,39 @@ void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_InventoryItems_List_K2N
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_MetalArmorFilter_Btn_K2Node_ComponentBoundEvent_40_OnButtonClickedEvent__DelegateSignature
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_24_SimpleListItemEventDynamic__DelegateSignature
 // (BlueprintEvent)
+// Parameters:
+// class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_MetalArmorFilter_Btn_K2Node_ComponentBoundEvent_40_OnButtonClickedEvent__DelegateSignature()
+void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_24_SimpleListItemEventDynamic__DelegateSignature(class UObject* Item_0)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_MetalArmorFilter_Btn_K2Node_ComponentBoundEvent_40_OnButtonClickedEvent__DelegateSignature", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_24_SimpleListItemEventDynamic__DelegateSignature", FnName));
 
-	UObject::ProcessEvent(Func, nullptr);
+	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_24_SimpleListItemEventDynamic__DelegateSignature Parms{};
+
+	Parms.Item_0 = Item_0;
+
+	UObject::ProcessEvent(Func, &Parms);
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_PolearmsWeaponFilter_Btn_K2Node_ComponentBoundEvent_45_OnButtonClickedEvent__DelegateSignature
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_3_SimpleListItemEventDynamic__DelegateSignature
 // (BlueprintEvent)
+// Parameters:
+// class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_PolearmsWeaponFilter_Btn_K2Node_ComponentBoundEvent_45_OnButtonClickedEvent__DelegateSignature()
+void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_3_SimpleListItemEventDynamic__DelegateSignature(class UObject* Item_0)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_PolearmsWeaponFilter_Btn_K2Node_ComponentBoundEvent_45_OnButtonClickedEvent__DelegateSignature", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_3_SimpleListItemEventDynamic__DelegateSignature", FnName));
 
-	UObject::ProcessEvent(Func, nullptr);
-}
+	Params::UI_Tavern_Inventory_C_BndEvt__UI_Tavern_Inventory_Player_Items_List_K2Node_ComponentBoundEvent_3_SimpleListItemEventDynamic__DelegateSignature Parms{};
 
+	Parms.Item_0 = Item_0;
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_RangedWeaponFilter_Btn_K2Node_ComponentBoundEvent_42_OnButtonClickedEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_RangedWeaponFilter_Btn_K2Node_ComponentBoundEvent_42_OnButtonClickedEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_RangedWeaponFilter_Btn_K2Node_ComponentBoundEvent_42_OnButtonClickedEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_ShieldWeaponFilter_Btn_K2Node_ComponentBoundEvent_44_OnButtonClickedEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_ShieldWeaponFilter_Btn_K2Node_ComponentBoundEvent_44_OnButtonClickedEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_ShieldWeaponFilter_Btn_K2Node_ComponentBoundEvent_44_OnButtonClickedEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.BndEvt__UI_Tavern_Inventory_ShortMeleeWeaponFilter_Btn_K2Node_ComponentBoundEvent_43_OnButtonClickedEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::BndEvt__UI_Tavern_Inventory_ShortMeleeWeaponFilter_Btn_K2Node_ComponentBoundEvent_43_OnButtonClickedEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Tavern_Inventory_ShortMeleeWeaponFilter_Btn_K2Node_ComponentBoundEvent_43_OnButtonClickedEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
+	UObject::ProcessEvent(Func, &Parms);
 }
 
 
@@ -784,24 +692,6 @@ void UUI_Tavern_Inventory_C::ED_Check_Arming_Points_Event()
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Event Item Clicked
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UObject*                          Item_0                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::Event_Item_Clicked(class UObject* Item_0)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Item Clicked", FnName));
-
-	Params::UI_Tavern_Inventory_C_Event_Item_Clicked Parms{};
-
-	Parms.Item_0 = Item_0;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.ExecuteUbergraph_UI_Tavern_Inventory
 // (Final, UbergraphFunction, HasDefaults)
 // Parameters:
@@ -820,94 +710,10 @@ void UUI_Tavern_Inventory_C::ExecuteUbergraph_UI_Tavern_Inventory(int32 EntryPoi
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.FillItemsList
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::FillItemsList()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"FillItemsList", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Get Character Name Text
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// class FText                             ReturnValue                                            (Parm, OutParm, ReturnParm)
-
-class FText UUI_Tavern_Inventory_C::Get_Character_Name_Text()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Character Name Text", FnName));
-
-	Params::UI_Tavern_Inventory_C_Get_Character_Name_Text Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Get Current Rank Brush
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FSlateBrush                      ReturnValue                                            (Parm, OutParm, ReturnParm)
-
-struct FSlateBrush UUI_Tavern_Inventory_C::Get_Current_Rank_Brush()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Current Rank Brush", FnName));
-
-	Params::UI_Tavern_Inventory_C_Get_Current_Rank_Brush Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Get Current Reputation Value
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// float                                   ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-float UUI_Tavern_Inventory_C::Get_Current_Reputation_Value()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Current Reputation Value", FnName));
-
-	Params::UI_Tavern_Inventory_C_Get_Current_Reputation_Value Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Get Next Rank Brush
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FSlateBrush                      ReturnValue                                            (Parm, OutParm, ReturnParm)
-
-struct FSlateBrush UUI_Tavern_Inventory_C::Get_Next_Rank_Brush()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Next Rank Brush", FnName));
-
-	Params::UI_Tavern_Inventory_C_Get_Next_Rank_Brush Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
 // Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Get Player Character
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
-// struct FStr_Passport_Character1         ReturnValue                                            (Parm, OutParm, ReturnParm, ContainsInstancedReference, HasGetValueTypeHash)
+// struct FStr_Passport_Character1         ReturnValue                                            (Parm, OutParm, ReturnParm, HasGetValueTypeHash)
 
 struct FStr_Passport_Character1 UUI_Tavern_Inventory_C::Get_Player_Character()
 {
@@ -1840,6 +1646,42 @@ struct FSlateBrush UUI_Tavern_Inventory_C::GetBrush_7()
 }
 
 
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetBrush_8
+// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
+// Parameters:
+// struct FSlateBrush                      ReturnValue                                            (Parm, OutParm, ReturnParm)
+
+struct FSlateBrush UUI_Tavern_Inventory_C::GetBrush_8()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetBrush_8", FnName));
+
+	Params::UI_Tavern_Inventory_C_GetBrush_8 Parms{};
+
+	UObject::ProcessEvent(Func, &Parms);
+
+	return Parms.ReturnValue;
+}
+
+
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetBrush_9
+// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
+// Parameters:
+// struct FSlateBrush                      ReturnValue                                            (Parm, OutParm, ReturnParm)
+
+struct FSlateBrush UUI_Tavern_Inventory_C::GetBrush_9()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetBrush_9", FnName));
+
+	Params::UI_Tavern_Inventory_C_GetBrush_9 Parms{};
+
+	UObject::ProcessEvent(Func, &Parms);
+
+	return Parms.ReturnValue;
+}
+
+
 // Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetCheckedState
 // (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
@@ -2200,6 +2042,24 @@ class FText UUI_Tavern_Inventory_C::GetText_0()
 }
 
 
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetText_1
+// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
+// Parameters:
+// class FText                             ReturnValue                                            (Parm, OutParm, ReturnParm)
+
+class FText UUI_Tavern_Inventory_C::GetText_1()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_1", FnName));
+
+	Params::UI_Tavern_Inventory_C_GetText_1 Parms{};
+
+	UObject::ProcessEvent(Func, &Parms);
+
+	return Parms.ReturnValue;
+}
+
+
 // Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetValue
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
@@ -2229,6 +2089,24 @@ float UUI_Tavern_Inventory_C::GetValue_0()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetValue_0", FnName));
 
 	Params::UI_Tavern_Inventory_C_GetValue_0 Parms{};
+
+	UObject::ProcessEvent(Func, &Parms);
+
+	return Parms.ReturnValue;
+}
+
+
+// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetValue_1
+// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
+// Parameters:
+// float                                   ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+
+float UUI_Tavern_Inventory_C::GetValue_1()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetValue_1", FnName));
+
+	Params::UI_Tavern_Inventory_C_GetValue_1 Parms{};
 
 	UObject::ProcessEvent(Func, &Parms);
 
@@ -2380,28 +2258,6 @@ ESlateVisibility UUI_Tavern_Inventory_C::GetVisibility_7()
 }
 
 
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.GetWeaponType
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// const struct FStr_Passport_Weapon1&     Passport                                               (BlueprintVisible, BlueprintReadOnly, Parm, NoDestructor, HasGetValueTypeHash)
-// EInventory_ItemFilter_Enum*             WeaponType                                             (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::GetWeaponType(const struct FStr_Passport_Weapon1& Passport, EInventory_ItemFilter_Enum* WeaponType)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetWeaponType", FnName));
-
-	Params::UI_Tavern_Inventory_C_GetWeaponType Parms{};
-
-	Parms.Passport = std::move(Passport);
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (WeaponType != nullptr)
-		*WeaponType = Parms.WeaponType;
-}
-
-
 // Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.PreConstruct
 // (BlueprintCosmetic, Event, Public, BlueprintEvent)
 // Parameters:
@@ -2479,68 +2335,6 @@ void UUI_Tavern_Inventory_C::Set_Up_Trader_Item(class UObject* Item_0, class UOb
 	Parms.Widget = Widget;
 
 	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.SetItemTypeFilter
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// EInventory_ItemFilter_Enum              TypeToFilter                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::SetItemTypeFilter(EInventory_ItemFilter_Enum TypeToFilter)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"SetItemTypeFilter", FnName));
-
-	Params::UI_Tavern_Inventory_C_SetItemTypeFilter Parms{};
-
-	Parms.TypeToFilter = TypeToFilter;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.SetupBrushes
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::SetupBrushes()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"SetupBrushes", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.Tick
-// (BlueprintCosmetic, Event, Public, BlueprintEvent)
-// Parameters:
-// const struct FGeometry&                 MyGeometry                                             (BlueprintVisible, BlueprintReadOnly, Parm, IsPlainOldData, NoDestructor)
-// float                                   InDeltaTime                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Tavern_Inventory_C::Tick(const struct FGeometry& MyGeometry, float InDeltaTime)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Tick", FnName));
-
-	Params::UI_Tavern_Inventory_C_Tick Parms{};
-
-	Parms.MyGeometry = std::move(MyGeometry);
-	Parms.InDeltaTime = InDeltaTime;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Tavern_Inventory.UI_Tavern_Inventory_C.UpdateReputationProgressBar
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void UUI_Tavern_Inventory_C::UpdateReputationProgressBar()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UpdateReputationProgressBar", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 

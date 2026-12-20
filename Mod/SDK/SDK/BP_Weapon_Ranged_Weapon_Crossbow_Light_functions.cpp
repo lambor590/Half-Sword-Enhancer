@@ -16,84 +16,6 @@
 
 SDK_NAMESPACE_START
 
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_L_K2Node_ComponentBoundEvent_2_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_L_K2Node_ComponentBoundEvent_2_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_L_K2Node_ComponentBoundEvent_2_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_L_K2Node_ComponentBoundEvent_2_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_R_K2Node_ComponentBoundEvent_1_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_R_K2Node_ComponentBoundEvent_1_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_R_K2Node_ComponentBoundEvent_1_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_BndEvt__BP_Weapon_Ranged_Weapon_Crossbow_Light_CM_Test_Shoulder_R_K2Node_ComponentBoundEvent_1_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.BndEvt__BP_Weapon_Ranged_Weapon_Pistol_CM_Test_Stock_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::BndEvt__BP_Weapon_Ranged_Weapon_Pistol_CM_Test_Stock_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__BP_Weapon_Ranged_Weapon_Pistol_CM_Test_Stock_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_BndEvt__BP_Weapon_Ranged_Weapon_Pistol_CM_Test_Stock_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Event Add Bolt
 // (BlueprintCallable, BlueprintEvent)
 
@@ -106,31 +28,25 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Add_Bolt()
 }
 
 
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Event Load Bolt
+// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Event Add Bolt From Hand
 // (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class ABP_Weapon_Ranged_Projectle_Master_C*Loaded_Ammo_0                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Load_Bolt(class ABP_Weapon_Ranged_Projectle_Master_C* Loaded_Ammo_0)
+void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Add_Bolt_From_Hand()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Load Bolt", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Add Bolt From Hand", FnName));
 
-	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_Event_Load_Bolt Parms{};
-
-	Parms.Loaded_Ammo_0 = Loaded_Ammo_0;
-
-	UObject::ProcessEvent(Func, &Parms);
+	UObject::ProcessEvent(Func, nullptr);
 }
 
 
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Event Load String
+// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Event Load Bolt
 // (BlueprintCallable, BlueprintEvent)
 
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Load_String()
+void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Load_Bolt()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Load String", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Load Bolt", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -155,6 +71,18 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Quiver_Minus_Bolt()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Quiver Minus Bolt", FnName));
+
+	UObject::ProcessEvent(Func, nullptr);
+}
+
+
+// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Event Return Bolt to Quiver
+// (BlueprintCallable, BlueprintEvent)
+
+void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Return_Bolt_to_Quiver()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Return Bolt to Quiver", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -232,34 +160,33 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ExecuteUbergraph_BP_Weapon_Range
 }
 
 
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Unload Bolt
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class ABP_Weapon_Ranged_Projectle_Master_C**bolt                                                   (Parm, OutParm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
+// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Forget Loaded Bolt
+// (BlueprintCallable, BlueprintEvent)
 
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Unload_Bolt(class ABP_Weapon_Ranged_Projectle_Master_C** bolt)
+void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Forget_Loaded_Bolt()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unload Bolt", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Forget Loaded Bolt", FnName));
 
-	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_Unload_Bolt Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (bolt != nullptr)
-		*bolt = Parms.bolt;
+	UObject::ProcessEvent(Func, nullptr);
 }
 
 
-// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Unload String
-// (Public, BlueprintCallable, BlueprintEvent)
+// Function BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C.Release Bolt Representation
+// (BlueprintCallable, BlueprintEvent)
+// Parameters:
+// const struct FVector2D&                 NewParam                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Unload_String()
+void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Release_Bolt_Representation(const struct FVector2D& NewParam)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unload String", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Bolt Representation", FnName));
 
-	UObject::ProcessEvent(Func, nullptr);
+	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_Release_Bolt_Representation Parms{};
+
+	Parms.NewParam = std::move(NewParam);
+
+	UObject::ProcessEvent(Func, &Parms);
 }
 
 

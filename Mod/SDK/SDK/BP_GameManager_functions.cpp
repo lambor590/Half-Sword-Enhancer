@@ -73,12 +73,10 @@ void ABP_GameManager_C::Generate_Combat_Events()
 // Parameters:
 // int32                                   Amount_of_Characters_to_Spawn                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // double                                  Equipment_Budget                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// Enum_Ranks                              Tier                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// Enum_Nationalities                      Nationality                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    Champion                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Boss                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// Enum_Ranks                              Tier                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void ABP_GameManager_C::Generate_Random_Characters(int32 Amount_of_Characters_to_Spawn, double Equipment_Budget, Enum_Ranks Tier, Enum_Nationalities Nationality, bool Champion, bool Boss)
+void ABP_GameManager_C::Generate_Random_Characters(int32 Amount_of_Characters_to_Spawn, double Equipment_Budget, bool Champion, Enum_Ranks Tier)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Random Characters", FnName));
@@ -87,10 +85,8 @@ void ABP_GameManager_C::Generate_Random_Characters(int32 Amount_of_Characters_to
 
 	Parms.Amount_of_Characters_to_Spawn = Amount_of_Characters_to_Spawn;
 	Parms.Equipment_Budget = Equipment_Budget;
-	Parms.Tier = Tier;
-	Parms.Nationality = Nationality;
 	Parms.Champion = Champion;
-	Parms.Boss = Boss;
+	Parms.Tier = Tier;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -147,36 +143,6 @@ void ABP_GameManager_C::ReceiveBeginPlay()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function BP_GameManager.BP_GameManager_C.ReceiveDestroyed
-// (Event, Public, BlueprintEvent)
-
-void ABP_GameManager_C::ReceiveDestroyed()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveDestroyed", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function BP_GameManager.BP_GameManager_C.ReceiveTick
-// (Event, Public, BlueprintEvent)
-// Parameters:
-// float                                   DeltaSeconds                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void ABP_GameManager_C::ReceiveTick(float DeltaSeconds)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
-
-	Params::BP_GameManager_C_ReceiveTick Parms{};
-
-	Parms.DeltaSeconds = DeltaSeconds;
-
-	UObject::ProcessEvent(Func, &Parms);
 }
 
 

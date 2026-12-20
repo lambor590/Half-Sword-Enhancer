@@ -118,18 +118,6 @@ void ABP_HalfSwordGameMode_C::OnAudioFinished_Event()
 }
 
 
-// Function BP_HalfSwordGameMode.BP_HalfSwordGameMode_C.Plus Enemy
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void ABP_HalfSwordGameMode_C::Plus_Enemy()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Plus Enemy", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function BP_HalfSwordGameMode.BP_HalfSwordGameMode_C.ReceiveBeginPlay
 // (Event, Protected, BlueprintEvent)
 
@@ -167,18 +155,6 @@ void ABP_HalfSwordGameMode_C::UserConstructionScript()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function BP_HalfSwordGameMode.BP_HalfSwordGameMode_C.Win Match
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void ABP_HalfSwordGameMode_C::Win_Match()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Win Match", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

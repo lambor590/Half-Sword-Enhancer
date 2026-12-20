@@ -64,25 +64,13 @@ void UUI_Weapon_Reload_Crossbow_C::BndEvt__UI_Weapon_Reload_Crossbow_Button_1_K2
 }
 
 
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_6_OnButtonHoverEvent__DelegateSignature
+// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_8_OnButtonClickedEvent__DelegateSignature
 // (BlueprintEvent)
 
-void UUI_Weapon_Reload_Crossbow_C::BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_6_OnButtonHoverEvent__DelegateSignature()
+void UUI_Weapon_Reload_Crossbow_C::BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_8_OnButtonClickedEvent__DelegateSignature()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_6_OnButtonHoverEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_8_OnButtonHoverEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_Weapon_Reload_Crossbow_C::BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_8_OnButtonHoverEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_8_OnButtonHoverEvent__DelegateSignature", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Weapon_Reload_Crossbow_Button_2_K2Node_ComponentBoundEvent_8_OnButtonClickedEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -143,18 +131,6 @@ void UUI_Weapon_Reload_Crossbow_C::Construct()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Construct", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.Destruct
-// (BlueprintCosmetic, Event, Public, BlueprintEvent)
-
-void UUI_Weapon_Reload_Crossbow_C::Destruct()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Destruct", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -283,36 +259,6 @@ ESlateVisibility UUI_Weapon_Reload_Crossbow_C::GetVisibility_3()
 	UObject::ProcessEvent(Func, &Parms);
 
 	return Parms.ReturnValue;
-}
-
-
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.GetVisibility_4
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// ESlateVisibility                        ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-ESlateVisibility UUI_Weapon_Reload_Crossbow_C::GetVisibility_4()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetVisibility_4", FnName));
-
-	Params::UI_Weapon_Reload_Crossbow_C_GetVisibility_4 Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.Grab Bolt
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void UUI_Weapon_Reload_Crossbow_C::Grab_Bolt()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Bolt", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 
@@ -447,30 +393,6 @@ void UUI_Weapon_Reload_Crossbow_C::PreConstruct(bool IsDesignTime)
 	Parms.IsDesignTime = IsDesignTime;
 
 	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.Rearrange Bolts
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void UUI_Weapon_Reload_Crossbow_C::Rearrange_Bolts()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Rearrange Bolts", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Weapon_Reload_Crossbow.UI_Weapon_Reload_Crossbow_C.Release Bolt
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void UUI_Weapon_Reload_Crossbow_C::Release_Bolt()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Bolt", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 

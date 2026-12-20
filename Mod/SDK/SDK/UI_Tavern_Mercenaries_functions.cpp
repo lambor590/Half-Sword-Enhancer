@@ -273,7 +273,7 @@ void UUI_Tavern_Mercenaries_C::ExecuteUbergraph_UI_Tavern_Mercenaries(int32 Entr
 // Function UI_Tavern_Mercenaries.UI_Tavern_Mercenaries_C.Get Player Character
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
-// struct FStr_Passport_Character1         ReturnValue                                            (Parm, OutParm, ReturnParm, ContainsInstancedReference, HasGetValueTypeHash)
+// struct FStr_Passport_Character1         ReturnValue                                            (Parm, OutParm, ReturnParm, HasGetValueTypeHash)
 
 struct FStr_Passport_Character1 UUI_Tavern_Mercenaries_C::Get_Player_Character()
 {

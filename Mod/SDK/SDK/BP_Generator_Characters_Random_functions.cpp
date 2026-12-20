@@ -39,16 +39,12 @@ void ABP_Generator_Characters_Random_C::ExecuteUbergraph_BP_Generator_Characters
 // Parameters:
 // class UClass*                           Actor_Class                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 // Enum_Nationalities                      Nationality                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// Enum_Factions                           Faction                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // Enum_Ranks                              Tier                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    Is_Mercenary                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    Ignore_Budget                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Black_Knight                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Boss                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Is_Champion                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// struct FStr_Passport_Character1*        Character_Passport                                     (Parm, OutParm, ContainsInstancedReference, HasGetValueTypeHash)
+// struct FStr_Passport_Character1*        Character_Passport                                     (Parm, OutParm, HasGetValueTypeHash)
 
-void ABP_Generator_Characters_Random_C::Generate_Character(class UClass* Actor_Class, Enum_Nationalities Nationality, Enum_Factions Faction, Enum_Ranks Tier, bool Is_Mercenary, bool Ignore_Budget, bool Black_Knight, bool Boss, bool Is_Champion, struct FStr_Passport_Character1* Character_Passport)
+void ABP_Generator_Characters_Random_C::Generate_Character(class UClass* Actor_Class, Enum_Nationalities Nationality, Enum_Ranks Tier, bool Is_Mercenary, bool Ignore_Budget, struct FStr_Passport_Character1* Character_Passport)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Character", FnName));
@@ -57,13 +53,9 @@ void ABP_Generator_Characters_Random_C::Generate_Character(class UClass* Actor_C
 
 	Parms.Actor_Class = Actor_Class;
 	Parms.Nationality = Nationality;
-	Parms.Faction = Faction;
 	Parms.Tier = Tier;
 	Parms.Is_Mercenary = Is_Mercenary;
 	Parms.Ignore_Budget = Ignore_Budget;
-	Parms.Black_Knight = Black_Knight;
-	Parms.Boss = Boss;
-	Parms.Is_Champion = Is_Champion;
 
 	UObject::ProcessEvent(Func, &Parms);
 

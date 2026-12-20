@@ -16,6 +16,24 @@
 
 SDK_NAMESPACE_START
 
+// Function BP_Container_Chest_001.BP_Container_Chest_001_C.ReceiveTick
+// (Event, Public, BlueprintEvent)
+// Parameters:
+// float                                   DeltaSeconds                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+
+void ABP_Container_Chest_001_C::ReceiveTick(float DeltaSeconds)
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
+
+	Params::BP_Container_Chest_001_C_ReceiveTick Parms{};
+
+	Parms.DeltaSeconds = DeltaSeconds;
+
+	UObject::ProcessEvent(Func, &Parms);
+}
+
+
 // Function BP_Container_Chest_001.BP_Container_Chest_001_C.ReceiveBeginPlay
 // (Event, Protected, BlueprintEvent)
 

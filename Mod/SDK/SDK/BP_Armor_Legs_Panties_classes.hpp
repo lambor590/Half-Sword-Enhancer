@@ -10,14 +10,14 @@
 
 #include "Basic.hpp"
 
-#include "BP_Armor_Master_classes.hpp"
+#include "BP_Armor_Modular_Core_Master_classes.hpp"
 
 
 SDK_NAMESPACE_START
 
 // BlueprintGeneratedClass BP_Armor_Legs_Panties.BP_Armor_Legs_Panties_C
-// 0x0000 (0x0940 - 0x0940)
-class BP_Armor_Legs_Panties::ABP_Armor_Legs_Panties_C final : public ABP_Armor_Master_C
+// 0x0000 (0x0A70 - 0x0A70)
+class BP_Armor_Legs_Panties::ABP_Armor_Legs_Panties_C final : public ABP_Armor_Modular_Core_Master_C
 {
 public:
 	static class UClass* StaticClass()

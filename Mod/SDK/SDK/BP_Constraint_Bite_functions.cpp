@@ -16,18 +16,6 @@
 
 SDK_NAMESPACE_START
 
-// Function BP_Constraint_Bite.BP_Constraint_Bite_C.Event Stop Bite
-// (BlueprintCallable, BlueprintEvent)
-
-void ABP_Constraint_Bite_C::Event_Stop_Bite()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Stop Bite", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function BP_Constraint_Bite.BP_Constraint_Bite_C.ExecuteUbergraph_BP_Constraint_Bite
 // (Final, UbergraphFunction, HasDefaults)
 // Parameters:
@@ -73,30 +61,6 @@ void ABP_Constraint_Bite_C::ReceiveTick(float DeltaSeconds)
 	Parms.DeltaSeconds = DeltaSeconds;
 
 	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function BP_Constraint_Bite.BP_Constraint_Bite_C.Timeline__FinishedFunc
-// (BlueprintEvent)
-
-void ABP_Constraint_Bite_C::Timeline__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function BP_Constraint_Bite.BP_Constraint_Bite_C.Timeline__UpdateFunc
-// (BlueprintEvent)
-
-void ABP_Constraint_Bite_C::Timeline__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 

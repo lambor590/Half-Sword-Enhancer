@@ -2986,6 +2986,28 @@ void UUI_Forge_Old_C::InpActEvt_RightMouseButton_K2Node_InputKeyEvent_1(const st
 }
 
 
+// Function UI_Forge_Old.UI_Forge_Old_C.NewFunction
+// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
+// Parameters:
+// class UClass*                           Class_0                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
+// double                                  Value                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// double                                  Value1                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+
+void UUI_Forge_Old_C::NewFunction(class UClass* Class_0, double Value, double Value1)
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"NewFunction", FnName));
+
+	Params::UI_Forge_Old_C_NewFunction Parms{};
+
+	Parms.Class_0 = Class_0;
+	Parms.Value = Value;
+	Parms.Value1 = Value1;
+
+	UObject::ProcessEvent(Func, &Parms);
+}
+
+
 // Function UI_Forge_Old.UI_Forge_Old_C.PreConstruct
 // (BlueprintCosmetic, Event, Public, BlueprintEvent)
 // Parameters:
@@ -3017,28 +3039,6 @@ void UUI_Forge_Old_C::Refresh_Weapon_Event(bool Reset_Position)
 	Params::UI_Forge_Old_C_Refresh_Weapon_Event Parms{};
 
 	Parms.Reset_Position = Reset_Position;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_Forge_Old.UI_Forge_Old_C.Set Up Module
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UClass*                           Class_0                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// double                                  Value                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Value1                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UUI_Forge_Old_C::Set_Up_Module(class UClass* Class_0, double Value, double Value1)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Module", FnName));
-
-	Params::UI_Forge_Old_C_Set_Up_Module Parms{};
-
-	Parms.Class_0 = Class_0;
-	Parms.Value = Value;
-	Parms.Value1 = Value1;
 
 	UObject::ProcessEvent(Func, &Parms);
 }

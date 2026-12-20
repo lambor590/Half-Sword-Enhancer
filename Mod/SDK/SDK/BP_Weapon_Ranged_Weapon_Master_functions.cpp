@@ -16,20 +16,26 @@
 
 SDK_NAMESPACE_START
 
-// Function BP_Weapon_Ranged_Weapon_Master.BP_Weapon_Ranged_Weapon_Master_C.Event Shoot
+// Function BP_Weapon_Ranged_Weapon_Master.BP_Weapon_Ranged_Weapon_Master_C.Event Set Bolt Representation Default Position
 // (BlueprintCallable, BlueprintEvent)
+// Parameters:
+// const struct FVector2D&                 Bolt_Representation_Default_Position_0                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void ABP_Weapon_Ranged_Weapon_Master_C::Event_Shoot()
+void ABP_Weapon_Ranged_Weapon_Master_C::Event_Set_Bolt_Representation_Default_Position(const struct FVector2D& Bolt_Representation_Default_Position_0)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Shoot", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Set Bolt Representation Default Position", FnName));
 
-	UObject::ProcessEvent(Func, nullptr);
+	Params::BP_Weapon_Ranged_Weapon_Master_C_Event_Set_Bolt_Representation_Default_Position Parms{};
+
+	Parms.Bolt_Representation_Default_Position_0 = std::move(Bolt_Representation_Default_Position_0);
+
+	UObject::ProcessEvent(Func, &Parms);
 }
 
 
 // Function BP_Weapon_Ranged_Weapon_Master.BP_Weapon_Ranged_Weapon_Master_C.ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Master
-// (Final, UbergraphFunction)
+// (Final, UbergraphFunction, HasDefaults)
 // Parameters:
 // int32                                   EntryPoint                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
@@ -41,6 +47,36 @@ void ABP_Weapon_Ranged_Weapon_Master_C::ExecuteUbergraph_BP_Weapon_Ranged_Weapon
 	Params::BP_Weapon_Ranged_Weapon_Master_C_ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Master Parms{};
 
 	Parms.EntryPoint = EntryPoint;
+
+	UObject::ProcessEvent(Func, &Parms);
+}
+
+
+// Function BP_Weapon_Ranged_Weapon_Master.BP_Weapon_Ranged_Weapon_Master_C.Grab Bolt Representation
+// (BlueprintCallable, BlueprintEvent)
+
+void ABP_Weapon_Ranged_Weapon_Master_C::Grab_Bolt_Representation()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Bolt Representation", FnName));
+
+	UObject::ProcessEvent(Func, nullptr);
+}
+
+
+// Function BP_Weapon_Ranged_Weapon_Master.BP_Weapon_Ranged_Weapon_Master_C.Release Bolt Representation
+// (BlueprintCallable, BlueprintEvent)
+// Parameters:
+// const struct FVector2D&                 NewParam                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+
+void ABP_Weapon_Ranged_Weapon_Master_C::Release_Bolt_Representation(const struct FVector2D& NewParam)
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Bolt Representation", FnName));
+
+	Params::BP_Weapon_Ranged_Weapon_Master_C_Release_Bolt_Representation Parms{};
+
+	Parms.NewParam = std::move(NewParam);
 
 	UObject::ProcessEvent(Func, &Parms);
 }

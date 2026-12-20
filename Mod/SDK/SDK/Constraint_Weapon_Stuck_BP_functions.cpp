@@ -111,7 +111,7 @@ void AConstraint_Weapon_Stuck_BP_C::Check_Dismember_2()
 
 
 // Function Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C.Dismemberment Check
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
+// (Public, BlueprintCallable, BlueprintEvent)
 // Parameters:
 // double                                  Damage                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
@@ -125,30 +125,6 @@ void AConstraint_Weapon_Stuck_BP_C::Dismemberment_Check(double Damage)
 	Parms.Damage = Damage;
 
 	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C.Event Destroy Self
-// (BlueprintCallable, BlueprintEvent)
-
-void AConstraint_Weapon_Stuck_BP_C::Event_Destroy_Self()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Destroy Self", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C.Event Lock and Unlock Constraint
-// (BlueprintCallable, BlueprintEvent)
-
-void AConstraint_Weapon_Stuck_BP_C::Event_Lock_and_Unlock_Constraint()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Lock and Unlock Constraint", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 
@@ -177,18 +153,6 @@ void AConstraint_Weapon_Stuck_BP_C::ReceiveBeginPlay()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C.ReceiveDestroyed
-// (Event, Public, BlueprintEvent)
-
-void AConstraint_Weapon_Stuck_BP_C::ReceiveDestroyed()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveDestroyed", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

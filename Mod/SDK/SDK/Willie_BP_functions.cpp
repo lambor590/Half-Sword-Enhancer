@@ -36,25 +36,6 @@ void AWillie_BP_C::Add_and_Remove_Weapon_Weights(class AModularWeaponBP_C* Weapo
 }
 
 
-// Function Willie_BP.Willie_BP_C.Add Bolt to Quiver
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// bool*                                   Added_Bolt                                             (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Add_Bolt_to_Quiver(bool* Added_Bolt)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Add Bolt to Quiver", FnName));
-
-	Params::Willie_BP_C_Add_Bolt_to_Quiver Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (Added_Bolt != nullptr)
-		*Added_Bolt = Parms.Added_Bolt;
-}
-
-
 // Function Willie_BP.Willie_BP_C.Add Startup Weapons
 // (BlueprintCallable, BlueprintEvent)
 
@@ -120,22 +101,20 @@ void AWillie_BP_C::Ai_Finish_Thrust()
 // Function Willie_BP.Willie_BP_C.AI Get Alerted
 // (Public, BlueprintCallable, BlueprintEvent)
 // Parameters:
-// double                                  In_Time                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// double                                  In_TIme                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // class AWillie_BP_C*                     Attack_This_Target                                     (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 // const struct FVector&                   At_This_Location                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Aggression                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::AI_Get_Alerted(double In_Time, class AWillie_BP_C* Attack_This_Target, const struct FVector& At_This_Location, double Aggression)
+void AWillie_BP_C::AI_Get_Alerted(double In_TIme, class AWillie_BP_C* Attack_This_Target, const struct FVector& At_This_Location)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"AI Get Alerted", FnName));
 
 	Params::Willie_BP_C_AI_Get_Alerted Parms{};
 
-	Parms.In_Time = In_Time;
+	Parms.In_TIme = In_TIme;
 	Parms.Attack_This_Target = Attack_This_Target;
 	Parms.At_This_Location = std::move(At_This_Location);
-	Parms.Aggression = Aggression;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -160,6 +139,18 @@ void AWillie_BP_C::Apply_Settings()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Apply Settings", FnName));
+
+	UObject::ProcessEvent(Func, nullptr);
+}
+
+
+// Function Willie_BP.Willie_BP_C.Apply Vertex Paint on New Armor Event
+// (BlueprintCallable, BlueprintEvent)
+
+void AWillie_BP_C::Apply_Vertex_Paint_on_New_Armor_Event()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Apply Vertex Paint on New Armor Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -190,24 +181,20 @@ void AWillie_BP_C::Assign_R_Weapon_Slot()
 
 
 // Function Willie_BP.Willie_BP_C.Attach Bolt Quiver
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
+// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
-// class UActorComponent*                  Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// bool*                                   Is_Quiver                                              (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// class ABP_Quiver_Master_C*              InputPin                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Attach_Bolt_Quiver(class UActorComponent* Target, bool* Is_Quiver)
+void AWillie_BP_C::Attach_Bolt_Quiver(class ABP_Quiver_Master_C* InputPin)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Attach Bolt Quiver", FnName));
 
 	Params::Willie_BP_C_Attach_Bolt_Quiver Parms{};
 
-	Parms.Target = Target;
+	Parms.InputPin = InputPin;
 
 	UObject::ProcessEvent(Func, &Parms);
-
-	if (Is_Quiver != nullptr)
-		*Is_Quiver = Parms.Is_Quiver;
 }
 
 
@@ -347,110 +334,6 @@ void AWillie_BP_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent
 }
 
 
-// Function Willie_BP.Willie_BP_C.BndEvt__Willie_BP_CM_Arm_L_K2Node_ComponentBoundEvent_5_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::BndEvt__Willie_BP_CM_Arm_L_K2Node_ComponentBoundEvent_5_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_CM_Arm_L_K2Node_ComponentBoundEvent_5_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::Willie_BP_C_BndEvt__Willie_BP_CM_Arm_L_K2Node_ComponentBoundEvent_5_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.BndEvt__Willie_BP_CM_Arm_R_K2Node_ComponentBoundEvent_3_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::BndEvt__Willie_BP_CM_Arm_R_K2Node_ComponentBoundEvent_3_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_CM_Arm_R_K2Node_ComponentBoundEvent_3_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::Willie_BP_C_BndEvt__Willie_BP_CM_Arm_R_K2Node_ComponentBoundEvent_3_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.BndEvt__Willie_BP_CM_Cuirass_K2Node_ComponentBoundEvent_4_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::BndEvt__Willie_BP_CM_Cuirass_K2Node_ComponentBoundEvent_4_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_CM_Cuirass_K2Node_ComponentBoundEvent_4_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::Willie_BP_C_BndEvt__Willie_BP_CM_Cuirass_K2Node_ComponentBoundEvent_4_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.BndEvt__Willie_BP_CM_Helmet_K2Node_ComponentBoundEvent_7_ComponentHitSignature__DelegateSignature
-// (HasOutParams, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::BndEvt__Willie_BP_CM_Helmet_K2Node_ComponentBoundEvent_7_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_CM_Helmet_K2Node_ComponentBoundEvent_7_ComponentHitSignature__DelegateSignature", FnName));
-
-	Params::Willie_BP_C_BndEvt__Willie_BP_CM_Helmet_K2Node_ComponentBoundEvent_7_ComponentHitSignature__DelegateSignature Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Willie_BP.Willie_BP_C.BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_0_ComponentBeginOverlapSignature__DelegateSignature
 // (HasOutParams, BlueprintEvent)
 // Parameters:
@@ -500,6 +383,18 @@ void AWillie_BP_C::BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_1_Component
 	Parms.OtherBodyIndex = OtherBodyIndex;
 
 	UObject::ProcessEvent(Func, &Parms);
+}
+
+
+// Function Willie_BP.Willie_BP_C.Body Skill Up
+// (Public, BlueprintCallable, BlueprintEvent)
+
+void AWillie_BP_C::Body_Skill_Up()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Body Skill Up", FnName));
+
+	UObject::ProcessEvent(Func, nullptr);
 }
 
 
@@ -601,9 +496,8 @@ void AWillie_BP_C::Break_Head()
 // (Public, BlueprintCallable, BlueprintEvent)
 // Parameters:
 // bool                                    Slide                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Destroy_Constraint                                     (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Break_L_Constraint(bool Slide, bool Destroy_Constraint)
+void AWillie_BP_C::Break_L_Constraint(bool Slide)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break L Constraint", FnName));
@@ -611,7 +505,6 @@ void AWillie_BP_C::Break_L_Constraint(bool Slide, bool Destroy_Constraint)
 	Params::Willie_BP_C_Break_L_Constraint Parms{};
 
 	Parms.Slide = Slide;
-	Parms.Destroy_Constraint = Destroy_Constraint;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -643,19 +536,13 @@ void AWillie_BP_C::Break_Leg_R()
 
 // Function Willie_BP.Willie_BP_C.Break R Constraint
 // (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// bool                                    Destroy_Constraint                                     (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Break_R_Constraint(bool Destroy_Constraint)
+void AWillie_BP_C::Break_R_Constraint()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break R Constraint", FnName));
 
-	Params::Willie_BP_C_Break_R_Constraint Parms{};
-
-	Parms.Destroy_Constraint = Destroy_Constraint;
-
-	UObject::ProcessEvent(Func, &Parms);
+	UObject::ProcessEvent(Func, nullptr);
 }
 
 
@@ -726,18 +613,6 @@ void AWillie_BP_C::Check_Available_Weapon_R_in_All_Slots()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Available Weapon R in All Slots", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Check Bolts In Quiver
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Check_Bolts_In_Quiver()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Bolts In Quiver", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -815,18 +690,6 @@ void AWillie_BP_C::Check_Scabbard_Unsheath_State_R(class UPhysicsConstraintCompo
 }
 
 
-// Function Willie_BP.Willie_BP_C.Check Where Defeated Soul Goes
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Check_Where_Defeated_Soul_Goes()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Where Defeated Soul Goes", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Control Physical Animation Str
 // (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -896,184 +759,6 @@ class USceneComponent* AWillie_BP_C::Current_Offhand_Position_Scene()
 	UObject::ProcessEvent(Func, &Parms);
 
 	return Parms.ReturnValue;
-}
-
-
-// Function Willie_BP.Willie_BP_C.CustomEvent
-// (HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::CustomEvent(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"CustomEvent", FnName));
-
-	Params::Willie_BP_C_CustomEvent Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.CustomEvent_1
-// (HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::CustomEvent_1(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"CustomEvent_1", FnName));
-
-	Params::Willie_BP_C_CustomEvent_1 Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.CustomEvent_2
-// (HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::CustomEvent_2(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"CustomEvent_2", FnName));
-
-	Params::Willie_BP_C_CustomEvent_2 Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.CustomEvent_3
-// (HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::CustomEvent_3(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"CustomEvent_3", FnName));
-
-	Params::Willie_BP_C_CustomEvent_3 Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.CustomEvent_5
-// (HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::CustomEvent_5(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"CustomEvent_5", FnName));
-
-	Params::Willie_BP_C_CustomEvent_5 Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.CustomEvent_6
-// (HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              HitComponent                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class AActor*                           OtherActor                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              OtherComp                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   NormalImpulse                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Hit                                                    (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ReferenceParm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::CustomEvent_6(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"CustomEvent_6", FnName));
-
-	Params::Willie_BP_C_CustomEvent_6 Parms{};
-
-	Parms.HitComponent = HitComponent;
-	Parms.OtherActor = OtherActor;
-	Parms.OtherComp = OtherComp;
-	Parms.NormalImpulse = std::move(NormalImpulse);
-	Parms.Hit = std::move(Hit);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Cut Hair
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class AModularWeaponBP_C*               Weapon                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// bool*                                   Hair_Cut                                               (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Cut_Hair(class AModularWeaponBP_C* Weapon, bool* Hair_Cut)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Cut Hair", FnName));
-
-	Params::Willie_BP_C_Cut_Hair Parms{};
-
-	Parms.Weapon = Weapon;
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (Hair_Cut != nullptr)
-		*Hair_Cut = Parms.Hair_Cut;
 }
 
 
@@ -1259,24 +944,6 @@ void AWillie_BP_C::Disintegrate_and_drop_armor(bool Condition__Temp_)
 }
 
 
-// Function Willie_BP.Willie_BP_C.Dislocate Bone
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class FName                             In_Bone                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Dislocate_Bone(class FName In_Bone)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dislocate Bone", FnName));
-
-	Params::Willie_BP_C_Dislocate_Bone Parms{};
-
-	Parms.In_Bone = In_Bone;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Dismember Cut
 // (Public, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -1347,9 +1014,8 @@ void AWillie_BP_C::Dismember_Function_Delayed(class USkeletalMeshComponent* Mast
 // class UBoxComponent*                    VP_Box_Collision_1                                     (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
 // class UBoxComponent*                    VP_Box_Collision_2                                     (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
 // class UPrimitiveComponent*              Dismember_Weapon                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class FName                             Dismember_Bone_Name                                    (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Dismember_Function_Initiate(class USkeletalMeshComponent* Master_Mesh, Enum_DismembermentPart Dismembered_Part, class UPrimitiveComponent* Attach_Marker, TArray<class UPrimitiveComponent*>& Overlapped_Markers, class UBoxComponent* VP_Box_Collision_1, class UBoxComponent* VP_Box_Collision_2, class UPrimitiveComponent* Dismember_Weapon, class FName Dismember_Bone_Name)
+void AWillie_BP_C::Dismember_Function_Initiate(class USkeletalMeshComponent* Master_Mesh, Enum_DismembermentPart Dismembered_Part, class UPrimitiveComponent* Attach_Marker, TArray<class UPrimitiveComponent*>& Overlapped_Markers, class UBoxComponent* VP_Box_Collision_1, class UBoxComponent* VP_Box_Collision_2, class UPrimitiveComponent* Dismember_Weapon)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dismember Function Initiate", FnName));
@@ -1363,7 +1029,6 @@ void AWillie_BP_C::Dismember_Function_Initiate(class USkeletalMeshComponent* Mas
 	Parms.VP_Box_Collision_1 = VP_Box_Collision_1;
 	Parms.VP_Box_Collision_2 = VP_Box_Collision_2;
 	Parms.Dismember_Weapon = Dismember_Weapon;
-	Parms.Dismember_Bone_Name = Dismember_Bone_Name;
 
 	UObject::ProcessEvent(Func, &Parms);
 
@@ -1413,36 +1078,6 @@ void AWillie_BP_C::Draw_Weapon(ELeftRight_Enum Hand, ELeftRight_Enum Side, EWeap
 }
 
 
-// Function Willie_BP.Willie_BP_C.Drink From Bottle
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UObject*                          Bottle                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Drink_From_Bottle(class UObject* Bottle)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Drink From Bottle", FnName));
-
-	Params::Willie_BP_C_Drink_From_Bottle Parms{};
-
-	Parms.Bottle = Bottle;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Drop Attached Quiver
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Drop_Attached_Quiver()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Drop Attached Quiver", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Dying
 // (BlueprintCallable, BlueprintEvent)
 
@@ -1455,28 +1090,6 @@ void AWillie_BP_C::Dying()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Eat Held Food
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Held_Object                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// bool*                                   Ate                                                    (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Eat_Held_Food(class UPrimitiveComponent* Held_Object, bool* Ate)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Eat Held Food", FnName));
-
-	Params::Willie_BP_C_Eat_Held_Food Parms{};
-
-	Parms.Held_Object = Held_Object;
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (Ate != nullptr)
-		*Ate = Parms.Ate;
-}
-
-
 // Function Willie_BP.Willie_BP_C.End Arrow Time Event
 // (BlueprintCallable, BlueprintEvent)
 
@@ -1486,30 +1099,6 @@ void AWillie_BP_C::End_Arrow_Time_Event()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"End Arrow Time Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Equip Armor
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class USceneComponent*                  Picked_Armor                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// class ABP_Armor_Master_C*               Armor_Actor                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// bool*                                   Picked_Up                                              (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Equip_Armor(class USceneComponent* Picked_Armor, class ABP_Armor_Master_C* Armor_Actor, bool* Picked_Up)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Equip Armor", FnName));
-
-	Params::Willie_BP_C_Equip_Armor Parms{};
-
-	Parms.Picked_Armor = Picked_Armor;
-	Parms.Armor_Actor = Armor_Actor;
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	if (Picked_Up != nullptr)
-		*Picked_Up = Parms.Picked_Up;
 }
 
 
@@ -1547,30 +1136,6 @@ void AWillie_BP_C::Event_Add_Sheathed_Weapon()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event AI Being Robbed
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_AI_Being_Robbed()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event AI Being Robbed", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Auto Reload Crossbow
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Auto_Reload_Crossbow()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Auto Reload Crossbow", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Event Bend Over Extreme
 // (BlueprintCallable, BlueprintEvent)
 
@@ -1583,153 +1148,15 @@ void AWillie_BP_C::Event_Bend_Over_Extreme()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Bind CM OnHit Event Arm L
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Bind_CM_OnHit_Event_Arm_L(class UPrimitiveComponent* Target)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bind CM OnHit Event Arm L", FnName));
-
-	Params::Willie_BP_C_Event_Bind_CM_OnHit_Event_Arm_L Parms{};
-
-	Parms.Target = Target;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Bind CM OnHit Event Arm R
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Bind_CM_OnHit_Event_Arm_R(class UPrimitiveComponent* Target)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bind CM OnHit Event Arm R", FnName));
-
-	Params::Willie_BP_C_Event_Bind_CM_OnHit_Event_Arm_R Parms{};
-
-	Parms.Target = Target;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Bind CM OnHit Event Cuirass
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Bind_CM_OnHit_Event_Cuirass(class UPrimitiveComponent* Target)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bind CM OnHit Event Cuirass", FnName));
-
-	Params::Willie_BP_C_Event_Bind_CM_OnHit_Event_Cuirass Parms{};
-
-	Parms.Target = Target;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Bind CM OnHit Event Helmet
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Bind_CM_OnHit_Event_Helmet(class UPrimitiveComponent* Target)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bind CM OnHit Event Helmet", FnName));
-
-	Params::Willie_BP_C_Event_Bind_CM_OnHit_Event_Helmet Parms{};
-
-	Parms.Target = Target;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Bind CM OnHit Event Leg L
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Bind_CM_OnHit_Event_Leg_L(class UPrimitiveComponent* Target)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bind CM OnHit Event Leg L", FnName));
-
-	Params::Willie_BP_C_Event_Bind_CM_OnHit_Event_Leg_L Parms{};
-
-	Parms.Target = Target;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Bind CM OnHit Event Leg R
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              Target                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Bind_CM_OnHit_Event_Leg_R(class UPrimitiveComponent* Target)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bind CM OnHit Event Leg R", FnName));
-
-	Params::Willie_BP_C_Event_Bind_CM_OnHit_Event_Leg_R Parms{};
-
-	Parms.Target = Target;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Block And Reset Hair Cut
+// Function Willie_BP.Willie_BP_C.Event Block Attach Offhand But Play Animatipn
 // (BlueprintCallable, BlueprintEvent)
 
-void AWillie_BP_C::Event_Block_And_Reset_Hair_Cut()
+void AWillie_BP_C::Event_Block_Attach_Offhand_But_Play_Animatipn()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block And Reset Hair Cut", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block Attach Offhand But Play Animatipn", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Block Attach Offhand But Play Animation
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Block_Attach_Offhand_But_Play_Animation()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block Attach Offhand But Play Animation", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Block Bone Dislocation
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// bool                                    Disable_Weapons_Momentary                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Event_Block_Bone_Dislocation(bool Disable_Weapons_Momentary)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block Bone Dislocation", FnName));
-
-	Params::Willie_BP_C_Event_Block_Bone_Dislocation Parms{};
-
-	Parms.Disable_Weapons_Momentary = Disable_Weapons_Momentary;
-
-	UObject::ProcessEvent(Func, &Parms);
 }
 
 
@@ -1781,13 +1208,13 @@ void AWillie_BP_C::Event_Check_Dismembered_Part_Distance()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Check Environmaent Overlap For Muscle Growth
+// Function Willie_BP.Willie_BP_C.Event Check If Soul Goes To Hell
 // (BlueprintCallable, BlueprintEvent)
 
-void AWillie_BP_C::Event_Check_Environmaent_Overlap_For_Muscle_Growth()
+void AWillie_BP_C::Event_Check_If_Soul_Goes_To_Hell()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check Environmaent Overlap For Muscle Growth", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check If Soul Goes To Hell", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1817,18 +1244,6 @@ void AWillie_BP_C::Event_Clear_Sheathed_Weapon_Slots()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Destroy Pending Armor Meshes
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Destroy_Pending_Armor_Meshes()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Destroy Pending Armor Meshes", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Event Detach Grab Point L
 // (BlueprintCallable, BlueprintEvent)
 
@@ -1848,90 +1263,6 @@ void AWillie_BP_C::Event_Detach_Grab_Point_R()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Detach Grab Point R", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Equip Armor From L Hand
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Equip_Armor_From_L_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Equip Armor From L Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Equip Armor From R Hand
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Equip_Armor_From_R_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Equip Armor From R Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Find Last Offenter from Damage
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Find_Last_Offenter_from_Damage()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Find Last Offenter from Damage", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Finish Armor Swapping
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Finish_Armor_Swapping()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Finish Armor Swapping", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Force Hands Switch
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Force_Hands_Switch()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Force Hands Switch", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Gain Muscle
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Gain_Muscle()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Gain Muscle", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Give Up UI Countdown
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Give_Up_UI_Countdown()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Give Up UI Countdown", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1961,31 +1292,19 @@ void AWillie_BP_C::Event_Grip_Just_Changed()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Gulp
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Gulp()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Gulp", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Instant Heal Flesh
+// Function Willie_BP.Willie_BP_C.Event Is Grabbed
 // (BlueprintCallable, BlueprintEvent)
 // Parameters:
-// double                                  Instant_Heal_Amount                                    (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// bool                                    Disable_Weapons_Momentary                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Event_Instant_Heal_Flesh(double Instant_Heal_Amount)
+void AWillie_BP_C::Event_Is_Grabbed(bool Disable_Weapons_Momentary)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Instant Heal Flesh", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Is Grabbed", FnName));
 
-	Params::Willie_BP_C_Event_Instant_Heal_Flesh Parms{};
+	Params::Willie_BP_C_Event_Is_Grabbed Parms{};
 
-	Parms.Instant_Heal_Amount = Instant_Heal_Amount;
+	Parms.Disable_Weapons_Momentary = Disable_Weapons_Momentary;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -2018,18 +1337,6 @@ void AWillie_BP_C::Event_Master_Stroke_Switch(bool Master_Stroke_Grip_0)
 	Parms.Master_Stroke_Grip_0 = Master_Stroke_Grip_0;
 
 	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Refresh Pelvis Constraints
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Refresh_Pelvis_Constraints()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Refresh Pelvis Constraints", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 
@@ -2081,42 +1388,6 @@ void AWillie_BP_C::Event_Released_Grabbed_Willie_Collision_Enable_R(class AWilli
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Reset Bone Crack Sound
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Reset_Bone_Crack_Sound()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Bone Crack Sound", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Reset Dying
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Reset_Dying()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Dying", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Reset Minus Enemy
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Reset_Minus_Enemy()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Minus Enemy", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Event Reset Noise
 // (BlueprintCallable, BlueprintEvent)
 
@@ -2136,18 +1407,6 @@ void AWillie_BP_C::Event_Reset_Noises__Allies_()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Noises (Allies)", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Reset Plead
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Reset_Plead()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Plead", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -2177,30 +1436,6 @@ void AWillie_BP_C::Event_Reverse_Grip()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Rob With L Hand
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Rob_With_L_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Rob With L Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Rob With R Hand
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Rob_With_R_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Rob With R Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Event Set Physics Substep Time
 // (BlueprintCallable, BlueprintEvent)
 
@@ -2225,18 +1460,6 @@ void AWillie_BP_C::Event_Slide_Right_Hand_Along_Shaft()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Event Spit
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Spit()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Spit", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Event Swap Hands AI
 // (BlueprintCallable, BlueprintEvent)
 
@@ -2256,114 +1479,6 @@ void AWillie_BP_C::Event_Temporary_Block_Sheathing_After_Grab()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Temporary Block Sheathing After Grab", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Temporary Disable L Weapon Collision
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Temporary_Disable_L_Weapon_Collision()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Temporary Disable L Weapon Collision", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Temporary Disable R Weapon Collision
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Temporary_Disable_R_Weapon_Collision()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Temporary Disable R Weapon Collision", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Throw Up
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Throw_Up()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Throw Up", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Un Give Up
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Un_Give_Up()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Un Give Up", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Unsheathe Hafted L
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Unsheathe_Hafted_L()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Unsheathe Hafted L", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Unsheathe Hafted R
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Unsheathe_Hafted_R()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Unsheathe Hafted R", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Use Left Hand
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Use_Left_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Use Left Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Use Right Hand
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Use_Right_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Use Right Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Event Was Just Touched
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Event_Was_Just_Touched()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Was Just Touched", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -2396,42 +1511,6 @@ void AWillie_BP_C::Fall()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Fall", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Fall Asleep
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// double                                  Depth                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Fall_Asleep(double Depth)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Fall Asleep", FnName));
-
-	Params::Willie_BP_C_Fall_Asleep Parms{};
-
-	Parms.Depth = Depth;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Fall Asleep Event
-// (BlueprintCallable, BlueprintEvent)
-// Parameters:
-// double                                  Depth                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Fall_Asleep_Event(double Depth)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Fall Asleep Event", FnName));
-
-	Params::Willie_BP_C_Fall_Asleep_Event Parms{};
-
-	Parms.Depth = Depth;
-
-	UObject::ProcessEvent(Func, &Parms);
 }
 
 
@@ -2584,26 +1663,6 @@ void AWillie_BP_C::Force_TPP()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Func Talk to Others
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// double                                  Aggressionn                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Fearr                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Func_Talk_to_Others(double Aggressionn, double Fearr)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Func Talk to Others", FnName));
-
-	Params::Willie_BP_C_Func_Talk_to_Others Parms{};
-
-	Parms.Aggressionn = Aggressionn;
-	Parms.Fearr = Fearr;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Get Damage
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -2660,41 +1719,25 @@ void AWillie_BP_C::Get_Damage(const struct FVector& Impulse, const struct FVecto
 }
 
 
-// Function Willie_BP.Willie_BP_C.Get Last Offenders Passport
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Get_Last_Offenders_Passport()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Last Offenders Passport", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Get Nutrients (Food)
-// (Public, BlueprintCallable, BlueprintEvent)
+// Function Willie_BP.Willie_BP_C.Get Insulted
+// (BlueprintCallable, BlueprintEvent)
 // Parameters:
-// double                                  Nutrients                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Liquid                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Medicine_0                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Alcohol                                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Disgusting                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// Enum_LiquidType                         Liquid_In_Mouth_Type_In                                (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// double                                  Other_Guy_Weight                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// double                                  Other_Guy_Protection                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// bool                                    Other_Guy_Armed                                        (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// class AWillie_BP_C*                     Other_Guy                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Get_Nutrients__Food_(double Nutrients, double Liquid, double Medicine_0, double Alcohol, double Disgusting, Enum_LiquidType Liquid_In_Mouth_Type_In)
+void AWillie_BP_C::Get_Insulted(double Other_Guy_Weight, double Other_Guy_Protection, bool Other_Guy_Armed, class AWillie_BP_C* Other_Guy)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Nutrients (Food)", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Insulted", FnName));
 
-	Params::Willie_BP_C_Get_Nutrients__Food_ Parms{};
+	Params::Willie_BP_C_Get_Insulted Parms{};
 
-	Parms.Nutrients = Nutrients;
-	Parms.Liquid = Liquid;
-	Parms.Medicine_0 = Medicine_0;
-	Parms.Alcohol = Alcohol;
-	Parms.Disgusting = Disgusting;
-	Parms.Liquid_In_Mouth_Type_In = Liquid_In_Mouth_Type_In;
+	Parms.Other_Guy_Weight = Other_Guy_Weight;
+	Parms.Other_Guy_Protection = Other_Guy_Protection;
+	Parms.Other_Guy_Armed = Other_Guy_Armed;
+	Parms.Other_Guy = Other_Guy;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -2715,78 +1758,6 @@ void AWillie_BP_C::Get_Up__Pal(class AWillie_BP_C* Pal)
 	Parms.Pal = Pal;
 
 	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Give Up Hold Down Timeline__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Give_Up_Hold_Down_Timeline__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Give Up Hold Down Timeline__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Give Up Hold Down Timeline__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Give_Up_Hold_Down_Timeline__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Give Up Hold Down Timeline__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Give Up UI Timeline__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Give_Up_UI_Timeline__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Give Up UI Timeline__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Give Up UI Timeline__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Give_Up_UI_Timeline__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Give Up UI Timeline__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Grab Bolt From Quiver
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Grab_Bolt_From_Quiver()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Bolt From Quiver", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Grab Scabbard L Hand
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Grab_Scabbard_L_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Scabbard L Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
 }
 
 
@@ -2830,78 +1801,6 @@ void AWillie_BP_C::Grab_Specific_Object_R_H(class UPrimitiveComponent* Grab_Comp
 }
 
 
-// Function Willie_BP.Willie_BP_C.Grow Hair
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Grow_Hair()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grow Hair", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Heal and Restore
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// const struct FVector&                   Location                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// class FName                             Bone_Name                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Radius                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Heal_Amount                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// class AWillie_BP_C*                     Saved_By_Willie                                        (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// bool                                    Regenerate                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Heal_and_Restore(const struct FVector& Location, class FName Bone_Name, double Radius, double Heal_Amount, class AWillie_BP_C* Saved_By_Willie, bool Regenerate)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Heal and Restore", FnName));
-
-	Params::Willie_BP_C_Heal_and_Restore Parms{};
-
-	Parms.Location = std::move(Location);
-	Parms.Bone_Name = Bone_Name;
-	Parms.Radius = Radius;
-	Parms.Heal_Amount = Heal_Amount;
-	Parms.Saved_By_Willie = Saved_By_Willie;
-	Parms.Regenerate = Regenerate;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Heal DM Spheres
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Heal_DM_Spheres()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Heal DM Spheres", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Heal Wounds Visually
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UPrimitiveComponent*              MeshComponent                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// double                                  Instant_Heal_Amount                                    (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Heal_Wounds_Visually(class UPrimitiveComponent* MeshComponent, double Instant_Heal_Amount)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Heal Wounds Visually", FnName));
-
-	Params::Willie_BP_C_Heal_Wounds_Visually Parms{};
-
-	Parms.MeshComponent = MeshComponent;
-	Parms.Instant_Heal_Amount = Instant_Heal_Amount;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Helmet Muffle Voice
 // (BlueprintCallable, BlueprintEvent)
 
@@ -2926,53 +1825,37 @@ void AWillie_BP_C::Initialize_Camera_Settings()
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_CapsLock_K2Node_InputKeyEvent_2
+// Function Willie_BP.Willie_BP_C.InpActEvt_B_K2Node_InputDebugKeyEvent_2
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
+// const struct FInputActionValue&         ActionValue                                            (BlueprintVisible, BlueprintReadOnly, Parm, NoDestructor)
 
-void AWillie_BP_C::InpActEvt_CapsLock_K2Node_InputKeyEvent_2(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_B_K2Node_InputDebugKeyEvent_2(const struct FKey& Key, const struct FInputActionValue& ActionValue)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_CapsLock_K2Node_InputKeyEvent_2", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_B_K2Node_InputDebugKeyEvent_2", FnName));
 
-	Params::Willie_BP_C_InpActEvt_CapsLock_K2Node_InputKeyEvent_2 Parms{};
+	Params::Willie_BP_C_InpActEvt_B_K2Node_InputDebugKeyEvent_2 Parms{};
 
 	Parms.Key = std::move(Key);
+	Parms.ActionValue = std::move(ActionValue);
 
 	UObject::ProcessEvent(Func, &Parms);
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Chain Attack_K2Node_InputActionEvent_36
+// Function Willie_BP.Willie_BP_C.InpActEvt_CapsLock_K2Node_InputKeyEvent_3
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Chain_Attack_K2Node_InputActionEvent_36(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_CapsLock_K2Node_InputKeyEvent_3(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Chain Attack_K2Node_InputActionEvent_36", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_CapsLock_K2Node_InputKeyEvent_3", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Chain_Attack_K2Node_InputActionEvent_36 Parms{};
-
-	Parms.Key = std::move(Key);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.InpActEvt_Chain Attack_K2Node_InputActionEvent_37
-// (BlueprintEvent)
-// Parameters:
-// const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
-
-void AWillie_BP_C::InpActEvt_Chain_Attack_K2Node_InputActionEvent_37(const struct FKey& Key)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Chain Attack_K2Node_InputActionEvent_37", FnName));
-
-	Params::Willie_BP_C_InpActEvt_Chain_Attack_K2Node_InputActionEvent_37 Parms{};
+	Params::Willie_BP_C_InpActEvt_CapsLock_K2Node_InputKeyEvent_3 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3142,17 +2025,17 @@ void AWillie_BP_C::InpActEvt_Grab_Right_K2Node_InputActionEvent_21(const struct 
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Inventory_K2Node_InputActionEvent_31
+// Function Willie_BP.Willie_BP_C.InpActEvt_H_K2Node_InputKeyEvent_4
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Inventory_K2Node_InputActionEvent_31(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_H_K2Node_InputKeyEvent_4(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Inventory_K2Node_InputActionEvent_31", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_H_K2Node_InputKeyEvent_4", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Inventory_K2Node_InputActionEvent_31 Parms{};
+	Params::Willie_BP_C_InpActEvt_H_K2Node_InputKeyEvent_4 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3160,17 +2043,17 @@ void AWillie_BP_C::InpActEvt_Inventory_K2Node_InputActionEvent_31(const struct F
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Inventory_K2Node_InputActionEvent_32
+// Function Willie_BP.Willie_BP_C.InpActEvt_Inventory_K2Node_InputActionEvent_33
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Inventory_K2Node_InputActionEvent_32(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Inventory_K2Node_InputActionEvent_33(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Inventory_K2Node_InputActionEvent_32", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Inventory_K2Node_InputActionEvent_33", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Inventory_K2Node_InputActionEvent_32 Parms{};
+	Params::Willie_BP_C_InpActEvt_Inventory_K2Node_InputActionEvent_33 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3214,17 +2097,17 @@ void AWillie_BP_C::InpActEvt_Jump_K2Node_InputActionEvent_15(const struct FKey& 
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Back_K2Node_InputActionEvent_24
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Back_K2Node_InputActionEvent_26
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_24(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_26(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Back_K2Node_InputActionEvent_24", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Back_K2Node_InputActionEvent_26", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Back_K2Node_InputActionEvent_24 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Back_K2Node_InputActionEvent_26 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3232,17 +2115,17 @@ void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_24(const struct FK
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Back_K2Node_InputActionEvent_25
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Back_K2Node_InputActionEvent_27
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_25(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_27(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Back_K2Node_InputActionEvent_25", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Back_K2Node_InputActionEvent_27", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Back_K2Node_InputActionEvent_25 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Back_K2Node_InputActionEvent_27 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3250,17 +2133,17 @@ void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_25(const struct FK
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Forward_K2Node_InputActionEvent_22
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Forward_K2Node_InputActionEvent_24
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_22(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_24(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Forward_K2Node_InputActionEvent_22", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Forward_K2Node_InputActionEvent_24", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Forward_K2Node_InputActionEvent_22 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Forward_K2Node_InputActionEvent_24 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3268,17 +2151,17 @@ void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_22(const struct
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Forward_K2Node_InputActionEvent_23
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Forward_K2Node_InputActionEvent_25
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_23(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_25(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Forward_K2Node_InputActionEvent_23", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Forward_K2Node_InputActionEvent_25", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Forward_K2Node_InputActionEvent_23 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Forward_K2Node_InputActionEvent_25 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3286,17 +2169,17 @@ void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_23(const struct
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Left_K2Node_InputActionEvent_28
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Left_K2Node_InputActionEvent_30
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_28(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_30(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Left_K2Node_InputActionEvent_28", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Left_K2Node_InputActionEvent_30", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Left_K2Node_InputActionEvent_28 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Left_K2Node_InputActionEvent_30 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3304,17 +2187,17 @@ void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_28(const struct FK
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Left_K2Node_InputActionEvent_29
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Left_K2Node_InputActionEvent_31
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_29(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_31(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Left_K2Node_InputActionEvent_29", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Left_K2Node_InputActionEvent_31", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Left_K2Node_InputActionEvent_29 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Left_K2Node_InputActionEvent_31 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3322,17 +2205,17 @@ void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_29(const struct FK
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Right_K2Node_InputActionEvent_26
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Right_K2Node_InputActionEvent_28
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_26(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_28(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Right_K2Node_InputActionEvent_26", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Right_K2Node_InputActionEvent_28", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Right_K2Node_InputActionEvent_26 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Right_K2Node_InputActionEvent_28 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3340,17 +2223,17 @@ void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_26(const struct F
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Key Right_K2Node_InputActionEvent_27
+// Function Willie_BP.Willie_BP_C.InpActEvt_Key Right_K2Node_InputActionEvent_29
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_27(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_29(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Right_K2Node_InputActionEvent_27", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Right_K2Node_InputActionEvent_29", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Key_Right_K2Node_InputActionEvent_27 Parms{};
+	Params::Willie_BP_C_InpActEvt_Key_Right_K2Node_InputActionEvent_29 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3378,6 +2261,24 @@ void AWillie_BP_C::InpActEvt_M_K2Node_InputDebugKeyEvent_1(const struct FKey& Ke
 }
 
 
+// Function Willie_BP.Willie_BP_C.InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2
+// (BlueprintEvent)
+// Parameters:
+// const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
+
+void AWillie_BP_C::InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2(const struct FKey& Key)
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2", FnName));
+
+	Params::Willie_BP_C_InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2 Parms{};
+
+	Parms.Key = std::move(Key);
+
+	UObject::ProcessEvent(Func, &Parms);
+}
+
+
 // Function Willie_BP.Willie_BP_C.InpActEvt_N_K2Node_InputDebugKeyEvent_0
 // (BlueprintEvent)
 // Parameters:
@@ -3390,26 +2291,6 @@ void AWillie_BP_C::InpActEvt_N_K2Node_InputDebugKeyEvent_0(const struct FKey& Ke
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_N_K2Node_InputDebugKeyEvent_0", FnName));
 
 	Params::Willie_BP_C_InpActEvt_N_K2Node_InputDebugKeyEvent_0 Parms{};
-
-	Parms.Key = std::move(Key);
-	Parms.ActionValue = std::move(ActionValue);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.InpActEvt_O_K2Node_InputDebugKeyEvent_2
-// (BlueprintEvent)
-// Parameters:
-// const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
-// const struct FInputActionValue&         ActionValue                                            (BlueprintVisible, BlueprintReadOnly, Parm, NoDestructor)
-
-void AWillie_BP_C::InpActEvt_O_K2Node_InputDebugKeyEvent_2(const struct FKey& Key, const struct FInputActionValue& ActionValue)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_O_K2Node_InputDebugKeyEvent_2", FnName));
-
-	Params::Willie_BP_C_InpActEvt_O_K2Node_InputDebugKeyEvent_2 Parms{};
 
 	Parms.Key = std::move(Key);
 	Parms.ActionValue = std::move(ActionValue);
@@ -3436,17 +2317,17 @@ void AWillie_BP_C::InpActEvt_Pause_K2Node_InputActionEvent_3(const struct FKey& 
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_PhotoMode_K2Node_InputActionEvent_30
+// Function Willie_BP.Willie_BP_C.InpActEvt_PhotoMode_K2Node_InputActionEvent_32
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_PhotoMode_K2Node_InputActionEvent_30(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_PhotoMode_K2Node_InputActionEvent_32(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_PhotoMode_K2Node_InputActionEvent_30", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_PhotoMode_K2Node_InputActionEvent_32", FnName));
 
-	Params::Willie_BP_C_InpActEvt_PhotoMode_K2Node_InputActionEvent_30 Parms{};
+	Params::Willie_BP_C_InpActEvt_PhotoMode_K2Node_InputActionEvent_32 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3580,17 +2461,17 @@ void AWillie_BP_C::InpActEvt_Swap_Hands_K2Node_InputActionEvent_17(const struct 
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Talk_K2Node_InputActionEvent_33
+// Function Willie_BP.Willie_BP_C.InpActEvt_Talk_K2Node_InputActionEvent_22
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_33(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_22(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Talk_K2Node_InputActionEvent_33", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Talk_K2Node_InputActionEvent_22", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Talk_K2Node_InputActionEvent_33 Parms{};
+	Params::Willie_BP_C_InpActEvt_Talk_K2Node_InputActionEvent_22 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3598,17 +2479,17 @@ void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_33(const struct FKey& 
 }
 
 
-// Function Willie_BP.Willie_BP_C.InpActEvt_Talk_K2Node_InputActionEvent_34
+// Function Willie_BP.Willie_BP_C.InpActEvt_Talk_K2Node_InputActionEvent_23
 // (BlueprintEvent)
 // Parameters:
 // const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
 
-void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_34(const struct FKey& Key)
+void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_23(const struct FKey& Key)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Talk_K2Node_InputActionEvent_34", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Talk_K2Node_InputActionEvent_23", FnName));
 
-	Params::Willie_BP_C_InpActEvt_Talk_K2Node_InputActionEvent_34 Parms{};
+	Params::Willie_BP_C_InpActEvt_Talk_K2Node_InputActionEvent_23 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -3699,24 +2580,6 @@ void AWillie_BP_C::InpActEvt_Toggle_Camera_Lock_K2Node_InputActionEvent_13(const
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Toggle Camera Lock_K2Node_InputActionEvent_13", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Toggle_Camera_Lock_K2Node_InputActionEvent_13 Parms{};
-
-	Parms.Key = std::move(Key);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.InpActEvt_Undress_K2Node_InputActionEvent_35
-// (BlueprintEvent)
-// Parameters:
-// const struct FKey&                      Key                                                    (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
-
-void AWillie_BP_C::InpActEvt_Undress_K2Node_InputActionEvent_35(const struct FKey& Key)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Undress_K2Node_InputActionEvent_35", FnName));
-
-	Params::Willie_BP_C_InpActEvt_Undress_K2Node_InputActionEvent_35 Parms{};
 
 	Parms.Key = std::move(Key);
 
@@ -4030,30 +2893,6 @@ void AWillie_BP_C::L_Step_Timeline__UpdateFunc()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Left Hand Constraint Soft Release
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Left_Hand_Constraint_Soft_Release()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Left Hand Constraint Soft Release", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Load Bolt To Crossbow
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Load_Bolt_To_Crossbow()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Load Bolt To Crossbow", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Muscle Motor
 // (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -4074,92 +2913,8 @@ void AWillie_BP_C::Muscle_Motor(class USkeletalMeshComponent* Body_Mesh, bool Up
 }
 
 
-// Function Willie_BP.Willie_BP_C.NewFunction
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class AActor*                           Other_Actor_0                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
-// class UPrimitiveComponent*              Other_Comp_0                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-// const struct FVector&                   A_0                                                    (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// const struct FHitResult&                Body_Hit_0                                             (BlueprintVisible, BlueprintReadOnly, Parm, IsPlainOldData, NoDestructor, ContainsInstancedReference)
-
-void AWillie_BP_C::NewFunction(class AActor* Other_Actor_0, class UPrimitiveComponent* Other_Comp_0, const struct FVector& A_0, const struct FHitResult& Body_Hit_0)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"NewFunction", FnName));
-
-	Params::Willie_BP_C_NewFunction Parms{};
-
-	Parms.Other_Actor_0 = Other_Actor_0;
-	Parms.Other_Comp_0 = Other_Comp_0;
-	Parms.A_0 = std::move(A_0);
-	Parms.Body_Hit_0 = std::move(Body_Hit_0);
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.NewFunction_0
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UStaticMeshComponent*             InputPin                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::NewFunction_0(class UStaticMeshComponent* InputPin)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"NewFunction_0", FnName));
-
-	Params::Willie_BP_C_NewFunction_0 Parms{};
-
-	Parms.InputPin = InputPin;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.NewFunction_3
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// const class FName&                      In_Bone                                                (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ZeroConstructor, ReferenceParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::NewFunction_3(const class FName& In_Bone)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"NewFunction_3", FnName));
-
-	Params::Willie_BP_C_NewFunction_3 Parms{};
-
-	Parms.In_Bone = In_Bone;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Paint All Meshes Load
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Paint_All_Meshes_Load()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint All Meshes Load", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Paint All Meshes Save
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Paint_All_Meshes_Save()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint All Meshes Save", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Paint Blood Bleed
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent)
+// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
 // const struct FVector&                   Location                                               (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ZeroConstructor, ReferenceParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // class FName                             BoneName                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
@@ -4182,49 +2937,51 @@ void AWillie_BP_C::Paint_Blood_Bleed(const struct FVector& Location, class FName
 }
 
 
-// Function Willie_BP.Willie_BP_C.Paint Splash
+// Function Willie_BP.Willie_BP_C.Paint Blood Splash
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
-// class USkeletalMeshComponent*           Painted_Mesh                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, UObjectWrapper, HasGetValueTypeHash)
 // const struct FVector&                   Location                                               (ConstParm, BlueprintVisible, BlueprintReadOnly, Parm, OutParm, ZeroConstructor, ReferenceParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // class FName                             BoneName                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // double                                  Size                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // double                                  Rate                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// Enum_LiquidType                         Substance                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Paint_Splash(class USkeletalMeshComponent* Painted_Mesh, const struct FVector& Location, class FName BoneName, double Size, double Rate, Enum_LiquidType Substance)
+void AWillie_BP_C::Paint_Blood_Splash(const struct FVector& Location, class FName BoneName, double Size, double Rate)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint Splash", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint Blood Splash", FnName));
 
-	Params::Willie_BP_C_Paint_Splash Parms{};
+	Params::Willie_BP_C_Paint_Blood_Splash Parms{};
 
-	Parms.Painted_Mesh = Painted_Mesh;
 	Parms.Location = std::move(Location);
 	Parms.BoneName = BoneName;
 	Parms.Size = Size;
 	Parms.Rate = Rate;
-	Parms.Substance = Substance;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
 
 
-// Function Willie_BP.Willie_BP_C.Paint Wash
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
+// Function Willie_BP.Willie_BP_C.Pick Up Armor
+// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
-// bool                                    Blood                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
+// class USceneComponent*                  Picked_Armor                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
+// class ABP_Armor_Master_C*               Armor_Actor                                            (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
+// bool*                                   Picked_Up                                              (Parm, OutParm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Paint_Wash(bool Blood)
+void AWillie_BP_C::Pick_Up_Armor(class USceneComponent* Picked_Armor, class ABP_Armor_Master_C* Armor_Actor, bool* Picked_Up)
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint Wash", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Pick Up Armor", FnName));
 
-	Params::Willie_BP_C_Paint_Wash Parms{};
+	Params::Willie_BP_C_Pick_Up_Armor Parms{};
 
-	Parms.Blood = Blood;
+	Parms.Picked_Armor = Picked_Armor;
+	Parms.Armor_Actor = Armor_Actor;
 
 	UObject::ProcessEvent(Func, &Parms);
+
+	if (Picked_Up != nullptr)
+		*Picked_Up = Parms.Picked_Up;
 }
 
 
@@ -4360,36 +3117,6 @@ void AWillie_BP_C::ReceiveBeginPlay()
 }
 
 
-// Function Willie_BP.Willie_BP_C.ReceiveDestroyed
-// (Event, Public, BlueprintEvent)
-
-void AWillie_BP_C::ReceiveDestroyed()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveDestroyed", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.ReceiveEndPlay
-// (Event, Protected, BlueprintEvent)
-// Parameters:
-// EEndPlayReason                          EndPlayReason                                          (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::ReceiveEndPlay(EEndPlayReason EndPlayReason)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveEndPlay", FnName));
-
-	Params::Willie_BP_C_ReceiveEndPlay Parms{};
-
-	Parms.EndPlayReason = EndPlayReason;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Willie_BP.Willie_BP_C.ReceiveTick
 // (Event, Public, BlueprintEvent)
 // Parameters:
@@ -4503,18 +3230,6 @@ void AWillie_BP_C::Release_Offhand()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Release Scabbard L Hand
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Release_Scabbard_L_Hand()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Scabbard L Hand", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Remove Armor
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -4560,18 +3275,6 @@ void AWillie_BP_C::Rescale_Character()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Rescale Character", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Reset Armor
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Reset_Armor()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Armor", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4658,24 +3361,6 @@ void AWillie_BP_C::Reset_Latest_VP_Damage()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Latest VP Damage", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Burn
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class USkeletalMeshComponent*           InputPin                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, UObjectWrapper, HasGetValueTypeHash)
-
-void AWillie_BP_C::Burn(class USkeletalMeshComponent* InputPin)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Burn", FnName));
-
-	Params::Willie_BP_C_Burn Parms{};
-
-	Parms.InputPin = InputPin;
-
-	UObject::ProcessEvent(Func, &Parms);
 }
 
 
@@ -4769,58 +3454,6 @@ void AWillie_BP_C::Reset_Trail_Blood(float Duration)
 }
 
 
-// Function Willie_BP.Willie_BP_C.Restore Bone
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// EBodyPart_Enum                          Body_Part                                              (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// double                                  Amount                                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Regeneration                                           (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Restore_Bone(EBodyPart_Enum Body_Part, double Amount, bool Regeneration)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Restore Bone", FnName));
-
-	Params::Willie_BP_C_Restore_Bone Parms{};
-
-	Parms.Body_Part = Body_Part;
-	Parms.Amount = Amount;
-	Parms.Regeneration = Regeneration;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Return Scabbard Constraint To Locked
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class UStaticMeshComponent*             Scabbard                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Return_Scabbard_Constraint_To_Locked(class UStaticMeshComponent* Scabbard)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Return Scabbard Constraint To Locked", FnName));
-
-	Params::Willie_BP_C_Return_Scabbard_Constraint_To_Locked Parms{};
-
-	Parms.Scabbard = Scabbard;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Right Hand Constraint Soft Release
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Right_Hand_Constraint_Soft_Release()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Right Hand Constraint Soft Release", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.RT DRAW EVENT
 // (BlueprintCallable, BlueprintEvent)
 
@@ -4883,18 +3516,6 @@ void AWillie_BP_C::Set_Character_Height()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Set Current Worn Skeletons
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Set_Current_Worn_Skeletons()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Current Worn Skeletons", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Set Equipment Weight to Strength
 // (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
@@ -4928,24 +3549,6 @@ double AWillie_BP_C::Set_Equipment_Weight_to_Strength_Upper()
 	UObject::ProcessEvent(Func, &Parms);
 
 	return Parms.ReturnValue;
-}
-
-
-// Function Willie_BP.Willie_BP_C.Burn
-// (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class USkeletalMeshComponent*           InputPin                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, UObjectWrapper, HasGetValueTypeHash)
-
-void AWillie_BP_C::Burn_0(class USkeletalMeshComponent* InputPin)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Burn", FnName));
-
-	Params::Willie_BP_C_Burn_0 Parms{};
-
-	Parms.InputPin = InputPin;
-
-	UObject::ProcessEvent(Func, &Parms);
 }
 
 
@@ -4991,32 +3594,13 @@ void AWillie_BP_C::Set_Physics_LOD_Int(const class AActor* OtherActor, int32* Ou
 }
 
 
-// Function Willie_BP.Willie_BP_C.Set Scabbard Constraint Free
-// (Public, BlueprintCallable, BlueprintEvent)
-// Parameters:
-// class USceneComponent*                  Scabbard                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, InstancedReference, NoDestructor, HasGetValueTypeHash)
-
-void AWillie_BP_C::Set_Scabbard_Constraint_Free(class USceneComponent* Scabbard)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Scabbard Constraint Free", FnName));
-
-	Params::Willie_BP_C_Set_Scabbard_Constraint_Free Parms{};
-
-	Parms.Scabbard = Scabbard;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Set Up Armor
 // (Public, HasDefaults, BlueprintCallable, BlueprintEvent)
 // Parameters:
 // bool                                    Clear_Previous                                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    No_Check_Block__Kostyl__                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Change_All_Slots                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl__, bool Change_All_Slots)
+void AWillie_BP_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl__)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Armor", FnName));
@@ -5025,7 +3609,6 @@ void AWillie_BP_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl
 
 	Parms.Clear_Previous = Clear_Previous;
 	Parms.No_Check_Block__Kostyl__ = No_Check_Block__Kostyl__;
-	Parms.Change_All_Slots = Change_All_Slots;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -5039,9 +3622,8 @@ void AWillie_BP_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl
 // bool                                    Dropped_With_no_Damage                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    Destroy_Previous                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // const struct FStr_Passport_Weapon1&     Weapon_Passport                                        (BlueprintVisible, BlueprintReadOnly, Parm, NoDestructor, HasGetValueTypeHash)
-// bool                                    Don_t_Save                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Set_Up_Left_Hand_Weapon(class UClass* Weapon_Class, class AModularWeaponBP_C* Weapon_L_0, bool Dropped_With_no_Damage, bool Destroy_Previous, const struct FStr_Passport_Weapon1& Weapon_Passport, bool Don_t_Save)
+void AWillie_BP_C::Set_Up_Left_Hand_Weapon(class UClass* Weapon_Class, class AModularWeaponBP_C* Weapon_L_0, bool Dropped_With_no_Damage, bool Destroy_Previous, const struct FStr_Passport_Weapon1& Weapon_Passport)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Left Hand Weapon", FnName));
@@ -5053,7 +3635,6 @@ void AWillie_BP_C::Set_Up_Left_Hand_Weapon(class UClass* Weapon_Class, class AMo
 	Parms.Dropped_With_no_Damage = Dropped_With_no_Damage;
 	Parms.Destroy_Previous = Destroy_Previous;
 	Parms.Weapon_Passport = std::move(Weapon_Passport);
-	Parms.Don_t_Save = Don_t_Save;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -5065,11 +3646,8 @@ void AWillie_BP_C::Set_Up_Left_Hand_Weapon(class UClass* Weapon_Class, class AMo
 // class UStaticMesh*                      Collision_Mesh                                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, NoDestructor, HasGetValueTypeHash)
 // const struct FStr_ArmorProtection&      Protection_Str                                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // const struct FStr_Passport_Armor1&      Current_Armor_Passport                                 (BlueprintVisible, BlueprintReadOnly, Parm, HasGetValueTypeHash)
-// EArmorSlots_Enum                        Slot                                                   (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// int32                                   Module_Num                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// int32                                   Mesh_Num                                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Set_Up_Proxy_Collisions(class UStaticMesh* Collision_Mesh, const struct FStr_ArmorProtection& Protection_Str, const struct FStr_Passport_Armor1& Current_Armor_Passport, EArmorSlots_Enum Slot, int32 Module_Num, int32 Mesh_Num)
+void AWillie_BP_C::Set_Up_Proxy_Collisions(class UStaticMesh* Collision_Mesh, const struct FStr_ArmorProtection& Protection_Str, const struct FStr_Passport_Armor1& Current_Armor_Passport)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Proxy Collisions", FnName));
@@ -5079,9 +3657,6 @@ void AWillie_BP_C::Set_Up_Proxy_Collisions(class UStaticMesh* Collision_Mesh, co
 	Parms.Collision_Mesh = Collision_Mesh;
 	Parms.Protection_Str = std::move(Protection_Str);
 	Parms.Current_Armor_Passport = std::move(Current_Armor_Passport);
-	Parms.Slot = Slot;
-	Parms.Module_Num = Module_Num;
-	Parms.Mesh_Num = Mesh_Num;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -5095,9 +3670,8 @@ void AWillie_BP_C::Set_Up_Proxy_Collisions(class UStaticMesh* Collision_Mesh, co
 // bool                                    Dropped_With_no_Damage                                 (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    Destroy_Previous                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // const struct FStr_Passport_Weapon1&     Str_Weapon_Passport                                    (BlueprintVisible, BlueprintReadOnly, Parm, NoDestructor, HasGetValueTypeHash)
-// bool                                    Don_t_Save                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_C::Set_Up_Right_Hand_Weapon(class UClass* Weapon_Class, class AModularWeaponBP_C* Weapon_R_0, bool Dropped_With_no_Damage, bool Destroy_Previous, const struct FStr_Passport_Weapon1& Str_Weapon_Passport, bool Don_t_Save)
+void AWillie_BP_C::Set_Up_Right_Hand_Weapon(class UClass* Weapon_Class, class AModularWeaponBP_C* Weapon_R_0, bool Dropped_With_no_Damage, bool Destroy_Previous, const struct FStr_Passport_Weapon1& Str_Weapon_Passport)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Right Hand Weapon", FnName));
@@ -5109,7 +3683,6 @@ void AWillie_BP_C::Set_Up_Right_Hand_Weapon(class UClass* Weapon_Class, class AM
 	Parms.Dropped_With_no_Damage = Dropped_With_no_Damage;
 	Parms.Destroy_Previous = Destroy_Previous;
 	Parms.Str_Weapon_Passport = std::move(Str_Weapon_Passport);
-	Parms.Don_t_Save = Don_t_Save;
 
 	UObject::ProcessEvent(Func, &Parms);
 }
@@ -5617,6 +4190,30 @@ void AWillie_BP_C::Timeline_17__UpdateFunc()
 }
 
 
+// Function Willie_BP.Willie_BP_C.Timeline_18__FinishedFunc
+// (BlueprintEvent)
+
+void AWillie_BP_C::Timeline_18__FinishedFunc()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_18__FinishedFunc", FnName));
+
+	UObject::ProcessEvent(Func, nullptr);
+}
+
+
+// Function Willie_BP.Willie_BP_C.Timeline_18__UpdateFunc
+// (BlueprintEvent)
+
+void AWillie_BP_C::Timeline_18__UpdateFunc()
+{
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_18__UpdateFunc", FnName));
+
+	UObject::ProcessEvent(Func, nullptr);
+}
+
+
 // Function Willie_BP.Willie_BP_C.Timeline_19__FinishedFunc
 // (BlueprintEvent)
 
@@ -5713,102 +4310,6 @@ void AWillie_BP_C::Timeline_21__UpdateFunc()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Timeline_23__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_23__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_23__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_23__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_23__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_23__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_25__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_25__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_25__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_25__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_25__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_25__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_26__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_26__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_26__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_26__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_26__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_26__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_27__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_27__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_27__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_27__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_27__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_27__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Timeline_2__FinishedFunc
 // (BlueprintEvent)
 
@@ -5828,198 +4329,6 @@ void AWillie_BP_C::Timeline_2__UpdateFunc()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_2__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_30__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_30__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_30__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_30__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_30__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_30__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_31__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_31__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_31__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_31__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_31__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_31__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_32__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_32__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_32__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_32__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_32__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_32__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_33__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_33__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_33__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_33__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_33__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_33__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_35__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_35__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_35__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_35__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_35__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_35__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_36__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_36__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_36__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_36__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_36__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_36__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_37__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_37__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_37__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_37__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_37__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_37__UpdateFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_38__FinishedFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_38__FinishedFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_38__FinishedFunc", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Timeline_38__UpdateFunc
-// (BlueprintEvent)
-
-void AWillie_BP_C::Timeline_38__UpdateFunc()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_38__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -6307,18 +4616,6 @@ void AWillie_BP_C::Unsheath_L(class AModularWeaponBP_C* Unsheathed_Weapon)
 }
 
 
-// Function Willie_BP.Willie_BP_C.Unsheath L Event
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Unsheath_L_Event()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unsheath L Event", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Unsheath R
 // (Public, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -6373,18 +4670,6 @@ void AWillie_BP_C::UserConstructionScript()
 }
 
 
-// Function Willie_BP.Willie_BP_C.Vacant Func
-// (Public, BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Vacant_Func()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Vacant Func", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.Velocity Calculator V
 // (Public, HasOutParams, BlueprintCallable, BlueprintEvent)
 // Parameters:
@@ -6413,37 +4698,13 @@ void AWillie_BP_C::Velocity_Calculator_V(const struct FVector& Current_Location,
 }
 
 
-// Function Willie_BP.Willie_BP_C.VO Bite
+// Function Willie_BP.Willie_BP_C.VO Bark
 // (BlueprintCallable, BlueprintEvent)
 
-void AWillie_BP_C::VO_Bite()
+void AWillie_BP_C::VO_Bark()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Bite", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.VO Choke
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::VO_Choke()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Choke", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.VO Clear Throat
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::VO_Clear_Throat()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Clear Throat", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Bark", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -6461,18 +4722,6 @@ void AWillie_BP_C::VO_Curse()
 }
 
 
-// Function Willie_BP.Willie_BP_C.VO Death Noize
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::VO_Death_Noize()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Death Noize", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.VO Deescalate
 // (BlueprintCallable, BlueprintEvent)
 
@@ -6480,18 +4729,6 @@ void AWillie_BP_C::VO_Deescalate()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Deescalate", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.VO Gulp
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::VO_Gulp()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Gulp", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -6521,18 +4758,6 @@ void AWillie_BP_C::VO_Interrupt()
 }
 
 
-// Function Willie_BP.Willie_BP_C.VO Pain
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::VO_Pain()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Pain", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Willie_BP.Willie_BP_C.VO Plead
 // (BlueprintCallable, BlueprintEvent)
 
@@ -6545,25 +4770,13 @@ void AWillie_BP_C::VO_Plead()
 }
 
 
-// Function Willie_BP.Willie_BP_C.VO Spit
+// Function Willie_BP.Willie_BP_C.Wake Up
 // (BlueprintCallable, BlueprintEvent)
 
-void AWillie_BP_C::VO_Spit()
+void AWillie_BP_C::Wake_Up()
 {
 	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Spit", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Willie_BP.Willie_BP_C.Wake Up Event
-// (BlueprintCallable, BlueprintEvent)
-
-void AWillie_BP_C::Wake_Up_Event()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Wake Up Event", FnName));
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Wake Up", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

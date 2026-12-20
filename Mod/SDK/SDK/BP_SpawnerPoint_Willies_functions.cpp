@@ -58,18 +58,6 @@ void ABP_SpawnerPoint_Willies_C::ReceiveBeginPlay()
 }
 
 
-// Function BP_SpawnerPoint_Willies.BP_SpawnerPoint_Willies_C.ReceiveDestroyed
-// (Event, Public, BlueprintEvent)
-
-void ABP_SpawnerPoint_Willies_C::ReceiveDestroyed()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveDestroyed", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function BP_SpawnerPoint_Willies.BP_SpawnerPoint_Willies_C.Spawn Willies
 // (BlueprintCallable, BlueprintEvent)
 // Parameters:

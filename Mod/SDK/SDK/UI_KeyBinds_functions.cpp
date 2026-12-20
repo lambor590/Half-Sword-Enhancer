@@ -388,18 +388,6 @@ void UUI_KeyBinds_C::BndEvt__UI_KeyBinds_Button_SwapHands_K2Node_ComponentBoundE
 }
 
 
-// Function UI_KeyBinds.UI_KeyBinds_C.BndEvt__UI_KeyBinds_Button_SwitchView_1_K2Node_ComponentBoundEvent_33_OnButtonClickedEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_KeyBinds_C::BndEvt__UI_KeyBinds_Button_SwitchView_1_K2Node_ComponentBoundEvent_33_OnButtonClickedEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_KeyBinds_Button_SwitchView_1_K2Node_ComponentBoundEvent_33_OnButtonClickedEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function UI_KeyBinds.UI_KeyBinds_C.BndEvt__UI_KeyBinds_Button_SwitchView_K2Node_ComponentBoundEvent_31_OnButtonClickedEvent__DelegateSignature
 // (BlueprintEvent)
 
@@ -846,24 +834,6 @@ class FText UUI_KeyBinds_C::Get_RunText_4_Text()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_RunText_4_Text", FnName));
 
 	Params::UI_KeyBinds_C_Get_RunText_4_Text Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_KeyBinds.UI_KeyBinds_C.Get_SwitchViewText_1_Text
-// (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// class FText                             ReturnValue                                            (Parm, OutParm, ReturnParm)
-
-class FText UUI_KeyBinds_C::Get_SwitchViewText_1_Text()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_SwitchViewText_1_Text", FnName));
-
-	Params::UI_KeyBinds_C_Get_SwitchViewText_1_Text Parms{};
 
 	UObject::ProcessEvent(Func, &Parms);
 

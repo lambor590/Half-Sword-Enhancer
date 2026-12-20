@@ -70,78 +70,6 @@ void UUI_HUD_C::ExecuteUbergraph_UI_HUD(int32 EntryPoint)
 }
 
 
-// Function UI_HUD.UI_HUD_C.Get_ArmLSta_ColorAndOpacity
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FLinearColor                     ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-struct FLinearColor UUI_HUD_C::Get_ArmLSta_ColorAndOpacity()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_ArmLSta_ColorAndOpacity", FnName));
-
-	Params::UI_HUD_C_Get_ArmLSta_ColorAndOpacity Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_HUD.UI_HUD_C.Get_ArmRSta_ColorAndOpacity
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FLinearColor                     ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-struct FLinearColor UUI_HUD_C::Get_ArmRSta_ColorAndOpacity()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_ArmRSta_ColorAndOpacity", FnName));
-
-	Params::UI_HUD_C_Get_ArmRSta_ColorAndOpacity Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_HUD.UI_HUD_C.Get_DeathPic_ColorAndOpacity
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FLinearColor                     ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-struct FLinearColor UUI_HUD_C::Get_DeathPic_ColorAndOpacity()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_DeathPic_ColorAndOpacity", FnName));
-
-	Params::UI_HUD_C_Get_DeathPic_ColorAndOpacity Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_HUD.UI_HUD_C.Get_LowerBodySta_ColorAndOpacity
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FLinearColor                     ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-struct FLinearColor UUI_HUD_C::Get_LowerBodySta_ColorAndOpacity()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_LowerBodySta_ColorAndOpacity", FnName));
-
-	Params::UI_HUD_C_Get_LowerBodySta_ColorAndOpacity Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
 // Function UI_HUD.UI_HUD_C.Get_TextDisabled_1_Text
 // (Public, HasOutParams, HasDefaults, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
@@ -153,42 +81,6 @@ class FText UUI_HUD_C::Get_TextDisabled_1_Text()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_TextDisabled_1_Text", FnName));
 
 	Params::UI_HUD_C_Get_TextDisabled_1_Text Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_HUD.UI_HUD_C.Get_Vignette_Cold_ColorAndOpacity
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FLinearColor                     ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-struct FLinearColor UUI_HUD_C::Get_Vignette_Cold_ColorAndOpacity()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_Vignette_Cold_ColorAndOpacity", FnName));
-
-	Params::UI_HUD_C_Get_Vignette_Cold_ColorAndOpacity Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_HUD.UI_HUD_C.Get_Vignette_Hot_ColorAndOpacity
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// struct FLinearColor                     ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-struct FLinearColor UUI_HUD_C::Get_Vignette_Hot_ColorAndOpacity()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_Vignette_Hot_ColorAndOpacity", FnName));
-
-	Params::UI_HUD_C_Get_Vignette_Hot_ColorAndOpacity Parms{};
 
 	UObject::ProcessEvent(Func, &Parms);
 

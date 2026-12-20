@@ -17,7 +17,7 @@
 SDK_NAMESPACE_START
 
 // Function BP_Container_Basket_001.BP_Container_Basket_001_C.UserConstructionScript
-// (Event, Public, BlueprintCallable, BlueprintEvent)
+// (Event, Public, HasDefaults, BlueprintCallable, BlueprintEvent)
 
 void ABP_Container_Basket_001_C::UserConstructionScript()
 {

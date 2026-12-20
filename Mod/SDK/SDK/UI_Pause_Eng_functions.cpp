@@ -196,18 +196,6 @@ void UUI_Pause_Eng_C::BndEvt__UI_Pause_Desktop_K2Node_ComponentBoundEvent_9_OnBu
 }
 
 
-// Function UI_Pause_Eng.UI_Pause_Eng_C.BndEvt__UI_Pause_Eng_Button_0_K2Node_ComponentBoundEvent_18_OnButtonClickedEvent__DelegateSignature
-// (BlueprintEvent)
-
-void UUI_Pause_Eng_C::BndEvt__UI_Pause_Eng_Button_0_K2Node_ComponentBoundEvent_18_OnButtonClickedEvent__DelegateSignature()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Pause_Eng_Button_0_K2Node_ComponentBoundEvent_18_OnButtonClickedEvent__DelegateSignature", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function UI_Pause_Eng.UI_Pause_Eng_C.BndEvt__UI_Pause_Menu_K2Node_ComponentBoundEvent_15_OnButtonHoverEvent__DelegateSignature
 // (BlueprintEvent)
 
@@ -251,18 +239,6 @@ void UUI_Pause_Eng_C::Construct()
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Construct", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function UI_Pause_Eng.UI_Pause_Eng_C.Event Open Quit
-// (BlueprintCallable, BlueprintEvent)
-
-void UUI_Pause_Eng_C::Event_Open_Quit()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Open Quit", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

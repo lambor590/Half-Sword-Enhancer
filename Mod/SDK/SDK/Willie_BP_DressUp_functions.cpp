@@ -81,9 +81,8 @@ void AWillie_BP_DressUp_C::Reset_Character()
 // Parameters:
 // bool                                    Clear_Previous                                         (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 // bool                                    No_Check_Block__Kostyl__                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-// bool                                    Change_All_Slots                                       (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
 
-void AWillie_BP_DressUp_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl__, bool Change_All_Slots)
+void AWillie_BP_DressUp_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl__)
 {
 	static class FName FnName;
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Armor", FnName));
@@ -92,7 +91,6 @@ void AWillie_BP_DressUp_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block
 
 	Parms.Clear_Previous = Clear_Previous;
 	Parms.No_Check_Block__Kostyl__ = No_Check_Block__Kostyl__;
-	Parms.Change_All_Slots = Change_All_Slots;
 
 	UObject::ProcessEvent(Func, &Parms);
 }

@@ -44,30 +44,6 @@ void ABlood_BP_P4_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionCompone
 }
 
 
-// Function Blood_BP_P4.Blood_BP_P4_C.Event Destroy Self
-// (BlueprintCallable, BlueprintEvent)
-
-void ABlood_BP_P4_C::Event_Destroy_Self()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Destroy Self", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
-// Function Blood_BP_P4.Blood_BP_P4_C.Event VP Find Paint Area
-// (BlueprintCallable, BlueprintEvent)
-
-void ABlood_BP_P4_C::Event_VP_Find_Paint_Area()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event VP Find Paint Area", FnName));
-
-	UObject::ProcessEvent(Func, nullptr);
-}
-
-
 // Function Blood_BP_P4.Blood_BP_P4_C.ExecuteUbergraph_Blood_BP_P4
 // (Final, UbergraphFunction, HasDefaults)
 // Parameters:

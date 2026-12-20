@@ -16,24 +16,6 @@
 
 SDK_NAMESPACE_START
 
-// Function Map_Test_Empty.Map_Test_Empty_C.ReceiveTick
-// (Event, Public, BlueprintEvent)
-// Parameters:
-// float                                   DeltaSeconds_ReceiveTick                               (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void AMap_Test_Empty_C::ReceiveTick(float DeltaSeconds_ReceiveTick)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
-
-	Params::Map_Test_Empty_C_ReceiveTick Parms{};
-
-	Parms.DeltaSeconds_ReceiveTick = DeltaSeconds_ReceiveTick;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function Map_Test_Empty.Map_Test_Empty_C.ReceiveBeginPlay
 // (Event, Protected, BlueprintEvent)
 

@@ -184,24 +184,6 @@ void UUI_GameSettings_C::BndEvt__UI_GameSettings_CheckBox_1_K2Node_ComponentBoun
 }
 
 
-// Function UI_GameSettings.UI_GameSettings_C.BndEvt__UI_GameSettings_CheckBox_2_K2Node_ComponentBoundEvent_9_OnCheckBoxComponentStateChanged__DelegateSignature
-// (BlueprintEvent)
-// Parameters:
-// bool                                    bIsChecked                                             (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UUI_GameSettings_C::BndEvt__UI_GameSettings_CheckBox_2_K2Node_ComponentBoundEvent_9_OnCheckBoxComponentStateChanged__DelegateSignature(bool bIsChecked)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_GameSettings_CheckBox_2_K2Node_ComponentBoundEvent_9_OnCheckBoxComponentStateChanged__DelegateSignature", FnName));
-
-	Params::UI_GameSettings_C_BndEvt__UI_GameSettings_CheckBox_2_K2Node_ComponentBoundEvent_9_OnCheckBoxComponentStateChanged__DelegateSignature Parms{};
-
-	Parms.bIsChecked = bIsChecked;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
 // Function UI_GameSettings.UI_GameSettings_C.BndEvt__UI_GameSettings_CheckBox_K2Node_ComponentBoundEvent_20_OnCheckBoxComponentStateChanged__DelegateSignature
 // (BlueprintEvent)
 // Parameters:
@@ -231,24 +213,6 @@ void UUI_GameSettings_C::BndEvt__UI_GameSettings_DamageNPC_1_K2Node_ComponentBou
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_GameSettings_DamageNPC_1_K2Node_ComponentBoundEvent_10_OnFloatValueChangedEvent__DelegateSignature", FnName));
 
 	Params::UI_GameSettings_C_BndEvt__UI_GameSettings_DamageNPC_1_K2Node_ComponentBoundEvent_10_OnFloatValueChangedEvent__DelegateSignature Parms{};
-
-	Parms.Value = Value;
-
-	UObject::ProcessEvent(Func, &Parms);
-}
-
-
-// Function UI_GameSettings.UI_GameSettings_C.BndEvt__UI_GameSettings_DamageNPC_2_K2Node_ComponentBoundEvent_25_OnFloatValueChangedEvent__DelegateSignature
-// (BlueprintEvent)
-// Parameters:
-// float                                   Value                                                  (BlueprintVisible, BlueprintReadOnly, Parm, ZeroConstructor, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-void UUI_GameSettings_C::BndEvt__UI_GameSettings_DamageNPC_2_K2Node_ComponentBoundEvent_25_OnFloatValueChangedEvent__DelegateSignature(float Value)
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_GameSettings_DamageNPC_2_K2Node_ComponentBoundEvent_25_OnFloatValueChangedEvent__DelegateSignature", FnName));
-
-	Params::UI_GameSettings_C_BndEvt__UI_GameSettings_DamageNPC_2_K2Node_ComponentBoundEvent_25_OnFloatValueChangedEvent__DelegateSignature Parms{};
 
 	Parms.Value = Value;
 
@@ -460,24 +424,6 @@ float UUI_GameSettings_C::Get_DamageNPC_1_Value()
 }
 
 
-// Function UI_GameSettings.UI_GameSettings_C.Get_DamageNPC_2_Value
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// float                                   ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-float UUI_GameSettings_C::Get_DamageNPC_2_Value()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get_DamageNPC_2_Value", FnName));
-
-	Params::UI_GameSettings_C_Get_DamageNPC_2_Value Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
 // Function UI_GameSettings.UI_GameSettings_C.Get_Slider_DamagePlayer_Value
 // (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
 // Parameters:
@@ -561,24 +507,6 @@ ECheckBoxState UUI_GameSettings_C::GetCheckedState_1()
 	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetCheckedState_1", FnName));
 
 	Params::UI_GameSettings_C_GetCheckedState_1 Parms{};
-
-	UObject::ProcessEvent(Func, &Parms);
-
-	return Parms.ReturnValue;
-}
-
-
-// Function UI_GameSettings.UI_GameSettings_C.GetCheckedState_2
-// (Public, HasOutParams, BlueprintCallable, BlueprintEvent, BlueprintPure)
-// Parameters:
-// ECheckBoxState                          ReturnValue                                            (Parm, OutParm, ZeroConstructor, ReturnParm, IsPlainOldData, NoDestructor, HasGetValueTypeHash)
-
-ECheckBoxState UUI_GameSettings_C::GetCheckedState_2()
-{
-	static class FName FnName;
-	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetCheckedState_2", FnName));
-
-	Params::UI_GameSettings_C_GetCheckedState_2 Parms{};
 
 	UObject::ProcessEvent(Func, &Parms);
 
