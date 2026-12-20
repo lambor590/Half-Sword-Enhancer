@@ -357,9 +357,8 @@ void WorldActionsSection::InitKeybinds() {
                 // Clear Objects does not look for it.
                 if (!destroyed.empty())
                     ActorUtils::ForEachObjectOfType<SDK::AModularWeaponBP_C>(world, [&](SDK::AModularWeaponBP_C* weapon) {
-                        if (!weapon->Is_Held && !weapon->Sheathed) return;
-                        for (auto* holder : weapon->Parent_Actors)
-                            if (destroyed.contains(holder)) return weapon->K2_DestroyActor();
+                        if ((weapon->Is_Held || weapon->Sheathed) && destroyed.contains(weapon->Parent_Actor))
+                            weapon->K2_DestroyActor();
                     });
             },
         .params =
