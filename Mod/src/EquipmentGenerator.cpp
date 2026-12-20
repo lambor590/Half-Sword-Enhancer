@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <string>
@@ -6,13 +5,11 @@
 #include <utility>
 #include <vector>
 
-#include "Utils/EngineArray.h"
 #include "Utils/EquipmentGenerator.h"
 #include "Utils/GameClass.h"
 #include "Utils/GameConstants.h"
 #include "Utils/Spawner.h"
 #include "SDK/Engine_classes.hpp"
-#include "SDK/GI_Settings_classes.hpp"
 #include "SDK/ModularWeaponBP_classes.hpp"
 #include "SDK/Modular_Weapon_Part_Master_classes.hpp"
 #include "SDK/BP_GameWeapon_Customizable_Master_classes.hpp"
@@ -195,33 +192,6 @@ namespace EquipmentGenerator {
             objectIndex = generator ? generator->Index : -1;
             return generator;
         }
-
-        std::vector<SDK::AActor*> PartGenerators(const SDK::UWorld* world) {
-            std::vector<SDK::AActor*> generators;
-            for (auto* type : {SDK::ABP_Generator_Weapons_Random_C::StaticClass(), SDK::ABP_Generator_Armor_Random_C::StaticClass()}) {
-                EngineArray<SDK::AActor*> actors;
-                SDK::UGameplayStatics::GetAllActorsOfClass(world, type, &actors);
-                for (auto* actor : actors) generators.push_back(actor);
-            }
-            return generators;
-        }
-
-        SDK::UGI_Settings_C* SettingsOf(const SDK::UWorld* world) {
-            auto* instance = world->OwningGameInstance;
-            return instance && instance->IsA(SDK::UGI_Settings_C::StaticClass()) ? static_cast<SDK::UGI_Settings_C*>(instance)
-                                                                                  : nullptr;
-        }
-
-        // The character generator dresses characters only through the game instance's armor generator, which the
-        // game creates on its first armor request of a level.
-        void EnsureSettingsArmorGenerator(SDK::UGI_Settings_C* settings, SDK::Enum_Ranks tier) {
-            if (!settings || SDK::UKismetSystemLibrary::IsValid(settings->Armor_Spawner)) return;
-            SDK::FStr_Passport_Armor1 unused{};
-            settings->Generate_Armor(
-                tier, static_cast<SDK::EArmorSlots_Enum>(0), 0.0, false, false, static_cast<SDK::ESteel_Type>(0),
-                static_cast<SDK::ESecondaryMetal_Type>(0), false, &unused
-            );
-        }
     }
 
     bool IsPassportValid(const SDK::FStr_Passport_Weapon1& passport) {
@@ -361,19 +331,9 @@ namespace EquipmentGenerator {
         SDK::FStr_Passport_Character1 output{};
         auto* gen = GetGenerator<SDK::ABP_Generator_Characters_Random_C>(world);
         if (gen) {
-            auto* settings = SettingsOf(world);
-            EnsureSettingsArmorGenerator(settings, tier);
-            const auto existing = PartGenerators(world);
             gen->Generate_Character(
                 actorClass, nationality, static_cast<SDK::Enum_Factions>(0), tier, mercenary, false, false, false, false, &output
             );
-            // The character generator leaves the weapon and armor generators it spawns in the world. The game
-            // instance keeps the ones it creates for itself.
-            const auto kept = [settings](const SDK::AActor* generator) {
-                return settings && (generator == settings->Weapon_Spawner || generator == settings->Armor_Spawner);
-            };
-            for (auto* generator : PartGenerators(world))
-                if (!kept(generator) && std::ranges::find(existing, generator) == existing.end()) generator->K2_DestroyActor();
         }
         return output;
     }
