@@ -1,0 +1,138 @@
+namespace rune
+
+struct Past { text: str, caret: u64, anchor: u64 }
+
+@derive(Copy, Eq)
+enum Edit { None, Type, Erase }
+
+struct Editor {
+    id: u64 = 0
+    text: str = ""
+    caret: u64 = 0
+    anchor: u64 = 0
+    slide: f32 = 0.0
+    undo: Vec<Past> = []
+    redo: Vec<Past> = []
+    last: Edit = Edit.None
+    grain: u32 = 1
+    from: [u64; 2] = [0, 0]
+}
+
+fn Editor.range(e: Editor) -> (u64, u64) { if e.caret < e.anchor { (e.caret, e.anchor) } else { (e.anchor, e.caret) } }
+
+fn Editor.go(mut e: Editor, to: u64, keep: bool) {
+    e.caret = to
+    if !keep { e.anchor = to }
+    e.last = .None
+}
+
+fn Editor.follow(mut e: Editor, id: u64, text: str) {
+    if e.id == id && e.text == text { return }
+    let end: u64 = text.len()
+    e = Editor { id, text: text.clone(), caret: end, anchor: end }
+}
+
+fn Editor.put(mut e: Editor, with: str, how: Edit) {
+    let (a, b) = e.range()
+    if a == b && with.len() == 0 { return }
+    if how == Edit.None || e.last != how || a != b { e.undo.push(Past { text: e.text.clone(), caret: e.caret, anchor: e.anchor }) }
+    e.redo.clear()
+    e.text = "${e.text[0..a]}${with}${e.text[b..e.text.len()]}"
+    e.caret = a + with.len()
+    e.anchor = e.caret
+    e.last = how
+}
+
+fn Editor.back(mut e: Editor, again: bool) -> bool {
+    let now: Past = Past { text: e.text.clone(), caret: e.caret, anchor: e.anchor }
+    try {
+        let to: Past = if again { e.redo.pop()? } else { e.undo.pop()? }
+        if again { e.undo.push(move now) } else { e.redo.push(move now) }
+        e.caret = to.caret
+        e.anchor = to.anchor
+        e.text = to.text.clone()
+        e.last = .None
+        true
+    } catch { std.NotFound { .. } => { false } }
+}
+
+/// 0 for a space, 1 for a mark, 2 for what words are made of.
+fn sort(s: str, at: u64) -> u32 {
+    let b: u8 = s.byte(at)
+    if b == ' ' || b == '\t' { return 0 }
+    if b >= 0x80 || b == '_' || b >= '0' && b <= '9' || b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z' { 2 } else { 1 }
+}
+
+fn word_after(s: str, at: u64) -> u64 {
+    if at >= s.len() { return s.len() }
+    let i: u64 = at
+    let kind: u32 = sort(s, i)
+    while i < s.len() && sort(s, i) == kind { i += 1 }
+    while i < s.len() && sort(s, i) == 0 { i += 1 }
+    i
+}
+
+fn word_before(s: str, at: u64) -> u64 {
+    let i: u64 = at
+    while i > 0 && sort(s, i - 1) == 0 { i -= 1 }
+    if i == 0 { return 0 }
+    let kind: u32 = sort(s, i - 1)
+    while i > 0 && sort(s, i - 1) == kind { i -= 1 }
+    i
+}
+
+fn word_at(s: str, at: u64) -> (u64, u64) {
+    if s.len() == 0 { return (0, 0) }
+    let i: u64 = std.num.min(at, s.len() - 1)
+    let kind: u32 = sort(s, i)
+    let (a, b): (u64, u64) = (i, i)
+    while a > 0 && sort(s, a - 1) == kind { a -= 1 }
+    while b < s.len() && sort(s, b) == kind { b += 1 }
+    (a, b)
+}
+
+fn Editor.reach(mut e: Editor, at: u64) {
+    let (a, b): (u64, u64) = if e.grain >= 3 { (0, e.text.len()) } else if e.grain == 2 { word_at(e.text, at) } else { (at, at) }
+    let on: bool = b >= e.from[1]
+    e.anchor = if on { e.from[0] } else { e.from[1] }
+    e.caret = if on { b } else { a }
+    e.last = .None
+}
+
+fn Editor.key(mut e: Editor, key: i32, mods: u32) -> (bool, bool) {
+    let (shift, word) = (mods & SHIFT != 0, mods & CTRL != 0)
+    if mods & ALT != 0 { return (false, false) }
+    let (a, b) = e.range()
+    let n: u64 = e.text.len()
+    match key {
+        KEY_LEFT => {
+            let to: u64 = if a != b && !shift { a } else if e.caret == 0 { 0 } else if word { word_before(e.text, e.caret) } else { std.text.prev_grapheme(e.text, e.caret) }
+            e.go(to, shift)
+        }
+        KEY_RIGHT => {
+            let to: u64 = if a != b && !shift { b } else if e.caret == n { n } else if word { word_after(e.text, e.caret) } else { std.text.next_grapheme(e.text, e.caret) }
+            e.go(to, shift)
+        }
+        KEY_HOME => e.go(0, shift)
+        KEY_END => e.go(n, shift)
+        KEY_BACK | KEY_DELETE => {
+            let ahead: bool = key == KEY_DELETE
+            if a == b {
+                if (if ahead { a == n } else { a == 0 }) { return (true, false) }
+                let to: u64 = if ahead { if word { word_after(e.text, a) } else { std.text.next_grapheme(e.text, a) } } else if word { word_before(e.text, a) } else { std.text.prev_grapheme(e.text, a) }
+                if e.last != Edit.Erase { e.undo.push(Past { text: e.text.clone(), caret: a, anchor: a }) }
+                e.redo.clear()
+                let (from, end): (u64, u64) = if ahead { (a, to) } else { (to, a) }
+                e.text = "${e.text[0..from]}${e.text[end..n]}"
+                e.caret = from
+                e.anchor = from
+                e.last = if word { .None } else { .Erase }
+                return (true, true)
+            }
+            e.put("", .None)
+            return (true, true)
+        }
+        _ => { return (false, false) }
+    }
+    (true, false)
+}

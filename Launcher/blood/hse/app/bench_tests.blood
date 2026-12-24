@@ -1,0 +1,202 @@
+namespace hse
+
+fn a_state() -> State { State { paths: Paths { root: "C:\\hse" }, now: 100.0 } }
+fn a_preset(kind: Kind, name: str) -> Preset { Preset { kind, name: name.clone(), id: name.clone(), path: "C:\\hse\\$name.ini", inside: "$name.ini", size: 10 } }
+fn a_texture(target: str) -> Texture { Texture { inside: target.clone(), target: target.clone(), path: "C:\\$target.png", size: 1 } }
+fn pressed(key: i32, mods: u32) -> rune.Event { rune.Event { kind: rune.KEY, a: key, mods } }
+
+test "codes are found in links and quotes" {
+    for raw in ["HSE1-W-abc", " \"hse1-w-abc\" ", "hse://import/HSE1-W-abc", "hse://import?x=1&code=HSE1-W-abc"] { assert share_code(raw) == .Some("HSE1-W-abc") }
+    assert share_code("HSE1-Z-abc") is .None && share_code("") is .None
+}
+
+test "what is imported shows whatever is filtered" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.kind = .Some(.Armor)
+    s.put(.Filter, "plate")
+    s.shopped(Haul { presets: .Some([a_preset(.Armor, "Plate"), a_preset(.Weapon, "Axe")]), pick: "C:\\hse\\Axe.ini", done: .Some(.Code) }, mut fx)
+    assert s.kind == .Some(.Weapon) && s.text(.Filter) == "" && s.shown_presets() == [1] && fx.reveal == "preset-row-0"
+}
+
+test "deleting a preset asks, and chooses the next" {
+    let (s, fx): (State, Fx) = (State { paths: a_state().paths, tab: .Armory, presets: .Some([a_preset(.Weapon, "Axe"), a_preset(.Weapon, "Bow"), a_preset(.Weapon, "Club")]), preset: "C:\\hse\\Club.ini" }, Fx {})
+    assert s.key(pressed(rune.KEY_DELETE, 0), "preset-row-2", false, mut fx)
+    assert s.ask == .Some(.DeletePreset { preset: a_preset(.Weapon, "Club") }) && fx.focus == .Some(("preset-inspector-del-cancel", true))
+    s.sure(s.ask.clone() ?? .Uninstall, mut fx)
+    assert s.ask is .None && s.preset == "C:\\hse\\Bow.ini" && fx.focus == .Some(("preset-row-1", true)) && fx.jobs.len() == 1
+}
+
+test "keys are bound one at a time" {
+    let (s, fx): (State, Fx) = (State { paths: a_state().paths, tab: .Features, features: [Feature { id: "Jump", name: "Jump", sort: .State }], ask: .Some(.Rebind { feature: "Jump/key/Jump" }) }, Fx {})
+    let at: str = "feature-key-cancel"
+    assert s.key(pressed(0x42, rune.CTRL), at, false, mut fx) && s.ask is .Some(_) && fx.jobs.len() == 0
+    assert !s.key(pressed(rune.KEY_ENTER, 0), at, false, mut fx)
+    assert s.key(pressed(0x42, 0), at, false, mut fx) && s.ask is .None && fx.focus == .Some(("feature-key", true))
+    assert fx.jobs.len() == 1 && fx.jobs[0] is .Tune { live: false, it } && it == (Tune { section: "Jump", field: "key", grain: .Whole, value: 66.0 }) && s.features[0].key == 0x42
+}
+
+test "a slider sends its last place, and older lists are ignored" {
+    let k: Knob = Knob { section: "Jump", id: "force", name: "Height", grain: .Real, value: 1.0, least: 0.0, most: 100.0 }
+    let (s, fx): (State, Fx) = (State { paths: a_state().paths, now: 100.0, wired: true, features: [Feature { id: "Jump", name: "Jump", sort: .State, knobs: [k.clone()] }] }, Fx {})
+    for x in [10.0f64, 20.0, 30.0] { s.tune(k.tune(x), mut fx) }
+    assert fx.jobs.len() == 1 && s.features[0].knobs[0].value == 30.0
+    s.featured(0, true, 7, .Some([]), mut fx)
+    assert s.features.len() == 1 && fx.same
+    s.tuned(.Ok(()), mut fx)
+    assert fx.jobs.len() == 2 && fx.jobs[1] is .Tune { live: true, it } && it.value == 30.0
+}
+
+test "only what changed is told again" {
+    let (s, fx): (State, Fx) = (State { paths: a_state().paths }, Fx {})
+    s.featured(0, true, 7, .Some([Feature { id: "Jump", name: "Jump", sort: .State }]), mut fx)
+    assert !fx.same && s.wired && s.print == 7
+    s.featured(0, true, 7, .None, mut fx)
+    assert fx.same && s.features.len() == 1
+    s.watched(.Some(1), .None, .Some(Live { map: "Arena" }), mut fx)
+    assert !fx.same
+    s.watched(.Some(1), .None, .Some(Live { map: "Arena" }), mut fx)
+    assert fx.same
+}
+
+test "a fight is prepared for a closed game, and only then" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.start_bout(mut fx)
+    assert fx.jobs.len() == 0 && s.prepared == ""
+    s.fight = .Some(Fight { pid: 1 })
+    s.start_bout(mut fx)
+    assert fx.jobs.len() == 0
+    s.fight = .Some(Fight { pid: 1, live: .Some(Live {}) })
+    s.start_bout(mut fx)
+    assert fx.jobs.len() == 1 && fx.jobs[0] is .StartBout { name, .. } && name == "Map Arena Yard"
+}
+
+test "the comparator shows the first clash, then what is chosen" {
+    let s: State = a_state()
+    s.packs = .Some(Wardrobe { packs: [Pack { id: "a", name: "A", on: true, added: 0, files: [a_texture("x")] }, Pack { id: "b", name: "B", on: true, added: 0, files: [a_texture("x"), a_texture("y")] }, Pack { id: "c", name: "C", on: true, added: 0, files: [a_texture("x")] }], clashes: [Clash { target: "x", packs: [0, 1, 2] }] })
+    assert s.stage() == .Two { target: "x", packs: [0, 1, 2], loser: 1 }
+    s.next_loser()
+    assert s.stage() == .Two { target: "x", packs: [0, 1, 2], loser: 2 }
+    s.wanted = .Texture { target: "y", path: "C:\\y.png", pack: "b" }
+    assert s.stage() == .One { texture: a_texture("y") }
+    s.wanted = .Nothing
+    assert s.stage() == .Empty
+}
+
+test "the palette finds every word, and its secrets by name" {
+    let s: State = a_state()
+    s.put(.Palette, "go DOC")
+    assert s.lines().len() == 1 && s.lines()[0].order == .Go { tab: .Doctor }
+    s.put(.Palette, "taunt")
+    assert s.lines().len() == 1 && s.lines()[0].order == .Cry
+}
+
+test "nothing changes what the game holds open" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.fight = .Some(Fight { pid: 1 })
+    s.do_errand(.ResetBinds, mut fx)
+    assert fx.jobs.len() == 0 && s.toast is .Some(t) && t.title == "Close Half Sword first"
+}
+
+test "a texture change says when the game shows it" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    let h: Haul = Haul { packs: .Some(Wardrobe {}), title: "Imported 1 texture pack", detail: "Steel" }
+    s.shopped(h.clone(), mut fx)
+    assert s.toast is .Some(t) && t.detail == "Steel. Takes effect the next time you play."
+    s.fight = .Some(Fight { pid: 1 })
+    s.shopped(h.clone(), mut fx)
+    assert s.toast is .Some(t) && t.detail == "Steel. Restart Half Sword to apply it."
+    s.toast = .None
+    s.shopped(Haul { packs: .Some(Wardrobe {}) }, mut fx)
+    assert s.toast is .None
+}
+
+test "a rolling build goes by a short name" {
+    let r: Release = Release { tag: "experimental-latest", title: "", version: .None, date: "", package: .None }
+    assert r.name() == "latest" && Release { tag: "v0.7.1", ..r }.name() == "0.7.1"
+}
+
+fn a_release(tag: str) -> Release { Release { tag: tag.clone(), title: tag.clone(), version: Version.parse(tag), notes: "- $tag" } }
+
+test "the notes on show follow the version chosen" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.feed.releases = [a_release("v0.7.1"), a_release("v0.7.0")]
+    for v in ["0.7.0", "0.6.0"] { s.packages[0].push(Package { channel: .Stable, version: Version.parse(v) ?? VERSION.clone(), build: "", sequence: 0, dir: "C:\\$v", sums: ["", "", ""] }) }
+    let all: Vec<Entry> = s.entries()
+    assert all.len() == 3 && all[0].kept is .None && all[1].kept is .Some(_) && all[2].tag == "v0.6.0" && all[2].release is .None
+    s.tab = .Versions
+    update(mut s, .Read { tag: "v0.7.0" }, mut fx)
+    s.turn_page()
+    assert s.opened(s.entries()) == .Some(1) && (if s.page is .Some(p) { p.tag == "v0.7.0" && p.body.len() == 1 } else { false })
+    s.tab = .Home
+    s.turn_page()
+    assert if s.page is .Some(p) { p.tag == "v0.7.1" } else { false }
+}
+
+test "the button does what is needed to play" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.news = .Done
+    assert s.ready().on && s.ready().deed == .Mend { fix: .ChooseFolder }
+    s.do_deed(s.ready().deed, mut fx)
+    assert fx.jobs.len() == 1 && fx.jobs[0] is .PickFolder { .. }
+    s.tab = .Armory
+    s.do_deed(.Mend { fix: .CloseGame }, mut fx)
+    assert s.tab == .Home && s.asks(.CloseGameHome) && fx.jobs.len() == 1
+}
+
+test "a session tells how it is played and for how long" {
+    assert Live { mode: "Free Mode", enemies: .Some(1), minutes: 75 }.line() == "Free Mode · 1 enemy · 1 h 15 min" && Live {}.line() == ""
+}
+
+test "the torch burns while the player looks, with the game open too" {
+    let (s, f): (State, Fire) = (a_state(), Fire {})
+    s.torch.lit = 1.0
+    assert f.pace(s, true) == .Slow
+    s.fight = .Some(Fight { pid: 1 })
+    assert f.pace(s, true) == .Slow && f.pace(s, false) == .Still
+}
+
+test "a poke throws sparks once, then only embers rise" {
+    let f: Fire = Fire {}
+    let t: Torch = Torch {}
+    let _ = f.sparks(t, 0.016)
+    t.poke(10.0)
+    let (many, fast) = f.sparks(t, 0.016)
+    assert many > 20.0 && fast > 0.0
+    let (few, slow) = f.sparks(t, 0.016)
+    assert few <= 1.0 && slow == 0.0
+}
+
+fn early(n: u64) -> Release { Release { tag: "v0.6.0-exp.$n.1", title: "", channel: .Experimental, version: Version.parse("v0.6.0-exp.$n.1"), build: "b$n", package: .Some(Download { url: "", size: 1 }) } }
+
+test "experimental builds of one version are told apart" {
+    let at: GamePlace = GamePlace { edition: .Full, bin: "C:\\g", steam: .None }
+    let have: Package = Package { channel: .Experimental, version: Version { major: 0, minor: 6, patch: 0 }, build: "b1", sequence: 1, dir: "", sums: ["", "", ""] }
+    let s: State = State { paths: a_state().paths, feed: Feed { releases: [early(2), early(1), Release { tag: "experimental-latest", title: "", channel: .Experimental, build: "b1" }] } }
+    s.settings.channel = .Experimental
+    s.packages[1] = [have.clone()]
+    s.games[0] = .Some(Found { place: at.clone(), health: .Ready, way: .Direct, version: .Some(have.version.clone()), package: .Some(have.clone()) })
+    assert s.version() == Version.parse("0.6.0-exp.1.1") && s.newer() == .Some(early(2))
+    let all: Vec<Entry> = s.entries()
+    assert all.len() == 2 && !all[0].here && all[0].kept is .None && all[1].here && all[1].kept is .Some(_)
+    s.feed.releases = [early(1)]
+    assert s.newer() is .None
+    have.channel = .Stable
+    have.build = "x"
+    s.games[0] = .Some(Found { place: at.clone(), health: .Ready, way: .Direct, version: .Some(have.version.clone()), package: .Some(have.clone()) })
+    assert s.newer() is .None
+    s.games[0] = .Some(Found { place: at.clone(), health: .Ready, way: .Direct, version: .Some(have.version.clone()) })
+    assert s.newer() == .Some(early(1))
+    s.settings.experimental_build = "b1"
+    assert s.newer() is .None
+}
+
+test "a sign-in cancelled in the browser leaves things as they were" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.sign_in(mut fx)
+    s.signed_in(s.knocks, .Err(Trouble { why: .Cancelled, text: "" }), mut fx)
+    assert s.login is .Out
+    s.login = .In { account: Account { name: "Dana" } }
+    s.sign_in(mut fx)
+    s.signed_in(s.knocks, .Err(Trouble { why: .Cancelled, text: "" }), mut fx)
+    assert s.login is .In { account } && account.name == "Dana"
+}

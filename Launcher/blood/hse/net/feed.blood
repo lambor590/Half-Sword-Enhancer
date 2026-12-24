@@ -1,0 +1,61 @@
+namespace hse.feed
+
+pub const HOME: str = "https://api.halfswordenhancer.com"
+const REPO: str = "lambor590/Half-Sword-Enhancer"
+const RELEASES: str = "https://github.com/$REPO/releases/download/"
+
+/// The feed says where a release is, but only our own releases are ever taken.
+fn ours(url: str) -> bool { url.starts_with(RELEASES) && !url.contains("..") }
+
+/// GitHub answers 403 when it has been asked too often.
+fn given(move r: hse.http.Reply) -> Vec<u8> fails { hse.Trouble } { if r.status == 403 { fail hse.Trouble.http(429) } else { r.good()? } }
+
+pub fn asset(w: hse.http.Web, url: str, seen: |u64, u64| -> bool) -> Vec<u8> needs { hse.http.WinHttp, std.sys.Clock } fails { hse.Trouble } {
+    if !ours(url) { fail hse.Trouble { why: .Unverified, text: "Not one of our releases: $url" } }
+    given(w.fetch(hse.http.Ask { url: url.clone(), most: 536_870_912 }, seen)?)?
+}
+
+fn whole(_: u64, _: u64) -> bool { true }
+
+fn from_oathloom(w: hse.http.Web, origin: str) -> Option<Vec<u8>> needs { hse.http.WinHttp, std.sys.Clock } {
+    try {
+        let json: Vec<u8> = w.fetch(hse.http.Ask { url: "$origin/public/bootstrap", seconds: 6, tries: 2 }, whole)?.good()?
+        if hse.Feed.parse(json)?.empty() { .None } else { .Some(json) }
+    } catch { std.json.Bad { .. } => .None, hse.Trouble { .. } => .None }
+}
+
+fn extra(w: hse.http.Web, file: str) -> str needs { hse.http.WinHttp, std.sys.Clock } {
+    try {
+        let json: Vec<u8> = w.fetch(hse.http.Ask { url: "https://raw.githubusercontent.com/$REPO/main/$file" }, whole)?.good()?
+        if std.json.Cursor.new(json).kind()? is std.json.Kind.Object { std.text.from_utf8_lossy(json) } else { "{}" }
+    } catch { std.json.Bad { .. } => "{}", hse.Trouble { .. } => "{}" }
+}
+
+fn releases(w: hse.http.Web) -> std.Result<Vec<u8>, hse.Trouble> needs { hse.http.WinHttp, std.sys.Clock } {
+    let ask: hse.http.Ask = hse.http.Ask { url: "https://api.github.com/repos/$REPO/releases?per_page=50", headers: [("Accept", "application/vnd.github+json")] }
+    try { .Ok(given(w.fetch(ask, whole)?)?) } catch { e => .Err(e) }
+}
+
+fn from_github(w: hse.http.Web) -> Vec<u8> needs { hse.http.WinHttp, std.sys.Clock, std.tasks.Tasks } fails { hse.Trouble } {
+    let (list, fits, tests) = scope {
+        let a = fork { releases(w) }
+        let b = fork { extra(w, "compatibility.json") }
+        let c = fork { extra(w, "closed-test-changelog.json") }
+        (a.join_ok(), b.join_ok(), c.join_ok())
+    }
+    let json: str = match list { .Ok(json) => std.text.from_utf8_lossy(json), .Err(e) => fail e }
+    std.bytes.of_str("{\"releases\":$json,\"compatibility\":$fits,\"closed_test_changelog\":$tests}")
+}
+
+pub fn fetch(w: hse.http.Web, origin: str, p: hse.Paths) -> hse.Feed needs { hse.http.WinHttp, std.sys.Clock, std.sys.Fs, std.tasks.Tasks } fails { hse.Trouble } {
+    let json: Vec<u8> = if from_oathloom(w, origin) is .Some(json) { json } else { from_github(w)? }
+    let feed: hse.Feed = try { hse.Feed.parse(json)? } catch { e => fail hse.Trouble { why: .BadAnswer, text: "feed: $e" } }
+    try { hse.files.save(p.feed(), json)? } catch { e => hse.log.add(p, .Warn, "Could not keep the feed: $e") }
+    feed
+}
+
+pub fn kept(p: hse.Paths) -> Option<hse.Feed> needs { std.sys.Fs } {
+    let .Some(json) = hse.files.read(p.feed()) else { return .None }
+    let feed: hse.Feed = try { hse.Feed.parse(json)? } catch { std.json.Bad { .. } => { return .None } }
+    if feed.empty() { .None } else { .Some(feed) }
+}

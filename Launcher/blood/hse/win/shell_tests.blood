@@ -1,0 +1,12 @@
+namespace hse.shell_tests
+
+test "makes a shortcut" {
+    provide { hse.Desk, std.sys.Fs = std.sys.SystemFs } {
+        let at: str = hse.shortcut(.StartMenu, "")
+        assert at.ends_with("Programs\\Half Sword Enhancer.lnk")
+    }
+}
+
+test "knows when the mod isn't there" {
+    provide { hse.Desk } { assert hse.game.live() is .None }
+}

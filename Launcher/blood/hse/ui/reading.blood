@@ -1,0 +1,31 @@
+namespace hse.reading
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, e: hse.Entry, over: str, pad: f32, action: |mut rune.Ui<hse.Msg>| -> ()) {
+    let brief: bool = over.len() > 0
+    let name: str = if brief { over.clone() } else if e.name.starts_with("v") { "HSE ${e.name}" } else { e.name.clone() }
+    u.el(rune.El { key: "reading-${e.tag}", enter: .Fade, wide: 1.0, px: pad, py: 14.0, gap: 12.0, align: .Center, edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
+        u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 4.0 }) { mut u =>
+            hse.parts.heading(mut u, name, hse.theme.DIALOG)
+            if e.title.len() > 0 { u.text(e.title, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK)) }
+            let facts: str = if brief { hse.text.day(e.date) } else { e.weight() }
+            let landed: Option<str> = if e.release is .Some(r) { r.in_stable.clone() } else { .None }
+            if facts.len() > 0 || landed is .Some(_) { u.el(rune.El { gap: 8.0, align: .Center }) { mut u =>
+                if facts.len() > 0 { u.text(facts, hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
+                if landed is .Some(version) { hse.parts.in_stable(mut u, version) }
+            } }
+        }
+        action(mut u)
+    }
+    let tries: bool = if e.release is .Some(r) { r.experiments.len() > 0 || hse.notes.experimental(r.notes) } else { false }
+    if tries && e.release is .Some(r) {
+        u.el(rune.El { wide: 1.0, px: pad, py: 8.0, gap: 10.0, align: .Center, fill: hse.theme.SURFACE.alpha(0.65), edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
+            hse.parts.experiment(mut u)
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, if r.experiments.len() == 0 { "May change before Stable" } else { std.text.join(r.experiments, ", ") }, hse.parts.wrapped(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+        }
+    }
+    u.el(rune.El { key: "notes-${e.tag}", label: "Release notes", col: true, wide: 1.0, grow: 1.0, min_h: 0.0, scroll: true, fade: 16.0, enter: .Fade }) { mut u =>
+        u.el(rune.El { col: true, wide: 1.0, px: pad, py: 14.0, gap: 9.0, cascade: hse.parts.ROW_STEP }) { mut u =>
+            if s.page is .Some(p) && p.tag == e.tag { hse.prose.view(mut u, p.body, !tries) }
+        }
+    }
+}

@@ -1,0 +1,225 @@
+namespace hse
+
+const RANKS: [str; 9] = ["Beggar", "Peasant", "Commoner", "Militia", "Soldier", "Veteran", "Man at Arms", "Knight", "Lord"]
+const TIMES: [str; 4] = ["Morning", "Day", "Evening", "Night"]
+const MOST_KEPT: f64 = 2000000000.0
+
+/// The file, the value in it (`/` goes into a struct), its group and name, what it takes, and what the game assumes when the file leaves it out.
+/// It takes: `#` a whole number, `=` any number, `?` a switch, `R` a rank, `D` a time of day.
+const LEDGER: [(str, str, str, str, str, f64); 27] = [
+    ("GameProgress.sav", "Player Funds", "Campaign", "Money", "#", 0.0),
+    ("GameProgress.sav", "Player Tier", "Campaign", "Rank", "R", 1.0),
+    ("GameProgress.sav", "Reputation on Rank", "Campaign", "Reputation", "#", 0.0),
+    ("GameProgress.sav", "Day Count", "Campaign", "Day", "#", 0.0),
+    ("GameProgress.sav", "Day Time", "Campaign", "Time", "D", 0.0),
+    ("GameProgress.sav", "Rounds Won", "Campaign", "Rounds Won", "#", 0.0),
+    ("GameProgress.sav", "Carried Bolt Count", "Campaign", "Bolts", "#", 0.0),
+    ("GameProgress.sav", "Free Mode Activated", "Campaign", "Free Mode", "?", 0.0),
+    ("GameProgress.sav", "Merchant Present", "Tavern", "Merchant", "?", 0.0),
+    ("GameProgress.sav", "Weaponsmith Present", "Tavern", "Weaponsmith", "?", 0.0),
+    ("GameProgress.sav", "Armorsmith Present", "Tavern", "Armorsmith", "?", 0.0),
+    ("GameProgress.sav", "Tailor Present", "Tavern", "Tailor", "?", 0.0),
+    ("GameProgress.sav", "Fencer Present", "Tavern", "Fencer", "?", 0.0),
+    ("GameProgress.sav", "Mercenaries Present", "Tavern", "Mercenaries", "?", 0.0),
+    ("GameProgress.sav", "Patrons Present", "Tavern", "Patrons", "?", 0.0),
+    ("GameProgress.sav", "Seer Present", "Tavern", "Seer", "?", 0.0),
+    ("GameProgress.sav", "Jester Present", "Tavern", "Jester", "?", 0.0),
+    ("GameProgress.sav", "Player Character/Height", "Character", "Height", "=", 0.0),
+    ("GameProgress.sav", "Player Character/Weight", "Character", "Weight", "=", 0.0),
+    ("GameProgress.sav", "Player Character/FaceType", "Character", "Face", "#", 0.0),
+    ("GameProgress.sav", "Player Character/EyeColor", "Character", "Eye Color", "#", 0.0),
+    ("GameProgress.sav", "Player Character/HairLength", "Character", "Hair Length", "=", 0.0),
+    ("SG Gauntlet Progress.sav", "Available Rank", "Gauntlet", "Rank", "#", 0.0),
+    ("SG Gauntlet Progress.sav", "Ranks Unlocked", "Gauntlet", "Ranks Unlocked", "#", 0.0),
+    ("SG Gauntlet Progress.sav", "Current Points", "Gauntlet", "Points", "#", 0.0),
+    ("SG Gauntlet Progress.sav", "Free Armor", "Gauntlet", "Free Armor", "?", 0.0),
+    ("SG Gauntlet Progress.sav", "Baron Rank Opened", "Gauntlet", "Baron Rank", "?", 0.0),
+]
+
+/// A value that is kept in a save, and where its parts are.
+struct Stored { name: str, type_: str, inner: str, size_at: u64, flags_at: u64, at: u64, size: u64 }
+
+const LONGEST_NAME: u64 = 4096
+const TRUTH: u8 = 0x10
+
+fn read_name(mut r: std.bytes.Reader) -> Option<str> {
+    let n: i32 = r.i32_le()?
+    if n == 0 { return .Some("") }
+    let bytes: u64 = if n < 0 { (0 - n.to_i64()).to_u64() * 2 } else { n.to_u64() }
+    if bytes > LONGEST_NAME { return .None }
+    let all: [u8] = r.take(bytes)?
+    if n < 0 { return .Some("?") }
+    .Some(std.text.from_utf8_lossy(all[0..bytes - 1]))
+}
+
+/// A type is a name and the types inside it. Gives the first two names.
+fn read_type(mut r: std.bytes.Reader, deep: u64) -> Option<(str, str)> {
+    if deep > 8 { return .None }
+    let (name, inner): (str, str) = (read_name(mut r)?, "")
+    let n: i32 = r.i32_le()?
+    if n < 0 || n > 8 { return .None }
+    for i in 0..n { let (first, _) = read_type(mut r, deep + 1)?; if i == 0 { inner = first } }
+    .Some((name, inner))
+}
+
+/// The values from `from` on, and where their list ends.
+fn entries(b: [u8], from: u64) -> Option<(Vec<Stored>, u64)> {
+    let (r, out): (std.bytes.Reader, Vec<Stored>) = (std.bytes.Reader.new(b), [])
+    r.seek(from)?
+    loop {
+        let start: u64 = r.pos()
+        let name: str = read_name(mut r)?
+        if name == "None" { return .Some((out, start)) }
+        let (type_, inner) = read_type(mut r, 0)?
+        let size_at: u64 = r.pos()
+        let size: u64 = r.u32_le()?.to_u64()
+        let flags_at: u64 = r.pos()
+        let flags: u8 = r.u8()?
+        if flags & 0x04 != 0 { return .None }
+        if flags & 0x01 != 0 { r.skip(4)? }
+        if flags & 0x02 != 0 { r.skip(16)? }
+        out.push(Stored { name, type_, inner, size_at, flags_at, at: r.pos(), size })
+        r.skip(size)?
+    }
+}
+
+fn save_start(b: [u8]) -> Option<u64> {
+    let r: std.bytes.Reader = std.bytes.Reader.new(b)
+    if !std.bytes.eq(r.take(4)?, std.bytes.of_str("GVAS")) || r.u32_le()? != 3 { return .None }
+    r.skip(4)?
+    // From this version on, types are written whole, which is what `read_type` reads.
+    if r.u32_le()? < 1012 { return .None }
+    r.skip(10)?
+    let _ = read_name(mut r)?
+    r.skip(4)?
+    let n: u64 = r.u32_le()?.to_u64()
+    if n > 4096 { return .None }
+    r.skip(n * 20)?
+    let _ = read_name(mut r)?
+    if r.u8()? != 0 { return .None }
+    .Some(r.pos())
+}
+
+fn entry(b: [u8], all: [Stored], at: str) -> Option<Stored> {
+    let (top, below): (str, str) = hse.text.cut(at, "/") ?? (at.clone(), "")
+    for e in all {
+        if e.name != top { continue }
+        if below.len() == 0 { return .Some(e.clone()) }
+        let (inside, _) = entries(b, e.at)?
+        for i in inside { if i.name.starts_with("${below}_") { return .Some(i.clone()) } }
+    }
+    .None
+}
+
+fn kept_value(b: [u8], e: Stored) -> Option<f64> {
+    let r: std.bytes.Reader = std.bytes.Reader.new(b)
+    r.seek(e.at)?
+    match e.type_ {
+        "BoolProperty" => .Some(if b[e.flags_at] & TRUTH != 0 { 1.0 } else { 0.0 })
+        "IntProperty" => .Some(r.i32_le()?.to_f64())
+        "DoubleProperty" => .Some(std.f64.from_bits(r.u64_le()?))
+        "ByteProperty" => numeral(hse.text.after(read_name(mut r)?, "${e.inner}::NewEnumerator")?)
+        _ => .None
+    }
+}
+
+fn in_ledger(file: str) -> bool {
+    for (of, _, _, _, _, _) in LEDGER { if of.eq_ignore_ascii_case(file) { return true } }
+    false
+}
+
+fn one_of(names: [str]) -> Vec<(str, f64)> {
+    let out: Vec<(str, f64)> = []
+    for i in 0..names.len() { out.push((names[i].clone(), i.to_f64())) }
+    out
+}
+
+/// What can be changed in the save `file`, each with its group.
+pub fn ledger(file: str, b: [u8]) -> Vec<(str, Knob)> {
+    let out: Vec<(str, Knob)> = []
+    let .Some(from) = save_start(b) else { return out }
+    let .Some((all, _)) = entries(b, from) else { return out }
+    for (of, at, group, name, takes, usual) in LEDGER {
+        if !of.eq_ignore_ascii_case(file) { continue }
+        let k: Knob = Knob { section: of.clone(), id: at.clone(), name: name.clone(), grain: .Whole, value: usual }
+        if entry(b, all, at) is .Some(e) {
+            let .Some(x) = kept_value(b, e) else { continue }
+            k.value = x
+        } else if at.contains("/") { continue }
+        match takes { "?" => k.grain = .Switch, "=" => k.grain = .Real, "R" => k.choices = one_of(RANKS), "D" => k.choices = one_of(TIMES), _ => {} }
+        out.push((group.clone(), k))
+    }
+    out
+}
+
+fn push_name(mut w: std.bytes.Writer, name: str) {
+    w.push_u32_le((name.len() + 1).to_u32())
+    w.push_bytes(std.bytes.of_str(name))
+    w.push_u8(0)
+}
+
+fn push_type(mut w: std.bytes.Writer, names: [str]) {
+    for i in 0..names.len() { push_name(mut w, names[i]); w.push_u32_le(if i + 1 < names.len() { 1 } else { 0 }) }
+}
+
+/// The value as the save keeps it. A switch is kept in its flags instead.
+fn kept_bytes(type_: str, inner: str, value: f64) -> Vec<u8> {
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    match type_ {
+        "IntProperty" => w.push_u32_le(value.round().max(0.0).min(MOST_KEPT).to_u32())
+        "DoubleProperty" => w.push_u64_le(value.to_bits())
+        "ByteProperty" => push_name(mut w, "$inner::NewEnumerator${value.round().to_u64()}")
+        _ => {}
+    }
+    w.into_vec()
+}
+
+/// The save with one of its values changed. Nothing else in it moves.
+pub fn with_kept(b: [u8], k: Knob, value: f64) -> Option<Vec<u8>> {
+    let (all, end) = entries(b, save_start(b)?)?
+    let w: std.bytes.Writer = std.bytes.Writer.with_capacity(b.len() + 256)
+    if entry(b, all, k.id) is .Some(e) {
+        if e.type_ == "BoolProperty" {
+            w.push_bytes(b)
+            w.put_u8(e.flags_at, if value != 0.0 { b[e.flags_at] | TRUTH } else { b[e.flags_at] & ~TRUTH })
+            return .Some(w.into_vec())
+        }
+        let to: Vec<u8> = kept_bytes(e.type_, e.inner, value)
+        // The structs around a value state their size too, so inside one only the same size will do.
+        if to.len() == 0 || k.id.contains("/") && to.len() != e.size { return .None }
+        w.push_bytes(b[0..e.at])
+        w.push_bytes(to)
+        w.push_bytes(b[e.at + e.size..b.len()])
+        w.put_u32_le(e.size_at, to.len().to_u32())
+        return .Some(w.into_vec())
+    }
+    if k.id.contains("/") { return .None }
+    w.push_bytes(b[0..end])
+    push_name(mut w, k.id)
+    let of: str = if k.id == "Day Time" { "Enum_DayTime" } else { "Enum_Ranks" }
+    let type_: str = if k.grain == .Switch { "BoolProperty" } else if k.choices.len() > 0 { "ByteProperty" } else { "IntProperty" }
+    if type_ == "ByteProperty" { push_type(mut w, [type_.clone(), of.clone(), "/Game/Blueprints/Enumerator/$of"]) } else { push_type(mut w, [type_.clone()]) }
+    let to: Vec<u8> = kept_bytes(type_, of, value)
+    w.push_u32_le(to.len().to_u32())
+    w.push_u8(if k.grain == .Switch && value != 0.0 { TRUTH } else { 0 })
+    w.push_bytes(to)
+    w.push_bytes(b[end..b.len()])
+    .Some(w.into_vec())
+}
+
+/// Backs the saves up and then changes them. `to` holds each value as it is and what it becomes.
+pub fn Paths.amend(p: Paths, to: [(Knob, f64)]) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let files: Vec<(str, Vec<u8>)> = []
+    for (k, value) in to {
+        let i: u64 = files.len()
+        for n in 0..files.len() { if files[n].0 == k.section { i = n } }
+        if i == files.len() { files.push((k.section.clone(), try { std.sys.Fs.read(hse.files.join(p.saves(), k.section))? } catch { e => fail Trouble.of(e) })) }
+        let is: Option<f64> = .None
+        for (_, now) in ledger(k.section, files[i].1) { if now.id == k.id { is = .Some(now.value) } }
+        if is != .Some(k.value) { fail Trouble { text: "The save changed in the meantime." } }
+        let .Some(next) = with_kept(files[i].1, k, value) else { fail Trouble { text: "${k.name} can't be changed." } }
+        files[i].1 = next
+    }
+    let _ = p.back_up("Before Editing")?
+    for (name, bytes) in files { try { hse.files.save(hse.files.join(p.saves(), name), bytes)? } catch { e => fail Trouble.of(e) } }
+}

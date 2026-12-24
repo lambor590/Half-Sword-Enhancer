@@ -1,0 +1,129 @@
+namespace hse
+
+fn bytes(fill: u8, n: u64) -> Vec<u8> { std.Vec.filled(n, fill) }
+fn put_bytes(path: str, fill: u8, n: u64) needs { std.sys.Fs } fails { std.sys.IoError } { hse.files.save(path, bytes(fill, n))? }
+fn seen(path: str) -> (u8, u64) needs { std.sys.Fs } { if hse.files.read(path) is .Some(b) { if b.len() > 0 { (b[0], b.len()) } else { (0, 0) } } else { (0, 0) } }
+
+const SRC: str = "C:\\src"
+const GAME: str = "C:\\game"
+
+fn sources() needs { std.sys.Fs } fails { std.sys.IoError } {
+    put_bytes("$SRC\\winmm.dll", 'P', 20_000)?
+    put_bytes("$SRC\\HSEnhancer.dll", 'M', 40_000)?
+    put_bytes("$SRC\\main.dll", 'B', 2_000)?
+    std.sys.Fs.make_dir_all(GAME)?
+}
+
+fn marks(dir: str) -> u64 needs { std.sys.Fs } {
+    let n: u64 = 0
+    for e in hse.files.list(dir) {
+        if e.kind is .Dir { n += marks(hse.files.join(dir, e.name)) }
+        for m in [STAGED, BACKUP, CREATED, COMMITTED] { if e.name.ends_with(m) { n += 1 } }
+    }
+    n
+}
+
+test "the mod installs, updates, steps aside and comes back both ways" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        sources()?
+        install(SRC, GAME)?
+        assert health(GAME) == .Ready
+        put_bytes("$SRC\\HSEnhancer.dll", 'N', 45_000)?
+        install(SRC, GAME)?
+        assert seen("$GAME\\HSEnhancer.dll") == ('N', 45_000)
+        set_vanilla(GAME, true)?
+        assert health(GAME) == .Vanilla && !there("$GAME\\winmm.dll")
+        set_vanilla(GAME, false)?
+        assert health(GAME) == .Ready
+
+        put_bytes("$GAME\\ue4ss\\UE4SS.dll", 'U', 70_000)?
+        put_bytes("$GAME\\dwmapi.dll", 'D', 2_000)?
+        hse.files.save(mods_list(GAME), std.bytes.of_str("Other : 1\r\n\r\nHSEnhancerX : 0\r\n"))?
+        assert health(GAME) == .BothWays
+        install(SRC, GAME)?
+        assert health(GAME) == .Ready && !there("$GAME\\winmm.dll")
+        assert (hse.files.read_text(mods_list(GAME)) ?? "") == "Other : 1\nHSEnhancerX : 0\nHSEnhancer : 1\n"
+        set_vanilla(GAME, true)?
+        assert health(GAME) == .Vanilla
+        set_vanilla(GAME, false)?
+        uninstall(GAME)?
+        assert health(GAME) == .Missing && there("$GAME\\ue4ss\\UE4SS.dll")
+        assert (hse.files.read_text(mods_list(GAME)) ?? "") == "Other : 1\nHSEnhancerX : 0\n"
+        assert marks(GAME) == 0
+    }
+}
+
+test "a cut short install goes back, and a committed one ends" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        sources()?
+        for committed in [false, true] {
+            let want: u8 = if committed { 'P' } else { 'p' }
+            put_bytes("$GAME\\winmm.dll", 'P', 20_000)?
+            put_bytes("$GAME\\winmm.dll.hse-backup", 'p', 15_000)?
+            hse.files.save("$GAME\\winmm.dll.hse-new", [])?
+            if committed { hse.files.save("$GAME\\$COMMITTED", [])? }
+            assert (health(GAME) == .Interrupted) == !committed
+            recover(GAME)?
+            assert seen("$GAME\\winmm.dll").0 == want && marks(GAME) == 0
+        }
+        hse.files.save("$GAME\\HSEnhancer.dll.hse-new", [])?
+        put_bytes("$GAME\\HSEnhancer.dll", 'M', 40_000)?
+        put_bytes("$GAME\\ue4ss\\Mods\\mods.txt.hse-stage", 'x', 5)?
+        recover(GAME)?
+        assert !there("$GAME\\HSEnhancer.dll") && marks(GAME) == 0
+        assert health(GAME) == .Foreign
+    }
+}
+
+test "what fails to check out is taken back" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        sources()?
+        put_bytes("$GAME\\winmm.dll", 'O', 20_000)?
+        let changes: Vec<Change> = [Change { path: "$GAME\\winmm.dll", next: .Copy { from: "$SRC\\winmm.dll" } }, Change { path: "$GAME\\HSEnhancer.dll", next: .Copy { from: "$SRC\\HSEnhancer.dll" } }]
+        let why: Why = try {
+            change(GAME, changes, || false)?
+            .Other
+        } catch { Trouble { why, .. } => why }
+        assert why == .Blocked && seen("$GAME\\winmm.dll") == ('O', 20_000) && !there("$GAME\\HSEnhancer.dll") && marks(GAME) == 0
+        assert writable(GAME) && !writable("C:\\nowhere") && hse.files.list(GAME).len() == 1
+    }
+}
+
+fn package(channel: str, sequence: u64, mod: [u8]) -> hse.zip.Zip {
+    let sums: str = "HSEnhancer.dll = ${sha256(mod)}\nwinmm.dll = ${sha256(std.bytes.of_str("proxy"))}\nMain.dll = ${sha256(std.bytes.of_str("bridge"))}\n"
+    let files: Vec<(str, Vec<u8>)> = [("hsenhancer.dll", std.slice.to_vec(mod))]
+    for (name, text) in [("winmm.dll", "proxy"), ("main.dll", "bridge"), ("..\\evil.dll", "x"), ("package.ini", "[package]\nformat = 2\nchannel = $channel\nversion = 0.7.1\nbuild = abc\nsequence = $sequence\n[files]\n$sums")] { files.push((name.clone(), std.slice.to_vec(std.bytes.of_str(text)))) }
+    .Held { bytes: hse.zip.pack(files) }
+}
+
+test "packages are checked, kept and pruned" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        let p: Paths = Paths { root: "C:\\app" }
+        let v: Option<Version> = Version.parse("0.7.1")
+        for n in 1..=12 {
+            assert p.keep(package("release", n, std.bytes.of_str("mod$n")), .Stable, v, "")?.sound()
+        }
+        let have: Vec<Package> = p.on_disk(.Stable)
+        assert have.len() == 10 && have[0].sequence == 12 && have[9].sequence == 3
+        assert !there("${have[0].dir}\\evil.dll") && !there("C:\\app\\cache\\packages\\evil.dll")
+        hse.files.save("${have[0].dir}\\HSEnhancer.dll", std.bytes.of_str("tampered"))?
+        assert !have[0].sound()
+        assert p.keep(package("release", 1, std.bytes.of_str("mod1")), .Stable, v, "")?.sound() && p.on_disk(.Stable).len() == 11
+        let refused: u64 = 0
+        assert p.keep(package("experimental", 5, std.bytes.of_str("early")), .Experimental, Version.parse("v0.7.1-exp.5.1"), "abc")?.sound()
+        let zipped: hse.zip.Zip = package("release", 12, std.bytes.of_str("mod12"))
+        for (channel, version, build) in [(Channel.Experimental, v.clone(), ""), (Channel.Stable, Version.parse("0.7.2"), ""), (Channel.Stable, Version.parse("0.7.2-exp.1.1"), ""), (Channel.Stable, v, "other")] {
+            try { let _ = p.keep(zipped, channel, version, build)? } catch { Trouble { why, .. } => { if why == .Unverified { refused += 1 } } }
+        }
+        assert refused == 4
+    }
+}
+
+test "a package that doesn't fit leaves nothing behind" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        std.sim.Disk.faults(std.sim.SimFsFaults { eio_at: 0, space: 30_000 })
+        let p: Paths = Paths { root: "C:\\app" }
+        let why: Why = try { let _ = p.keep(package("release", 1, bytes('M', 40_000)), .Stable, .None, "")?; .Other } catch { Trouble { why, .. } => why }
+        assert why == .Full && p.on_disk(.Stable).len() == 0 && hse.files.list(p.kept(.Stable)).len() == 0
+    }
+}

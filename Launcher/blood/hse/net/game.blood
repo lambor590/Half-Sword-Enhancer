@@ -1,0 +1,77 @@
+namespace hse.game
+
+const PIPE: str = "\\\\.\\pipe\\HalfSwordEnhancer.LiveIpc.v1"
+
+/// The list of features is some 40 KB.
+const ANSWER: u64 = 1024 * 1024
+
+fn ask(json: str) -> std.Vec<u8> needs { hse.Desk } fails { hse.Trouble } {
+    let out: Vec<u8> = std.Vec.zeroed_u8(ANSWER)
+    let n: u32 = hse.Desk.hs_ask(hse.wide(PIPE), std.bytes.of_str("$json\n"), mut out, 2000)
+    if n == 0 { fail hse.Trouble { why: .NoGame, text: "The mod doesn't answer" } }
+    out.truncate(n.to_u64())
+    out
+}
+
+fn result(json: [u8]) -> std.json.Cursor from { json } fails { hse.Trouble, std.json.Bad } {
+    let c: std.json.Cursor = std.json.Cursor.new(json)
+    if !c.field("ok")?.as_bool()? { fail hse.Trouble { why: .NoGame, text: c.opt_str("error")? ?? "The mod refused" } }
+    c.field("result")?
+}
+
+pub fn live() -> Option<hse.Live> needs { hse.Desk } {
+    try {
+        let json: Vec<u8> = ask("{\"method\":\"ping\"}")?
+        let r: std.json.Cursor = result(json)?
+        let enemies: i64 = r.i64_or("enemies", -1)?
+        .Some(hse.Live { map: r.str_or("map", "")?, title: r.str_or("map_title", "")?, mode: r.str_or("mode", "")?, enemies: if enemies < 0 { .None } else { .Some(enemies.to_u64()) }, minutes: r.u64_or("minutes", 0)?, build: r.str_or("game_build", "")?, files: r.u64_or("overrides_files", 0)?.to_u32(), applied: r.u64_or("overrides_applied", 0)?.to_u32() })
+    } catch { hse.Trouble { .. } => .None, std.json.Bad { .. } => .None }
+}
+
+fn told(request: str) -> str needs { hse.Desk } fails { hse.Trouble } {
+    let json: Vec<u8> = ask(request)?
+    try { result(json)?.field("message")?.as_str()? } catch {
+        std.json.Bad { .. } => fail hse.Trouble { why: .NoGame, text: "The mod's answer can't be read" }
+        hse.Trouble { why, text } => fail hse.Trouble { why, text }
+    }
+}
+
+pub fn reload_textures() -> str needs { hse.Desk } fails { hse.Trouble } { told("{\"method\":\"reload_overrides\"}")? }
+
+pub fn has_preset(name: str, kind: str) -> str needs { hse.Desk } fails { hse.Trouble } {
+    told("{\"method\":\"notify_preset_imported\",\"name\":${std.json.encode(name)},\"kind\":${std.json.encode(kind)}}")?
+}
+
+fn done(request: str) needs { hse.Desk } fails { hse.Trouble } {
+    let json: Vec<u8> = ask(request)?
+    try { let _ = result(json)? } catch {
+        std.json.Bad { .. } => fail hse.Trouble { why: .NoGame, text: "The mod's answer can't be read" }
+        hse.Trouble { why, text } => fail hse.Trouble { why, text }
+    }
+}
+
+/// The list with its print, or the print alone while it is the `known` one.
+pub fn features(known: u32) -> Option<(u32, Option<std.Vec<hse.Feature>>)> needs { hse.Desk } {
+    try {
+        let json: Vec<u8> = ask("{\"method\":\"features\"}")?
+        let print: u32 = std.hash.crc32(json)
+        .Some((print, if print == known { .None } else { .Some(hse.read_features(json)?) }))
+    } catch { hse.Trouble { .. } => .None, std.json.Bad { .. } => .None }
+}
+
+pub fn tune(t: hse.Tune) needs { hse.Desk } fails { hse.Trouble } {
+    done("{\"method\":\"set\",\"id\":${std.json.encode(t.section)},\"field\":${std.json.encode(t.field)},\"value\":\"${hse.decimal(t.value, 6)}\"}")?
+}
+
+pub fn run(id: str) needs { hse.Desk } fails { hse.Trouble } { done("{\"method\":\"run\",\"id\":${std.json.encode(id)}}")? }
+
+/// Its answer once it has looked for them all, else nothing.
+pub fn maps() -> std.Vec<u8> needs { hse.Desk } {
+    let json: Vec<u8> = try { ask("{\"method\":\"maps\"}")? } catch { hse.Trouble { .. } => return [] }
+    let ready: bool = try { result(json)?.bool_or("ready", false)? } catch { hse.Trouble { .. } => false, std.json.Bad { .. } => false }
+    if ready { json } else { [] }
+}
+
+pub fn start(bout: str) needs { hse.Desk } fails { hse.Trouble } { done("{\"method\":\"start\",\"ini\":${std.json.encode(bout)}}")? }
+
+pub fn use_preset(kind: str, id: str, how: str) needs { hse.Desk } fails { hse.Trouble } { done("{\"method\":\"use_preset\",\"kind\":\"$kind\",\"id\":${std.json.encode(id)},\"how\":\"$how\"}")? }

@@ -1,0 +1,69 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Access { None, Eligible, Active }
+
+@derive(Eq)
+pub struct Account {
+    pub name: str = ""
+    pub closed_test: Access = Access.None
+    pub uploads: bool = false
+    pub community_roles: Vec<str> = []
+    pub app_roles: Vec<str> = []
+    pub discord: str = ""
+    pub subject: str = ""
+    pub avatar: str = ""
+    pub device: str = ""
+    /// Sealed by `hse.vault`.
+    pub session: str = ""
+    pub workshop: str = ""
+}
+
+pub fn Account.parse(text: str) -> Option<Account> {
+    let .Some(t) = hse.toml.read(text) else { return .None }
+    if !t.flag("", "signed_in", false) { return .None }
+    let a: Account = Account {
+        name: t.text("", "discord_username")
+        uploads: t.flag("", "workshop_upload_access", false)
+        community_roles: t.list("", "community_roles")
+        app_roles: t.list("", "app_roles")
+        discord: t.text("", "discord_user_id")
+        subject: t.text("", "subject_id")
+        avatar: t.text("", "discord_avatar_url")
+        device: t.text("", "device_id")
+        session: t.text("", "session_token")
+        workshop: t.text("", "workshop_token")
+    }
+    if t.flag("", "closed_test_access", false) { a.closed_test = if a.device.trim().len() > 0 { .Active } else { .Eligible } }
+    .Some(a)
+}
+
+pub fn Account.text(a: Account) -> str {
+    let out: str = "signed_in = true\n"
+    for (key, value) in [("subject_id", a.subject.clone()), ("session_token", a.session.clone()), ("discord_username", a.name.clone()), ("discord_user_id", a.discord.clone()), ("discord_avatar_url", a.avatar.clone())] { line(mut out, key, value) }
+    out.push("closed_test_access = ${a.closed_test != .None}\nworkshop_upload_access = ${a.uploads}\ncommunity_roles = ${quoted_all(a.community_roles)}\napp_roles = ${quoted_all(a.app_roles)}\n")
+    if a.closed_test == .Active { line(mut out, "device_id", a.device) }
+    line(mut out, "workshop_token", a.workshop)
+    out
+}
+
+fn line(mut out: str, key: str, value: str) { if value.len() > 0 { out.push("$key = ${hse.toml.quoted(value)}\n") } }
+
+fn quoted_all(all: Vec<str>) -> str {
+    let out: str = ""
+    for w in all { out.push("${if out.len() > 0 { ", " } else { "" }}${hse.toml.quoted(w)}") }
+    "[$out]"
+}
+
+pub fn Account.picture(a: Account) -> str {
+    if a.avatar.trim().len() > 0 { return a.avatar.clone() }
+    let .Some(id) = hse.text.number(a.discord) else { return "" }
+    "https://cdn.discordapp.com/embed/avatars/${(id >> 22) % 6}.png"
+}
+
+fn picture_of(url: str, hash: str, id: str) -> str {
+    if url.trim().len() > 0 { return url.clone() }
+    if id.len() > 0 && hash.len() > 0 { "https://cdn.discordapp.com/avatars/$id/$hash.png?size=128" } else { "" }
+}
+
+pub fn Account.load(p: Paths) -> Option<Account> needs { std.sys.Fs } { if hse.files.read_text(p.account()) is .Some(text) { Account.parse(text) } else { .None } }

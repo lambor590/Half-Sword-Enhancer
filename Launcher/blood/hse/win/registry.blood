@@ -1,0 +1,23 @@
+namespace hse.registry
+
+const USER: u64 = 0xffffffff80000001
+const TEXT: u32 = 1
+const NUMBER: u32 = 4
+
+pub fn text(key: str, name: str) -> str needs { hse.Os } {
+    let out: Vec<u16> = std.Vec.filled(4096, 0u16)
+    let size: u32 = 8192
+    if hse.Os.RegGetValueW(USER, hse.wide(key), hse.wide(name), 2, 0, mut out, mut size) == 0 { hse.narrow(out) } else { "" }
+}
+
+pub fn put(key: str, name: str, value: str) -> bool needs { hse.Os } {
+    let v: Vec<u16> = hse.wide(value)
+    hse.Os.RegSetKeyValueW(USER, hse.wide(key), hse.wide(name), TEXT, v, v.len().to_u32() * 2) == 0
+}
+
+pub fn put_number(key: str, name: str, value: u32) needs { hse.Os } {
+    let v: [u16; 2] = [(value & 0xffff).to_u16(), (value >> 16).to_u16()]
+    let _ = hse.Os.RegSetKeyValueW(USER, hse.wide(key), hse.wide(name), NUMBER, v, 4)
+}
+
+pub fn remove(key: str) needs { hse.Os } { let _ = hse.Os.RegDeleteTreeW(USER, hse.wide(key)) }

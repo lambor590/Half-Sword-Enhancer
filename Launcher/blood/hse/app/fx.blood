@@ -1,0 +1,21 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Halt { Work, Renewal, Login }
+
+pub struct Fx {
+    pub jobs: Vec<Job> = []
+    /// What came changed nothing that shows.
+    pub same: bool = false
+    pub stop: Option<(Halt, u64)> = .None
+    pub save: bool = false
+    pub acts: Vec<u32> = []
+    pub quit: bool = false
+    pub focus: Option<(str, bool)> = .None
+    pub reveal: str = ""
+    pub copy: str = ""
+    pub paste: Option<bool> = .None
+    pub typed: str = ""
+    pub at: [f32; 2] = [0.0, 0.0]
+    pub dragged: bool = false
+}

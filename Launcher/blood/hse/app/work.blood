@@ -1,0 +1,365 @@
+namespace hse
+
+fn toil(jobs: std.sync.Channel<Job>, out: std.sync.Sink<Msg>, b: Base, stops: Stops) needs { Os, Desk, hse.sharecode.Rtl, hse.vault.Keys, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Net, std.sys.Clock, std.tasks.Tasks } {
+    loop {
+        let job: Job = try { jobs.recv()? } catch { std.sync.ChannelClosed { .. } => return }
+        work(move job, b, out, stops)
+    }
+}
+
+fn listen(ear: u64, out: std.sync.Sink<Msg>, b: Base) needs { Desk, rune.Wake } {
+    let open: bool = ear != 0
+    while open { if hse.alone.hear(ear) is .Some(call) { open = out.send(.Called { call }) is .Ok(_); rune.Wake.rn_win_wake(b.window) } }
+}
+
+fn tell(out: std.sync.Sink<Msg>, b: Base, move m: Msg) needs { rune.Wake } {
+    let _ = out.send(move m)
+    rune.Wake.rn_win_wake(b.window)
+}
+
+pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs { Os, Desk, hse.sharecode.Rtl, hse.vault.Keys, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Net, std.sys.Clock, std.tasks.Tasks } {
+    match job {
+        .Look { at } => tell(out, b, .Looked { seen: look(b, at) })
+        .Save { settings } => { try { settings.save(b.paths)? } catch { e => tell(out, b, .NotSaved { why: Trouble.of(e) }) } }
+        .News => {
+            let end: std.Result<Feed, Trouble> = try { .Ok(hse.feed.fetch(b.web, b.origin, b.paths)?) } catch { e => .Err(e) }
+            tell(out, b, .Published { end })
+        }
+        .Watch { known } => {
+            let pid: Option<u32> = if known is .Some(p) && hse.process.lives(p, 0) { .Some(p) } else { hse.process.find(GAME_EXE) }
+            let crash: Option<Crash> = hse.process.crash(pid)
+            let live: Option<Live> = if pid is .Some(_) && crash is .None { hse.game.live() } else { .None }
+            tell(out, b, .Watched { pid, crash, live })
+        }
+        .Chore { what, bin, at } => {
+            let end: std.Result<(), Trouble> = try { .Ok(what.run(bin)?) } catch { e => .Err(e) }
+            if end is .Err(e) { hse.log.add(b.paths, .Error, "Changing the game's folder failed: ${e.text}") }
+            tell(out, b, .Changed { what, end, seen: look(b, at) })
+        }
+        .Launch { edition, bout } => {
+            let end: std.Result<(), Trouble> = try {
+                if bout.len() > 0 { for path in [b.paths.next_bout(), b.paths.last_bout()] { try { hse.files.save(path, std.bytes.of_str(bout))? } catch { e => fail Trouble.of(e) } } }
+                .Ok(launch(edition)?)
+            } catch { e => .Err(e) }
+            if end is .Err(_) && bout.len() > 0 { hse.files.remove(b.paths.next_bout()) }
+            tell(out, b, .Launched { edition, end })
+        }
+        .Install { id, release, bin, at } => {
+            let end: std.Result<str, Trouble> = try {
+                let done: str = download(id, release, bin, b, out, stops)?
+                stays(bin)?
+                .Ok(done)
+            } catch { e => .Err(e) }
+            if end is .Err(e) && e.why != .Cancelled { hse.log.add(b.paths, .Error, "Install failed: ${e.text}") }
+            tell(out, b, .Installed { id, edition: at.edition, build: 0, end, seen: look(b, at) })
+        }
+        .Update { id, release } => {
+            let end: std.Result<(Version, str), Trouble> = try { .Ok((release.version, fetch_launcher(id, release, b, out, stops)?)) } catch { e => .Err(e) }
+            if end is .Err(e) && e.why != .Cancelled { hse.log.add(b.paths, .Error, "Launcher update failed: ${e.text}") }
+            tell(out, b, .Updated { id, end })
+        }
+        .Renew { version, file } => {
+            let end: std.Result<(), Trouble> = try {
+                let new: str = "${b.exe}.new"
+                try { hse.files.save(new, std.sys.Fs.read(file)?)? } catch { e => fail Trouble.of(e) }
+                if !is_launcher(new, version) {
+                    hse.files.remove(new)
+                    fail Trouble { why: .Blocked, text: "The new launcher is not v${version.text()}" }
+                }
+                replace_self(new, b.exe)?
+                .Ok(())
+            } catch { e => .Err(e) }
+            if end is .Err(e) { hse.log.add(b.paths, .Error, "Replacing the launcher failed: ${e.text}") }
+            tell(out, b, .Renewed { end })
+        }
+        .EndGame { pids, crashed, at } => {
+            let ok: bool = false
+            for pid in pids {
+                if hse.process.end(pid) { ok = true }
+                let _ = hse.process.lives(pid, 3000)
+            }
+            tell(out, b, .GameEnded { ok, crashed, seen: look(b, at) })
+        }
+        .PickFolder { edition } => {
+            let ask: Picking = Picking { title: "Choose the ${edition.title()} folder" }
+            if pick(b.owner, ask) is .Some(path) { tell(out, b, .FolderPicked { place: hse.steam.at(path, .None) }) }
+        }
+        .Shortcut { place } => tell(out, b, .ShortcutMade { path: shortcut(place, b.exe) })
+        .TakeLinks => tell(out, b, .LinksTaken { ok: hse.links.take(b.exe) })
+        .Greet { links, installer } => {
+            sweep(installer, b.exe, b.paths)
+            let ours: bool = b.exe.eq_ignore_ascii_case(b.paths.app_exe())
+            if ours { hse.links.list(b.exe, VERSION.text(), if hse.files.stat(b.exe) is .Some(s) { s.len } else { 0 }) }
+            if hse.files.is_file(b.paths.activation()) { tell(out, b, .Enrolled { device: hse.oathloom.device(b) }) }
+            // A copy that was only being tried leaves the links with the launcher that has them.
+            if links && !hse.links.are_ours(b.exe) && (ours || hse.links.taker().len() == 0) { let _ = hse.links.take(b.exe) }
+        }
+        .Open { what } => {
+            if !what.starts_with("https://") { try { std.sys.Fs.make_dir_all(what)? } catch { std.sys.IoError { .. } => {} } }
+            let _ = hse.process.open(what, "", "", false)
+        }
+        .SignIn { id } => {
+            let end: std.Result<Account, Trouble> = try { .Ok(sign_in(id, b, out, stops)?) } catch { e => .Err(e) }
+            if end is .Err(e) && e.why != .Cancelled { hse.log.add(b.paths, .Warn, "Sign-in failed: ${e.text}") }
+            tell(out, b, .SignedIn { id, end })
+        }
+        .Meet { account, asked } => {
+            let end: std.Result<Account, Trouble> = try { .Ok(hse.oathloom.me(b, account)?) } catch { e => .Err(e) }
+            if end is .Err(e) { hse.log.add(b.paths, .Warn, "Profile sync failed: ${e.text}") }
+            tell(out, b, .Met { asked, end })
+        }
+        .KeepAccount { account } => { try { hse.files.save(b.paths.account(), std.bytes.of_str(account.text()))? } catch { e => hse.log.add(b.paths, .Warn, "Could not keep the account: $e") } }
+        .Forget { session } => {
+            hse.files.remove(b.paths.account())
+            hse.files.remove(b.paths.avatar())
+            hse.vault.forget(b.paths)
+            hse.oathloom.leave(b, session)
+        }
+        .Newest { branch } => {
+            let end: std.Result<hse.oath.SignedBuild, Trouble> = try { .Ok(hse.oathloom.newest(b, branch)?) } catch { e => .Err(e) }
+            if end is .Err(e) { hse.log.add(b.paths, .Warn, "Closed test check failed: ${e.text}") }
+            tell(out, b, .NewestCame { branch, end })
+        }
+        .InstallTest { id, known, branch, bin, at } => {
+            let build: u64 = 0
+            let end: std.Result<str, Trouble> = try {
+                let wanted: hse.oath.SignedBuild = if known is .Some(k) { k.clone() } else { hse.oathloom.newest(b, branch)? }
+                install_test(id, wanted, bin, b, out, stops)?
+                stays(bin)?
+                build = wanted.build
+                .Ok("Installed Build #$build")
+            } catch { e => .Err(e) }
+            if end is .Err(e) && e.why != .Cancelled { hse.log.add(b.paths, .Error, "Closed Test install failed: ${e.text}") }
+            tell(out, b, .Installed { id, edition: at.edition, build, end, seen: look(b, at) })
+        }
+        .Portrait { from, wide, kept } => { if portrait(b, from, wide, kept) is .Some(picture) { tell(out, b, .PictureCame { slot: .Avatar, picture: .Some(picture) }) } }
+        .ReloadTextures => {
+            let end: std.Result<str, Trouble> = try { .Ok(hse.game.reload_textures()?) } catch { e => .Err(e) }
+            tell(out, b, .TexturesReloaded { end })
+        }
+        .Features { live, stamp, known } => {
+            let told: Option<(u32, Option<Vec<Feature>>)> = if live { hse.game.features(known) } else { .None }
+            let (wired, (print, all)): (bool, (u32, Option<Vec<Feature>>)) = (told is .Some(_), told ?? (0, .Some(b.paths.features())))
+            tell(out, b, .Featured { stamp, live: wired, print, all })
+        }
+        .Tune { live, it } => {
+            let end: std.Result<(), Trouble> = try { if live { hse.game.tune(it)? } else { b.paths.tune(it)? }; .Ok(()) } catch { e => .Err(e) }
+            tell(out, b, .Tuned { end })
+        }
+        .RunFeature { id, name } => {
+            let end: std.Result<(), Trouble> = try { hse.game.run(id)?; .Ok(()) } catch { e => .Err(e) }
+            tell(out, b, .Ran { name, end })
+        }
+        .Rings { live, last } => {
+            let found: Vec<u8> = if live { hse.game.maps() } else { [] }
+            if found.len() > 0 { try { hse.files.save(b.paths.found_maps(), found)? } catch { std.sys.IoError { .. } => {} } }
+            tell(out, b, .Ringed { live: found.len() > 0, all: b.paths.rings(), last: if last { hse.files.read_text(b.paths.last_bout()) ?? "" } else { "" } })
+        }
+        .StartBout { bout, name } => {
+            let end: std.Result<(), Trouble> = try { hse.game.start(bout.text)?; .Ok(()) } catch { e => .Err(e) }
+            if end is .Ok(_) { try { hse.files.save(b.paths.last_bout(), std.bytes.of_str(bout.text))? } catch { std.sys.IoError { .. } => {} } }
+            tell(out, b, .BoutStarted { name, end })
+        }
+        .ReadPreset { path } => tell(out, b, .PresetRead { path, text: hse.files.read_text(path) })
+        .KeepPreset { path, text } => {
+            let end: std.Result<Preset, Trouble> = try { .Ok(kept_preset(path, text)?) } catch { e => .Err(e) }
+            tell(out, b, .PresetKept { end })
+        }
+        .UsePreset { preset, how } => {
+            let end: std.Result<(), Trouble> = try { hse.game.use_preset(preset.kind.tag(), preset.id, how.how())?; .Ok(()) } catch { e => .Err(e) }
+            tell(out, b, .Used { name: preset.name.clone(), how, end })
+        }
+        .ReadBout { path } => tell(out, b, .BoutRead { text: hse.files.read_text(path) })
+        .Shop { what, live, case } => tell(out, b, .Shopped { haul: Shop { base: b.clone(), live, case }.run(what) })
+        .PickFile { ask, then } => { if pick(b.owner, ask) is .Some(path) { tell(out, b, .Picked { then, path }) } }
+        .Draw { slot, path } => {
+            let small: bool = if hse.files.stat(path) is .Some(it) { it.len <= LARGEST_TEXTURE } else { false }
+            let drawn: Option<Picture> = if small && hse.files.read(path) is .Some(bytes) { picture(bytes, 640) } else { .None }
+            tell(out, b, .Drew { slot, path, picture: drawn })
+        }
+        .OpenCrash { dir } => { if !hse.files.is_dir(dir) || !hse.process.open(dir, "", "", false) { tell(out, b, .CrashGone) } }
+    }
+}
+
+fn Chore.run(c: Chore, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    match c {
+        .Vanilla => set_vanilla(bin, true)?
+        .Enhance => set_vanilla(bin, false)?
+        .Recover => { try { recover(bin)? } catch { e => fail Trouble.of(e) } }
+        .Uninstall => uninstall(bin)?
+        .Kept { package } => {
+            if !package.sound() { fail Trouble { why: .Unverified, text: "The download of v${package.version.text()} is damaged. Download it again." } }
+            install(package.dir, bin)?
+            stays(bin)?
+        }
+    }
+}
+
+/// An antivirus takes its time to remove what has just been written.
+fn stays(bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    std.time.sleep(std.time.millis(300))
+    if hse.doctor.quarantined(bin) { fail Trouble { why: .Blocked, text: "HSEnhancer.dll vanished after the install" } }
+}
+
+fn steam_folder() -> str needs { Os, std.sys.Fs } {
+    let path: str = hse.steam.tidy(hse.registry.text("Software\\Valve\\Steam", "SteamPath"))
+    if path.len() > 0 && hse.files.is_dir(path) { path } else { "" }
+}
+
+fn launch(e: Edition) needs { Os, std.sys.Fs } fails { Trouble } {
+    let dir: str = steam_folder()
+    if dir.len() == 0 { fail Trouble { text: "Steam not found." } }
+    let exe: str = hse.files.join(dir, "steam.exe")
+    if !hse.files.is_file(exe) { fail Trouble { text: "steam.exe not found at $exe" } }
+    if !hse.process.open(exe, "-applaunch ${e.app()}", dir, false) { fail Trouble { text: "Couldn't open Steam." } }
+}
+
+fn look(b: Base, at: Search) -> Seen needs { Os, std.sys.Fs } {
+    let s: Seen = Seen { links: hse.links.are_ours(b.exe), packages: [b.paths.on_disk(.Stable), b.paths.on_disk(.Experimental)] }
+    let steam: str = steam_folder()
+    let libraries: Vec<str> = []
+    if steam.len() > 0 {
+        if hse.files.read_text(hse.files.join(steam, "steamapps\\libraryfolders.vdf")) is .Some(vdf) { libraries = hse.steam.libraries(vdf) }
+        if !libraries.contains(steam) { libraries.push(steam) }
+    }
+    let places: [Option<GamePlace>; 2] = hse.steam.games(libraries, at.folders)
+    for i in 0..2 {
+        let .Some(place) = places[i] else { continue }
+        let bin: str = place.bin.clone()
+        let version: Option<Version> = if hse.process.version(hse.files.join(bin, MOD)) is .Some((v, _)) { .Some(v) } else { .None }
+        let package: Option<Package> = .None
+        for kept in s.packages { if package is .None { package = package_in(bin, kept) } }
+        s.games[i] = .Some(Found { place: place.clone(), health: health(bin), way: way(bin), version, package, writable: writable(bin) })
+    }
+    if s.games[s.nearest(at.edition).at()] is .Some(g) {
+        s.quarantine = hse.doctor.quarantined(g.place.bin)
+        s.strangers = hse.doctor.strangers(g.place.bin).len() > 0
+    }
+    s
+}
+
+pub fn Seen.nearest(s: Seen, e: Edition) -> Edition { if s.games[e.at()] is .None && s.games[e.other().at()] is .Some(_) { e.other() } else { e } }
+
+fn megabytes(n: u64) -> str {
+    let tenths: u64 = (n * 10 + 524_288) / 1_048_576
+    "${tenths / 10}.${tenths % 10}"
+}
+
+fn is_launcher(exe: str, version: Version) -> bool needs { Os } { if hse.process.version(exe) is .Some((v, product)) { v == version && product == "Half Sword Enhancer Launcher" } else { false } }
+
+fn fetch_launcher(id: u64, r: LauncherRelease, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> str needs { Os, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let sum: str = r.sha256.clone()
+    if sum.len() == 0 && r.sha256_url.len() > 0 { sum = sha256_of(std.text.from_utf8_lossy(hse.feed.asset(b.web, r.sha256_url) { _, _ => true }?)) }
+    if sum.len() == 0 { fail Trouble { why: .Unverified, text: "The new launcher has no checksum" } }
+    let told: u64 = 0
+    let exe: Vec<u8> = hse.feed.asset(b.web, r.binary.url) { got, size =>
+        let done: u64 = if size > 0 { std.num.min(got * 100 / size, 100) } else { 0 }
+        if done >= told + 4 {
+            told = done
+            tell(out, b, .Updating { id, progress: done.to_f32() / 100.0 })
+        }
+        stops.renewals.load(std.sync.Ordering.Acquire) < id
+    }?
+    if !sha256(exe).eq_ignore_ascii_case(sum) { fail Trouble { why: .Unverified, text: "Downloaded launcher SHA-256 mismatch" } }
+    let file: str = hse.files.join(b.paths.updates(), "launcher\\$LAUNCHER_EXE")
+    try { hse.files.save(file, exe)? } catch { e => fail Trouble.of(e) }
+    if !is_launcher(file, r.version) {
+        hse.files.remove(file)
+        fail Trouble { why: .Blocked, text: "Downloaded launcher binary did not match expected version v${r.version.text()}" }
+    }
+    file
+}
+
+const LARGEST: u64 = 536_870_912
+
+fn download(id: u64, r: Release, bin: str, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> str needs { hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let .Some(from) = r.package else { fail Trouble { why: .NoPackage, text: "${r.tag} has no package" } }
+    let told: u64 = 0
+    let zipped: Vec<u8> = hse.feed.asset(b.web, from.url) { got, size =>
+        let all: u64 = if size > 0 { size } else { from.size }
+        if all > 0 && got > 0 {
+            let done: u64 = std.num.min(got * 100 / all, 100)
+            if done >= told + 3 || (done == 100 && told < 100) {
+                told = done
+                tell(out, b, .Working { id, work: Work { detail: "${megabytes(got)} / ${megabytes(all)} MB", progress: .Some(done.to_f32() / 100.0) } })
+            }
+        }
+        stops.works.load(std.sync.Ordering.Acquire) < id
+    }?
+    let sure: str = "Verifying…"
+    tell(out, b, .Working { id, work: Work { detail: sure, progress: .Some(1.0), installing: true } })
+    let kept: Package = b.paths.keep(.Held { bytes: move zipped }, r.channel, r.version, r.build)?
+    install(kept.dir, bin)?
+    "Installed ${r.tag}"
+}
+
+fn sign_in(id: u64, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> Account needs { Os, hse.vault.Keys, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Net, std.sys.Clock } fails { Trouble } {
+    let state: str = std.enc.base64_str(hse.vault.random(32)?, .UrlNoPad)
+    let ear: hse.back.Ear = hse.back.listen(state)?
+    defer (move ear).close()
+    let door: hse.oathloom.Door = hse.oathloom.knock(b, ear.port, state)?
+    tell(out, b, .SigningIn { id, login: .Browser { url: door.page.clone() } })
+    if !hse.process.open(door.page, "", "", false) { fail Trouble { text: "Couldn't open the browser." } }
+    // Ten minutes, which is as long as the server waits.
+    for _ in 0..12_000 {
+        if stops.logins.load(std.sync.Ordering.Acquire) >= id { fail Trouble { why: .Cancelled, text: "Cancelled" } }
+        std.sys.Clock.sleep(std.time.millis(50))
+        let .Some(back) = ear.hear() else { continue }
+        let code: str = match back {
+            .Code { code } => code.clone()
+            .Cancelled => fail Trouble { why: .Cancelled, text: "Cancelled" }
+            .Failed => fail Trouble { text: "Discord sign-in failed. Try again." }
+        }
+        tell(out, b, .SigningIn { id, login: .Activating })
+        let (account, tester): (Account, bool) = hse.oathloom.finish(b, door, code)?
+        return if tester { hse.oathloom.enroll(b, door, account)? } else { account }
+    }
+    fail Trouble { text: "Sign-in timed out." }
+}
+
+fn portrait(b: Base, from: str, wide: u32, kept: bool) -> Option<Picture> needs { Desk, hse.http.WinHttp, std.sys.Fs, std.sys.Clock } {
+    if kept && hse.files.read(b.paths.avatar()) is .Some(bytes) && picture(bytes, wide) is .Some(p) { return .Some(p) }
+    try {
+        let bytes: Vec<u8> = b.web.fetch(hse.http.Ask { url: from.clone(), tries: 2, most: 2_097_152 }) { _, _ => true }?.good()?
+        let .Some(p) = picture(bytes, wide) else { return .None }
+        hse.files.save(b.paths.avatar(), bytes)?
+        .Some(p)
+    } catch { Trouble { .. } => .None, std.sys.IoError { .. } => .None }
+}
+
+fn install_test(id: u64, s: hse.oath.SignedBuild, bin: str, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs { hse.vault.Keys, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Clock, std.tasks.Tasks } fails { Trouble } {
+    if s.launcher is .Some(least) && least > VERSION { fail Trouble { text: "Update the launcher to v${least.text()} first." } }
+    tell(out, b, .Working { id, work: Work { progress: .Some(0.05) } })
+    let pass: str = hse.oathloom.pass(b, s.build)?
+    let all: u64 = 0
+    for f in s.files { all += f.size }
+    let got: std.sync.Atomic<u64> = std.sync.Atomic.new(0u64)
+    let broken: std.sync.Atomic<u64> = std.sync.Atomic.new(0u64)
+    let files: Vec<std.Result<Vec<u8>, Trouble>> = std.tasks.par_map(s.files) { f =>
+        let mine: u64 = 0
+        try {
+            let bytes: Vec<u8> = b.web.fetch(hse.http.Ask { url: hse.oath.at_origin(b.origin, f.from)?, headers: [("Authorization", "Bearer $pass")], seconds: 60, most: LARGEST }) { n, _ =>
+                if n > mine {
+                    let sum: u64 = got.fetch_add(n - mine, std.sync.Ordering.Relaxed) + n - mine
+                    let step: u64 = std.num.max(all / 32, 1)
+                    if sum / step != (sum + mine - n) / step { tell(out, b, .Working { id, work: Work { detail: "${megabytes(sum)} / ${megabytes(all)} MB", progress: .Some((sum.to_f32() / all.to_f32()).min(1.0)) } }) }
+                    mine = n
+                }
+                stops.works.load(std.sync.Ordering.Acquire) < id && broken.load(std.sync.Ordering.Relaxed) == 0
+            }?.good()?
+            if !sha256(bytes).eq_ignore_ascii_case(f.sha256.trim()) { fail Trouble { why: .Unverified, text: "SHA-256 verification failed for ${f.name}" } }
+            .Ok(bytes)
+        } catch { e => { broken.store(1, std.sync.Ordering.Relaxed); .Err(e) } }
+    }
+    // The first to fail stops the others, which then say that they were cancelled.
+    let why: Option<Trouble> = .None
+    for f in files { if f is .Err(e) && (why is .None || e.why != .Cancelled) { why = .Some(e.clone()) } }
+    if why is .Some(e) { fail e }
+    let sure: str = "Verifying…"
+    tell(out, b, .Working { id, work: Work { detail: sure, progress: .Some(1.0), installing: true } })
+    let dir: str = hse.files.join(b.paths.temp(), "closed-test")
+    hse.files.remove_tree(dir)
+    defer hse.files.remove_tree(dir)
+    for i in 0..files.len() { if files[i] is .Ok(bytes) { try { hse.files.save(hse.files.join(dir, hse.files.name(s.files[i].name)), bytes)? } catch { e => fail Trouble.of(e) } } }
+    install(dir, bin)?
+}

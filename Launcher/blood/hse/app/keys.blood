@@ -1,0 +1,191 @@
+namespace hse
+
+const KEY_F5: i32 = 0x74
+const KEY_K: i32 = 0x4b
+const KEY_R: i32 = 0x52
+const KEY_C: i32 = 0x43
+const KEY_F: i32 = 0x46
+const KEY_Z: i32 = 0x5a
+const KEY_F2: i32 = 0x71
+
+fn alone(key: i32) -> bool { (key >= 0x10 && key <= 0x12) || key == 0x5b || key == 0x5c }
+
+fn State.key(mut s: State, e: rune.Event, at: str, typing: bool, mut fx: Fx) -> bool {
+    if alone(e.a) { return false }
+    let ctrl: bool = e.mods & rune.CTRL != 0 && e.mods & rune.ALT == 0
+    let plain: bool = e.mods & (rune.CTRL | rune.ALT | rune.SHIFT) == 0
+    if s.ask is .Some(.Rebind { .. }) && s.tab == .Features && s.modal is .None && !typing && !(ctrl && e.a == KEY_K) { return s.capture(e, plain, mut fx) }
+    if plain && s.modal is .None && hse.text.after(at, "knob-") is .Some(n) && hse.text.number(n) is .Some(knob) && (e.a == rune.KEY_LEFT || e.a == rune.KEY_RIGHT) { s.step_knob(knob, e.a == rune.KEY_RIGHT, mut fx); return true }
+    if s.tab == .Home && s.torch.lit < 1.0 {
+        let unseen: bool = s.torch.lit < VEILED
+        let _ = s.torch.settle()
+        if unseen && !(ctrl && e.a == KEY_K) && !(ctrl && e.a == rune.KEY_ENTER) { return true }
+    }
+    if ctrl && e.a == KEY_K { update(mut s, .TogglePalette, mut fx); return true }
+    // Where `/` is on a US and on a Spanish keyboard.
+    if ctrl && (e.a == 0xbf || e.a == 0x37 && e.mods & rune.SHIFT != 0) { s.toggle_help(mut fx); return true }
+    if ctrl && e.a == KEY_Z && s.modal is .None && s.undo is .Some(_) && (!typing || (if Field.of(at) is .Some(f) { s.texts[f.at()].len() == 0 } else { false })) { s.undo_last(mut fx); return true }
+    if !ctrl && Field.of(at) is .Some(f) && s.field_key(f, e, mut fx) { return true }
+    if s.modal is .Some(m) {
+        if e.a == rune.KEY_ESCAPE { s.modal = .None; return true }
+        if m == .Palette && s.point(e.a) { fx.reveal = s.pointed_key(); return true }
+        return ctrl && e.a != rune.KEY_TAB && !typing
+    }
+    if e.a == rune.KEY_ESCAPE { return s.escape(mut fx) }
+    if ctrl { return s.ctrl_key(e, typing, mut fx) }
+    if typing { return false }
+    if e.a == KEY_F5 { s.refresh(mut fx); return true }
+    if plain && (e.a == rune.KEY_DOWN || e.a == rune.KEY_UP) && at.len() == 0 && s.list_row() is .Some(row) { fx.focus = .Some((row, true)); return true }
+    match s.tab {
+        .Home => plain && s.konami(e.a)
+        .Armory => plain && s.preset_key(e.a, mut fx)
+        .Textures => s.pack_key(e, at, mut fx)
+        _ => false
+    }
+}
+
+fn State.char(mut s: State, c: i32, typing: bool, mut fx: Fx) -> bool {
+    if c != 0x3f { return false }
+    if typing && !(s.modal is .Some(.Help { .. }) && s.texts[Field.Help.at()].len() == 0) { return false }
+    s.toggle_help(mut fx)
+    true
+}
+
+fn State.escape(mut s: State, mut fx: Fx) -> bool {
+    if s.ask is .Some(_) { s.stop_asking(mut fx) }
+    else if s.knob is .Some(_) { s.knob = .None }
+    else if s.toast is .Some(_) { s.toast = .None }
+    else if s.tab == .Armory && s.texts[Field.Filter.at()].len() > 0 { s.put(.Filter, "") }
+    else if s.tab == .Features && s.texts[Field.Feature.at()].len() > 0 { s.put(.Feature, "") }
+    else { return false }
+    true
+}
+
+fn State.ctrl_key(mut s: State, e: rune.Event, typing: bool, mut fx: Fx) -> bool {
+    if e.a >= 0x31 && e.a <= 0x39 && e.mods & rune.SHIFT == 0 { s.go_to(TABS[(e.a - 0x31).to_u64()], mut fx); return true }
+    if e.a == KEY_F && s.tab == .Armory { fx.focus = .Some((Field.Filter.key(), true)); return true }
+    if e.a == KEY_F && s.tab == .Features && !s.profiling { fx.focus = .Some((Field.Feature.key(), true)); return true }
+    if typing { return false }
+    if e.a == rune.KEY_ENTER && !s.busy() {
+        let r: Ready = s.ready()
+        if r.on { s.do_deed(r.deed, mut fx) } else { s.say(.Warning, r.headline, r.line) }
+        return true
+    }
+    if e.a == KEY_R { s.refresh(mut fx); return true }
+    if e.a == KEY_C && s.tab == .Armory && s.chosen_preset() is .Some(x) && x.fault.len() == 0 {
+        if x.kind.letter().len() > 0 { s.do_errand(.CopyCode { preset: x }, mut fx) } else { s.say(.Info, "Only weapons and armor have ShareCodes", "Use Export ZIP.") }
+        return true
+    }
+    false
+}
+
+fn State.field_key(mut s: State, f: Field, e: rune.Event, mut fx: Fx) -> bool {
+    if f == .Palette && e.a == rune.KEY_ENTER {
+        let lines: Vec<Line> = s.lines()
+        if lines.len() > 0 { s.obey(lines[std.num.min(s.pointed, lines.len() - 1)].order, mut fx) }
+        return true
+    }
+    if f == .Value && (e.a == rune.KEY_ENTER || e.a == rune.KEY_ESCAPE) { s.typed_knob(e.a == rune.KEY_ENTER, mut fx); return true }
+    if e.a == rune.KEY_ENTER {
+        if e.b != 0 { return true }
+        match f {
+            .Code => { if share_code(s.text(.Code)) is .Some(_) { s.import_code(s.text(.Code), mut fx) } }
+            .Rename => { if s.ask is .Some(.Rename { preset }) { s.rename(preset.clone(), mut fx) } }
+            .Profile => { if s.profile_named(s.text(.Profile)) && !s.asks(.OverwriteProfile) { s.start_asking(.OverwriteProfile, mut fx) } else { s.ask = .None; s.save_profile(mut fx) } }
+            .Bout => s.keep_bout(mut fx)
+            .Backup => { if s.kit is .Some(k) && k.saves.len() > 0 { s.do_errand(.BackUp { label: s.text(.Backup) }, mut fx) } }
+            _ => return false
+        }
+        return true
+    }
+    if e.a != rune.KEY_ESCAPE || f == .Rename || f == .Palette || s.texts[f.at()].len() == 0 { return false }
+    s.put(f, "")
+    true
+}
+
+fn State.point(mut s: State, key: i32) -> bool {
+    let n: u64 = s.lines().len()
+    if n == 0 { return false }
+    let at: u64 = std.num.min(s.pointed, n - 1)
+    let bare: bool = s.texts[Field.Palette.at()].len() == 0
+    s.pointed = match key {
+        rune.KEY_DOWN => (at + 1) % n
+        rune.KEY_UP => (at + n - 1) % n
+        rune.KEY_PAGE_DOWN => std.num.min(at + 5, n - 1)
+        rune.KEY_PAGE_UP => at - std.num.min(at, 5)
+        rune.KEY_HOME => if bare { 0 } else { return false }
+        rune.KEY_END => if bare { n - 1 } else { return false }
+        _ => return false
+    }
+    true
+}
+
+fn State.pointed_key(s: State) -> str {
+    let lines: Vec<Line> = s.lines()
+    lines[std.num.min(s.pointed, lines.len() - 1)].order.key()
+}
+
+const KEYS_TO_BIND: [(i32, i32); 12] = [(0x13, 0x13), (0x21, 0x28), (0x2c, 0x2e), (0x30, 0x39), (0x41, 0x5a), (0x60, 0x6b), (0x6d, 0x6f), (0x70, 0x87), (0x91, 0x91), (0xba, 0xc0), (0xdb, 0xde), (0x14, 0x14)]
+
+fn State.capture(mut s: State, e: rune.Event, plain: bool, mut fx: Fx) -> bool {
+    let .Some(.Rebind { feature }) = s.ask.clone() else { return false }
+    if e.a == rune.KEY_ESCAPE { s.stop_asking(mut fx); return true }
+    if e.a == rune.KEY_TAB { s.ask = .None; return false }
+    if e.a == rune.KEY_ENTER || e.a == rune.KEY_SPACE { return false }
+    if !plain { s.say(.Warning, "Single keys only", ""); return true }
+    for (from, to) in KEYS_TO_BIND {
+        if e.a < from || e.a > to { continue }
+        s.stop_asking(mut fx)
+        s.bind(feature, e.a.to_u8(), mut fx)
+        return true
+    }
+    s.say(.Warning, "That key can't be used", "")
+    true
+}
+
+fn State.list_row(s: State) -> Option<str> {
+    if s.tab == .Armory {
+        let shown: Vec<u64> = s.shown_presets()
+        if shown.len() > 0 { return .Some("preset-row-${s.chosen(shown)}") }
+    }
+    if s.tab == .Features && !s.profiling {
+        let shown: Vec<u64> = s.shown_features()
+        if shown.len() > 0 { return .Some("feature-row-${s.chosen_feature(shown)}") }
+    }
+    if s.tab == .Textures && s.packs is .Some(w) && w.packs.len() > 0 { return .Some("pack-select-${w.packs[s.chosen_pack()].id}") }
+    if s.tab == .Versions {
+        let all: Vec<Entry> = s.entries()
+        if s.opened(all) is .Some(i) { return .Some("version-row-$i") }
+    }
+    .None
+}
+
+fn State.preset_key(mut s: State, key: i32, mut fx: Fx) -> bool {
+    if (key != KEY_F2 && key != rune.KEY_DELETE) || s.ask is .Some(.Rename { .. }) { return false }
+    let .Some(preset) = s.chosen_preset() else { return false }
+    s.start_asking(if key == KEY_F2 { .Rename { preset } } else { .DeletePreset { preset } }, mut fx)
+    true
+}
+
+fn State.pack_key(mut s: State, e: rune.Event, at: str, mut fx: Fx) -> bool {
+    let alt: bool = e.mods & rune.ALT != 0
+    if at == "texture-blade-stage" && !alt {
+        let step: f32 = if e.mods & rune.SHIFT != 0 { 0.10 } else { 0.05 }
+        let to: f32 = match e.a { rune.KEY_LEFT => s.split - step, rune.KEY_RIGHT => s.split + step, rune.KEY_HOME => 0.0, rune.KEY_END => 1.0, rune.KEY_ENTER | rune.KEY_SPACE => s.split, _ => return false }
+        s.split = to.max(0.12).min(0.88)
+        return true
+    }
+    let .Some(id) = hse.text.after(at, "pack-select-") else { return false }
+    if alt && (e.a == rune.KEY_UP || e.a == rune.KEY_DOWN) { s.lift_pack(id, e.a == rune.KEY_UP, true, mut fx); return true }
+    if alt { return false }
+    if e.a == rune.KEY_DELETE { s.start_asking(.DropPack { id }, mut fx); return true }
+    if e.a != rune.KEY_SPACE { return false }
+    if e.b == 0 && s.packs is .Some(w) { for p in w.packs { if p.id == id { s.do_errand(.TurnPacks { ids: [id.clone()], on: !p.on, all: false }, mut fx) } } }
+    true
+}
+
+fn State.konami(mut s: State, key: i32) -> bool {
+    let its: bool = s.torch.wants(key)
+    s.torch.key(key, s.now)
+    its
+}

@@ -1,0 +1,232 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Kind { Weapon, Armor, Loadout, Npc, Player, Item, Scenario }
+
+pub const KINDS: [Kind; 7] = [Kind.Weapon, Kind.Armor, Kind.Loadout, Kind.Npc, Kind.Player, Kind.Item, Kind.Scenario]
+pub fn Kind.at(k: Kind) -> u64 { match k { .Weapon => 0, .Armor => 1, .Loadout => 2, .Npc => 3, .Player => 4, .Item => 5, .Scenario => 6 } }
+pub fn Kind.folder(k: Kind) -> str { match k { .Weapon => "weapons", .Armor => "armor", .Loadout => "loadouts", .Npc => "npcs", .Player => "players", .Item => "items", .Scenario => "scenarios" } }
+pub fn Kind.tag(k: Kind) -> str { match k { .Weapon => "weapon", .Armor => "armor", .Loadout => "loadout", .Npc => "npc", .Player => "player", .Item => "item_spawn", .Scenario => "map_scenario" } }
+fn kind_of(tag: str) -> Option<Kind> {
+    for k in KINDS { if k.tag() == tag { return .Some(k) } }
+    .None
+}
+pub fn Kind.title(k: Kind) -> str { match k { .Weapon => "Weapons", .Armor => "Armor", .Loadout => "Loadouts", .Npc => "NPCs", .Player => "Player", .Item => "Items", .Scenario => "Scenarios" } }
+pub fn Kind.one(k: Kind) -> str { match k { .Weapon => "Weapon", .Armor => "Armor", .Loadout => "Loadout", .Npc => "NPC", .Player => "Player", .Item => "Item Spawn", .Scenario => "Scenario" } }
+pub fn Kind.letter(k: Kind) -> str { match k { .Weapon => "W", .Armor => "A", _ => "" } }
+
+@derive(Eq)
+pub struct Preset { pub kind: Kind, pub name: str, pub id: str, pub path: str, pub inside: str, pub size: u64, pub fault: str = "", pub detail: str = "" }
+
+const PRESET_VERSION: str = "2"
+const LARGEST_PRESET: u64 = 2 * 1024 * 1024
+const LARGEST_BUNDLE: u64 = 64 * 1024 * 1024
+const DEEPEST: u64 = 16
+
+struct Head { version: str = "", kind: str = "", name: str = "", id: str = "", detail: str = "" }
+
+fn Head.read(text: str) -> Head {
+    let h: Head = Head {}
+    let class: str = ""
+    for (section, key, value) in ini(text) {
+        if section == "preset" {
+            match key {
+                "version" => h.version = value.clone()
+                "type" => h.kind = value.clone()
+                "name" => h.name = value.clone()
+                "id" => h.id = value.clone()
+                _ => {}
+            }
+            continue
+        }
+        if class.len() == 0 && (key == "weaponname" || key == "weaponclass" || key == "armorcorepath") {
+            class = value.clone()
+            for at in ["/", "."] { if hse.text.rfind(class, at) is .Some(i) { class = class[i + 1..class.len()].clone() } }
+        }
+    }
+    h.detail = class
+    h
+}
+
+fn Preset.read(kind: Kind, path: str, inside: str) -> Preset needs { std.sys.Fs } {
+    let p: Preset = Preset { kind, name: hse.files.stem(path), id: "", path: path.clone(), inside: inside.clone(), size: 0 }
+    let .Some(bytes) = hse.files.read(path) else {
+        p.fault = "Could not read UTF-8 preset file"
+        return p
+    }
+    p.size = bytes.len()
+    let text: str = try { std.text.from_utf8(bytes)? } catch { std.Malformed { .. } => {
+        p.fault = "Could not read UTF-8 preset file"
+        return p
+    } }
+    let h: Head = Head.read(text)
+    if h.name.len() > 0 { p.name = h.name.clone() }
+    p.id = h.id.clone()
+    p.detail = h.detail.clone()
+    p.fault = if h.version.len() == 0 { "Missing [Preset] version" } else if h.version != PRESET_VERSION { "Unsupported preset version v${h.version}" } else if h.kind.len() > 0 && h.kind != kind.tag() { "Type mismatch (${h.kind})" } else if h.id.len() == 0 { "Missing preset ID" } else { "" }
+    p
+}
+
+pub fn under(dir: str, endings: [str]) -> Vec<(str, str)> needs { std.sys.Fs } {
+    let out: Vec<(str, str)> = []
+    gather(dir, "", endings, 0, mut out)
+    out
+}
+
+fn gather(dir: str, inside: str, endings: [str], deep: u64, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
+    if deep > DEEPEST { return }
+    for e in hse.files.list(dir) {
+        let (path, name): (str, str) = (hse.files.join(dir, e.name), "$inside${e.name}")
+        match e.kind {
+            .Dir => gather(path, "$name/", endings, deep + 1, mut out)
+            .File => { for end in endings { if hse.text.ends_fold(e.name, end) { out.push((path.clone(), name.clone())); break } } }
+            .Symlink | .Other => {}
+        }
+    }
+}
+
+fn Paths.presets_of(p: Paths, kind: Kind) -> Vec<Preset> needs { std.sys.Fs } {
+    let out: Vec<Preset> = []
+    for (path, inside) in under(p.presets(kind.folder()), [".ini"]) { out.push(Preset.read(kind, path, inside)) }
+    out.sort_by(|a, b| hse.text.order_fold(a.name, b.name))
+    out
+}
+
+pub fn Paths.all_presets(p: Paths) -> Vec<Preset> needs { std.sys.Fs } {
+    let out: Vec<Preset> = []
+    for k in KINDS { for x in p.presets_of(k) { out.push(x.clone()) } }
+    out
+}
+
+/// The version stays: the mod must know how old the preset is.
+fn headed(text: str, name: str, id: str, tag: str) -> str {
+    let lines: Vec<(str, str)> = [("type", tag.clone()), ("name", name.clone()), ("id", id.clone())]
+    let head: str = ""
+    for (key, value) in lines { head.push("$key = $value\n") }
+    let (body, version): (str, str) = ("", PRESET_VERSION)
+    let (its, found) = (false, false)
+    for raw in std.text.lines(text) {
+        let line: str = raw.trim()
+        if line.starts_with("[") && line.ends_with("]") {
+            let section: str = line[1..line.len() - 1].clone()
+            its = !found && section.trim().eq_ignore_ascii_case("preset")
+            if its {
+                found = true
+                body.push("[Preset]\n\0\n")
+                continue
+            }
+        } else if its && hse.text.cut(line, "=") is .Some((k, v)) {
+            let key: str = k.trim().ascii_lower_str()
+            if key == "version" { version = v.trim() }
+            if key == "version" || key == "type" || key == "name" || key == "id" { continue }
+        }
+        body.push(raw)
+        body.push("\n")
+    }
+    let top: str = "version = $version\n$head"
+    if found { body.replace("\0\n", top) } else { "[Preset]\n$top\n$body" }
+}
+
+fn free_path(dir: str, name: str, fallback: str, ending: str) -> str needs { std.sys.Fs } {
+    let base: str = hse.files.join(dir, hse.files.tidy(name, fallback))
+    let (path, n): (str, u64) = ("$base$ending", 2)
+    while hse.files.stat(path) is .Some(_) {
+        path = "${base}_$n$ending"
+        n += 1
+    }
+    path
+}
+
+fn new_id() -> str needs { hse.vault.Keys } fails { Trouble } { std.enc.hex_str(hse.vault.random(16)?) }
+
+fn Paths.ids(p: Paths, kind: Kind) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    for x in p.presets_of(kind) { out.push(x.id.clone()) }
+    out
+}
+
+fn Paths.add_preset(p: Paths, kind: Kind, text: str, fallback: str, ids: [str]) -> Preset needs { hse.vault.Keys, std.sys.Fs } fails { Trouble } {
+    let h: Head = Head.read(text)
+    let name: str = if h.name.len() > 0 { h.name.clone() } else { fallback.clone() }
+    let id: str = if h.id.len() == 0 || hse.text.among(h.id, ids) { new_id()? } else { h.id.clone() }
+    let path: str = free_path(p.presets(kind.folder()), name, "Preset", ".ini")
+    try { hse.files.save(path, std.bytes.of_str(headed(text, name, id, kind.tag())))? } catch { e => fail Trouble.of(e) }
+    Preset.read(kind, path, hse.files.name(path))
+}
+
+pub fn Paths.import_code(p: Paths, code: str) -> Preset needs { hse.sharecode.Rtl, hse.vault.Keys, std.sys.Fs } fails { Trouble } {
+    let (letter, text) = hse.sharecode.decode(code)?
+    let kind: Kind = if letter == "W" { .Weapon } else { .Armor }
+    p.add_preset(kind, text, "Imported Preset", p.ids(kind))?
+}
+
+fn Preset.text(x: Preset) -> str needs { std.sys.Fs } fails { Trouble } {
+    let bytes: Vec<u8> = try { std.sys.Fs.read(x.path)? } catch { e => fail Trouble.of(e) }
+    try { std.text.from_utf8(bytes)? } catch { std.Malformed { .. } => fail Trouble { text: "${x.name} is not UTF-8 text." } }
+}
+
+pub fn Preset.code(x: Preset) -> str needs { hse.sharecode.Rtl, std.sys.Fs } fails { Trouble } { hse.sharecode.encode(x.kind.letter(), x.text()?) }
+
+pub fn Preset.twin(x: Preset) -> Preset needs { hse.vault.Keys, std.sys.Fs } fails { Trouble } {
+    let name: str = "${x.name} (Copy)"
+    let path: str = free_path(hse.files.parent(x.path), name, "Preset", ".ini")
+    let text: str = headed(x.text()?, name, new_id()?, x.kind.tag())
+    try { hse.files.save(path, std.bytes.of_str(text))? } catch { e => fail Trouble.of(e) }
+    Preset.read(x.kind, path, hse.files.name(path))
+}
+
+pub fn Preset.rename(x: Preset, name: str) -> str needs { std.sys.Fs } fails { Trouble } {
+    let path: str = hse.files.join(hse.files.parent(x.path), "${hse.files.tidy(name, x.name)}.ini")
+    let text: str = headed(x.text()?, name, x.id, x.kind.tag())
+    if !path.eq_ignore_ascii_case(x.path) && hse.files.stat(path) is .Some(_) { fail Trouble { why: .Taken, text: "A preset named '${hse.files.stem(path)}' already exists in this folder." } }
+    try {
+        if path != x.path { std.sys.Fs.rename(x.path, path)? }
+        hse.files.save(path, std.bytes.of_str(text))?
+    } catch { e => fail Trouble.of(e) }
+    path
+}
+
+/// Writes a preset that is already there. Its folder says which kind it is.
+pub fn kept_preset(path: str, text: str) -> Preset needs { std.sys.Fs } fails { Trouble } {
+    if !hse.files.is_file(path) { fail Trouble { text: "${hse.files.stem(path)} is no longer there." } }
+    try { hse.files.save(path, std.bytes.of_str(text))? } catch { e => fail Trouble.of(e) }
+    let kind: Kind = .Weapon
+    for k in KINDS { if hse.text.has_fold(path, "\\presets\\${k.folder()}\\") { kind = k } }
+    Preset.read(kind, path, hse.files.name(path))
+}
+
+pub fn export_presets(presets: [Preset], to: str) needs { std.sys.Fs } fails { Trouble } {
+    let files: Vec<(str, Vec<u8>)> = []
+    try {
+        for x in presets { files.push(("${x.kind.folder()}/${x.inside}", std.sys.Fs.read(x.path)?)) }
+        hse.files.save(to, hse.zip.pack(files))?
+    } catch { e => fail Trouble.of(e) }
+}
+
+fn kind_in(inside: str, said: str) -> Option<Kind> {
+    let parts: Vec<str> = std.text.split(inside.ascii_lower_str(), "/")
+    let folder: str = if parts[0] == "presets" && parts.len() > 1 { parts[1].clone() } else { parts[0].clone() }
+    for k in KINDS { if folder == k.folder() || folder == "${k.tag()}_presets" { return .Some(k) } }
+    for k in KINDS { if said.eq_ignore_ascii_case(k.tag()) { return .Some(k) } }
+    .None
+}
+
+pub fn Paths.import_presets(p: Paths, from: str) -> u64 needs { hse.vault.Keys, std.sys.Fs } fails { Trouble } {
+    let (n, size): (u64, u64) = (0, 0)
+    let zipped: hse.zip.Zip = .File { path: from.clone() }
+    let ids: Vec<Vec<str>> = []
+    for k in KINDS { ids.push(p.ids(k)) }
+    for e in zipped.entries()? {
+        let .Some(inside) = hse.zip.inside(e.name) else { continue }
+        if !hse.text.ends_fold(inside, ".ini") || e.size > LARGEST_PRESET { continue }
+        size += e.size
+        if size > LARGEST_BUNDLE { fail Trouble { text: "The ZIP holds more than 64 MB of presets." } }
+        let text: str = try { std.text.from_utf8(zipped.read(e, LARGEST_PRESET)?)? } catch { std.Malformed { .. } => continue, Trouble { why, text } => fail Trouble { why, text } }
+        if kind_in(inside, Head.read(text).kind) is .Some(k) {
+            let made: Preset = p.add_preset(k, text, hse.files.stem(hse.files.name(inside.replace("/", "\\"))), ids[k.at()])?
+            ids[k.at()].push(made.id.clone())
+            n += 1
+        }
+    }
+    n
+}

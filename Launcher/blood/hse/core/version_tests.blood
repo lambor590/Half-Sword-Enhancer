@@ -1,0 +1,13 @@
+namespace hse
+
+fn v(text: str) -> Version { Version.parse(text) ?? Version {} }
+
+test "versions parse, print and order" {
+    assert v("v0.7.0") == Version { minor: 7 }
+    assert v(" 0.7.0-exp.20261125.1 ").text() == "0.7.0-exp.20261125.1"
+    for bad in ["0.0.0", "0.7", "0.7.0-", "0.7.0.1", "0.x.0", "+1.0.0"] { assert Version.parse(bad) is .None }
+    assert v("0.7.0-exp.20261125.1") < v("0.7.0-exp.20261125.2")
+    assert v("0.7.0-exp.20261125.2") < v("0.7.0-exp.20261125.10")
+    assert v("0.7.0-exp.20261125.10") < v("0.7.0")
+    assert v("0.7.0") < v("0.10.0")
+}

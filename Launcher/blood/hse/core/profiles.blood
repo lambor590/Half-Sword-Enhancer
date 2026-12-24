@@ -1,0 +1,240 @@
+namespace hse
+
+@derive(Eq)
+pub struct Profile { pub name: str, pub path: str, pub size: u64 }
+
+@derive(Eq)
+pub struct Bind { pub section: str, pub key: str, pub name: str, pub vk: u8 }
+
+pub fn Bind.title(b: Bind) -> str { match b.name { "Unbind" => "Unbind Hotkey (in-game)", "Toggle GUI" | "Toggle Enhancer menu" => "Toggle HSE Menu", _ => b.name.clone() } }
+
+@derive(Eq)
+pub struct Save { pub name: str, pub path: str, pub size: u64 }
+
+@derive(Eq)
+pub struct Backup { pub label: str, pub at: u64, pub when: str = "", pub files: Vec<str>, pub path: str, pub size: u64 }
+
+@derive(Eq)
+pub struct Kit { pub profiles: Vec<Profile> = [], pub applied: str = "", pub config: bool = false, pub before: bool = false, pub binds: Vec<Bind> = [], pub saves: Vec<Save> = [], pub backups: Vec<Backup> = [], pub ledger: Vec<(str, Knob)> = [] }
+
+const LARGEST_SAVE: u64 = 64 * 1024 * 1024
+const ABOUT: str = "backup.json"
+
+fn Paths.config_before(p: Paths) -> str { "${p.mod_config()}.bak" }
+
+fn sized_files(dir: str, ending: str) -> Vec<(str, str, u64)> needs { std.sys.Fs } {
+    let out: Vec<(str, str, u64)> = []
+    for e in hse.files.list(dir) {
+        if !(e.kind is .File) || !hse.text.ends_fold(e.name, ending) { continue }
+        let path: str = hse.files.join(dir, e.name)
+        out.push((e.name.clone(), path, if hse.files.stat(path) is .Some(s) { s.len } else { 0 }))
+    }
+    out.sort_by(|a, b| hse.text.order_fold(a.0, b.0))
+    out
+}
+
+pub fn Paths.kit(p: Paths) -> Kit needs { std.sys.Fs } {
+    let k: Kit = Kit { before: hse.files.is_file(p.config_before()) }
+    for (_, path, size) in sized_files(p.profiles(), ".ini") { k.profiles.push(Profile { name: hse.files.stem(path), path: path.clone(), size }) }
+    if hse.files.read(p.mod_config()) is .Some(now) {
+        k.config = true
+        for x in k.profiles { if x.size == now.len() && k.applied.len() == 0 && hse.files.read(x.path) == .Some(now.clone()) { k.applied = x.name.clone() } }
+        k.binds = binds(std.text.from_utf8_lossy(now))
+    }
+    for (name, path, size) in sized_files(p.saves(), ".sav") {
+        k.saves.push(Save { name: name.clone(), path: path.clone(), size })
+        if in_ledger(name) && hse.files.read(path) is .Some(b) { for line in ledger(name, b) { k.ledger.push(line.clone()) } }
+    }
+    for (_, path, size) in sized_files(p.save_backups(), ".zip") { k.backups.push(Backup.read(path, size)) }
+    k.backups.sort_by(|a, b| b.at.cmp(a.at))
+    k
+}
+
+pub fn Paths.save_profile(p: Paths, name: str) -> str needs { std.sys.Fs } fails { Trouble } {
+    let .Some(now) = hse.files.read(p.mod_config()) else { fail Trouble { text: "Play with HSE once first." } }
+    let clean: str = hse.files.tidy(name, "Profile")
+    try { hse.files.save(hse.files.join(p.profiles(), "$clean.ini"), now)? } catch { e => fail Trouble.of(e) }
+    clean
+}
+
+fn Paths.change_config(p: Paths, to: [u8]) needs { std.sys.Fs } fails { Trouble } {
+    try {
+        if hse.files.read(p.mod_config()) is .Some(now) { hse.files.save(p.config_before(), now)? }
+        hse.files.save(p.mod_config(), to)?
+    } catch { e => fail Trouble.of(e) }
+}
+
+pub fn Paths.use_profile(p: Paths, x: Profile) needs { std.sys.Fs } fails { Trouble } {
+    let .Some(bytes) = hse.files.read(x.path) else { fail Trouble { text: "Profile file no longer exists." } }
+    p.change_config(bytes)?
+}
+
+pub fn Paths.go_back(p: Paths) -> bool needs { std.sys.Fs } fails { Trouble } {
+    let .Some(old) = hse.files.read(p.config_before()) else { return false }
+    p.change_config(old)?
+    true
+}
+
+const ACRONYMS: [str; 6] = ["GUI", "HUD", "UI", "NPC", "FPS", "FOV"]
+
+fn bind_name(key: str) -> str {
+    if key.eq_ignore_ascii_case("unbind_key") { return "Unbind Hotkey (in-game)" }
+    if key.eq_ignore_ascii_case("toggle_gui_key") { return "Toggle HSE Menu" }
+    let base: str = if hse.text.ends_fold(key, "_key") { key[0..key.len() - 4].clone() } else { key.clone() }
+    let out: str = ""
+    for word in std.text.split(base, "_") {
+        if word.len() == 0 { continue }
+        if out.len() > 0 { out.push(" ") }
+        let upper: str = word.ascii_upper_str()
+        out.push(if hse.text.among(upper, ACRONYMS) { upper } else { hse.text.titled(word) })
+    }
+    out
+}
+
+fn bound(section: str, line: str) -> Option<(str, i64)> {
+    if line.starts_with(";") || line.starts_with("#") { return .None }
+    let .Some((k, v)) = hse.text.cut(line, "=") else { return .None }
+    let key: str = k.trim()
+    if !section.eq_ignore_ascii_case("keybinds") && !hse.text.ends_fold(key, "_key") && !hse.text.ends_fold(key, "keybind") { return .None }
+    let said: str = v.trim()
+    let n: i64 = try { std.num.parse_i64(said)? } catch { _ => return .None }
+    .Some((key, n))
+}
+
+fn opens(line: str) -> Option<str> {
+    if !line.starts_with("[") || !line.ends_with("]") { return .None }
+    let name: str = line[1..line.len() - 1].clone()
+    .Some(name.trim())
+}
+
+fn key_code(n: i64) -> u8 { if n > 0 && n < 255 { n.to_u8() } else { 0 } }
+
+pub fn binds(config: str) -> Vec<Bind> {
+    let out: Vec<Bind> = []
+    let section: str = ""
+    for raw in std.text.lines(config) {
+        let line: str = raw.trim()
+        if opens(line) is .Some(name) { section = name } else if bound(section, line) is .Some((key, n)) { out.push(Bind { section: section.clone(), key: key.clone(), name: bind_name(key), vk: key_code(n) }) }
+    }
+    out
+}
+
+pub fn usual(key: str) -> u8 { if key.eq_ignore_ascii_case("toggle_gui_key") { 0x2d } else if key.eq_ignore_ascii_case("unbind_key") { 0x2e } else { 0 } }
+
+pub fn with_value(config: str, section: str, key: str, value: str) -> str {
+    let (out, at, done): (str, str, bool) = ("", "", false)
+    for raw in std.text.lines(config) {
+        let line: str = raw.trim()
+        if opens(line) is .Some(name) {
+            // Its section ends without it.
+            if !done && at.eq_ignore_ascii_case(section) {
+                out.push("$key = $value\n")
+                done = true
+            }
+            at = name
+        } else if !done && at.eq_ignore_ascii_case(section) && hse.text.cut(line, "=") is .Some((k, _)) && k.trim().eq_ignore_ascii_case(key) {
+            out.push("$key = $value\n")
+            done = true
+            continue
+        }
+        out.push(raw)
+        out.push("\n")
+    }
+    if !done { out.push(if at.eq_ignore_ascii_case(section) { "$key = $value\n" } else { "\n[$section]\n$key = $value\n" }) }
+    out
+}
+
+pub fn with_usual_binds(config: str) -> str {
+    let (out, at): (str, str) = ("", "")
+    for raw in std.text.lines(config) {
+        let line: str = raw.trim()
+        if opens(line) is .Some(name) { at = name }
+        else if bound(at, line) is .Some((key, n)) && key_code(n) != usual(key) {
+            out.push("$key = ${usual(key)}\n")
+            continue
+        }
+        out.push(raw)
+        out.push("\n")
+    }
+    out
+}
+
+pub fn shared_keys(binds: [Bind]) -> Vec<u8> {
+    let (seen, out): (Vec<u8>, Vec<u8>) = ([], [])
+    for b in binds {
+        if b.vk == 0 { continue }
+        if seen.contains(b.vk) && !out.contains(b.vk) { out.push(b.vk) }
+        seen.push(b.vk)
+    }
+    out
+}
+
+const KEY_NAMES: [(u8, str); 40] = [
+    (0x01, "Left Mouse"), (0x02, "Right Mouse"), (0x04, "Middle Mouse"), (0x05, "Mouse 4"), (0x06, "Mouse 5"), (0x08, "Backspace"), (0x09, "Tab"), (0x0d, "Enter"),
+    (0x10, "Shift"), (0x11, "Ctrl"), (0x12, "Alt"), (0x13, "Pause"), (0x14, "Caps Lock"), (0x1b, "Esc"), (0x20, "Space"), (0x21, "Page Up"), (0x22, "Page Down"),
+    (0x23, "End"), (0x24, "Home"), (0x25, "Left"), (0x26, "Up"), (0x27, "Right"), (0x28, "Down"), (0x2d, "Insert"), (0x2e, "Delete"),
+    (0x6a, "Numpad *"), (0x6b, "Numpad +"), (0x6d, "Numpad -"), (0x6e, "Numpad ."), (0xba, ";"), (0xbb, "="), (0xbc, ","), (0xbd, "-"), (0xbe, "."), (0xbf, "/"),
+    (0xc0, "`"), (0xdb, "["), (0xdc, "\\"), (0xdd, "]"), (0xde, "'"),
+]
+
+pub fn key_name(vk: u8) -> str {
+    if vk == 0 || vk == 255 { return "Unbound" }
+    if (vk >= 0x30 && vk <= 0x39) || (vk >= 0x41 && vk <= 0x5a) { return std.text.from_utf8_lossy([vk]) }
+    if vk >= 0x60 && vk <= 0x69 { return "Numpad ${vk - 0x60}" }
+    if vk == 0x6f { return "Numpad /" }
+    if vk >= 0x70 && vk <= 0x87 { return "F${vk - 0x6f}" }
+    for (k, name) in KEY_NAMES { if k == vk { return name.clone() } }
+    "VK 0x${std.enc.hex_str([vk]).ascii_upper_str()}"
+}
+
+fn Backup.read(path: str, size: u64) -> Backup needs { std.sys.Fs } {
+    let b: Backup = Backup { label: hse.files.stem(path), at: 0, files: [], path: path.clone(), size }
+    try {
+        let zipped: hse.zip.Zip = .File { path: path.clone() }
+        for e in zipped.entries()? {
+            if e.name != ABOUT { continue }
+            let c: Vec<u8> = zipped.read(e, 262_144)?
+            let j: std.json.Cursor = std.json.Cursor.new(c)
+            b.label = j.field("label")?.as_str()?
+            b.at = j.field("created_epoch")?.as_u64()?
+            let files: std.json.Cursor = j.field("files")?
+            while files.next_elem()? is .Some(f) { b.files.push(f.as_str()?) }
+        }
+    } catch { Trouble { .. } => {}, std.json.Bad { .. } => {} }
+    b
+}
+
+pub fn Paths.back_up(p: Paths, name: str) -> Backup needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let label: str = if name.trim().len() > 0 { name.trim() } else { "Manual Snapshot" }
+    let saves: Vec<(str, str, u64)> = sized_files(p.saves(), ".sav")
+    if saves.len() == 0 { fail Trouble { text: "No .sav files found in ${p.saves()}" } }
+    let now: u64 = (std.sys.Clock.wall().ns / 1000000000).to_u64()
+    let packed: Vec<(str, Vec<u8>)> = []
+    let (files, list): (Vec<str>, str) = ([], "")
+    for (file, path, _) in saves {
+        packed.push((file.clone(), try { std.sys.Fs.read(path)? } catch { e => fail Trouble.of(e) }))
+        if list.len() > 0 { list.push(",") }
+        list.push(std.json.encode(file))
+        files.push(file.clone())
+    }
+    packed.push((ABOUT, std.slice.to_vec(std.bytes.of_str("{\"label\":${std.json.encode(label)},\"created_epoch\":$now,\"files\":[$list]}"))))
+    let path: str = free_path(p.save_backups(), "save-$now-${hse.files.tidy(label, "Snapshot")}", "save", ".zip")
+    let bytes: Vec<u8> = hse.zip.pack(packed)
+    try { hse.files.save(path, bytes)? } catch { e => fail Trouble.of(e) }
+    Backup { label, at: now, files, path, size: bytes.len() }
+}
+
+pub fn Paths.restore(p: Paths, b: Backup) -> u64 needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    if !hse.files.is_file(b.path) { fail Trouble { text: "Backup archive no longer exists." } }
+    let found: Vec<(str, Vec<u8>)> = []
+    let zipped: hse.zip.Zip = .File { path: b.path.clone() }
+    for e in zipped.entries()? {
+        let .Some(inside) = hse.zip.inside(e.name) else { continue }
+        if !hse.text.ends_fold(inside, ".sav") { continue }
+        if e.size > LARGEST_SAVE { fail Trouble { text: "Save entry '$inside' exceeds the 64 MiB limit." } }
+        found.push((hse.files.name(inside.replace("/", "\\")), zipped.read(e, LARGEST_SAVE)?))
+    }
+    if sized_files(p.saves(), ".sav").len() > 0 { let _ = p.back_up("Pre-Restore Safety")? }
+    for (name, bytes) in found { try { hse.files.save(hse.files.join(p.saves(), name), bytes)? } catch { e => fail Trouble.of(e) } }
+    found.len()
+}

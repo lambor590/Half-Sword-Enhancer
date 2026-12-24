@@ -1,0 +1,127 @@
+namespace hse.zip
+
+/// An archive in a file, read piece by piece as texture packs can be larger than is fit to hold, or one already here.
+pub enum Zip { File { path: str }, Held { bytes: Vec<u8> } }
+
+@derive(Eq)
+pub struct Entry { pub name: str, method: u16, crc: u32, packed: u64, pub size: u64, at: u64 }
+
+const LAST: u64 = 22
+const COMMENT: u64 = 65535
+
+fn bad(what: str) -> hse.Trouble { hse.Trouble { why: .BadZip, text: "zip: $what" } }
+fn two(b: [u8], at: u64) -> u64 { b[at].to_u64() | (b[at + 1].to_u64() << 8) }
+fn four(b: [u8], at: u64) -> u64 { two(b, at) | (two(b, at + 2) << 16) }
+
+fn Zip.part(z: Zip, at: u64, len: u64) -> Vec<u8> needs { std.sys.Fs } fails { hse.Trouble } {
+    match z {
+        .File { path } => try {
+            let fd: std.os.Fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?
+            defer std.sys.Fs.close_quiet(move fd)
+            std.sys.Fs.read_exact_at(fd, at, len)?
+        } catch { e => fail hse.Trouble.of(e) }
+        .Held { bytes } => {
+            if at > bytes.len() || len > bytes.len() - at { fail bad("cut short") }
+            std.slice.to_vec(bytes[at..at + len])
+        }
+    }
+}
+
+fn Zip.len(z: Zip) -> u64 needs { std.sys.Fs } fails { hse.Trouble } {
+    match z {
+        .File { path } => if hse.files.stat(path) is .Some(it) { it.len } else { fail hse.Trouble { why: .Missing, text: path.clone() } }
+        .Held { bytes } => bytes.len()
+    }
+}
+
+pub fn Zip.entries(z: Zip) -> Vec<Entry> needs { std.sys.Fs } fails { hse.Trouble } {
+    let len: u64 = z.len()?
+    if len < LAST { fail bad("too short") }
+    let tail: Vec<u8> = z.part(len - std.num.min(len, LAST + COMMENT), std.num.min(len, LAST + COMMENT))?
+    let end: u64 = tail.len() - LAST
+    while four(tail, end) != 0x06054b50 {
+        if end == 0 { fail bad("no directory") }
+        end -= 1
+    }
+    let (count, size, from): (u64, u64, u64) = (two(tail, end + 10), four(tail, end + 12), four(tail, end + 16))
+    let start: u64 = len - tail.len() + end
+    if count == 0xffff || from == 0xffffffff || size > start || from > start - size { fail bad("too large or cut") }
+    // Whatever stands before the archive moves everything in it.
+    let shift: u64 = start - size - from
+    let dir: Vec<u8> = z.part(start - size, size)?
+
+    let out: Vec<Entry> = []
+    let i: u64 = 0
+    for _ in 0..count {
+        if i + 46 > dir.len() || four(dir, i) != 0x02014b50 { fail bad("broken directory") }
+        let (name, more): (u64, u64) = (two(dir, i + 28), two(dir, i + 30) + two(dir, i + 32))
+        if i + 46 + name + more > dir.len() { fail bad("broken directory") }
+        if two(dir, i + 8) & 1 != 0 { fail bad("locked with a password") }
+        let e: Entry = Entry { name: std.text.from_utf8_lossy(dir[i + 46..i + 46 + name]).replace("\\", "/"), method: two(dir, i + 10).to_u16(), crc: four(dir, i + 16).to_u32(), packed: four(dir, i + 20), size: four(dir, i + 24), at: shift + four(dir, i + 42) }
+        if !e.name.ends_with("/") { out.push(e) }
+        i += 46 + name + more
+    }
+    out
+}
+
+pub fn Zip.read(z: Zip, e: Entry, most: u64) -> Vec<u8> needs { std.sys.Fs } fails { hse.Trouble } {
+    if e.size > most || e.packed > most + 65536 { fail bad("${e.name} is too large") }
+    let head: Vec<u8> = z.part(e.at, 30)?
+    if four(head, 0) != 0x04034b50 { fail bad("${e.name} is not where it should be") }
+    let packed: Vec<u8> = z.part(e.at + 30 + two(head, 26) + two(head, 28), e.packed)?
+    let out: Vec<u8> = match e.method {
+        0 => packed
+        8 => { try { std.compress.deflate.inflate(packed, std.compress.deflate.Options { max_out: std.num.max(e.size, 1), size_hint: e.size })? } catch { _ => fail bad("${e.name} is broken") } }
+        _ => fail bad("${e.name} is packed in a way that can't be read")
+    }
+    if out.len() != e.size || std.hash.crc32(out) != e.crc { fail bad("${e.name} is broken") }
+    out
+}
+
+/// Files, by their name, packed into one archive.
+pub fn pack(files: [(str, Vec<u8>)]) -> Vec<u8> {
+    let (out, dir): (std.bytes.Writer, std.bytes.Writer) = (std.bytes.Writer.new(), std.bytes.Writer.new())
+    for (name, content) in files {
+        let packed: Vec<u8> = std.compress.deflate.deflate_level(content, 6)
+        // What both headers say of it: made for 2.0, a name in UTF-8, deflated, on the first day there is.
+        let same: std.bytes.Writer = std.bytes.Writer.new()
+        for n in [20u16, 0x0800, 8, 0, 0x21] { same.push_u16_le(n) }
+        for n in [std.hash.crc32(content), packed.len().to_u32(), content.len().to_u32(), name.len().to_u32()] { same.push_u32_le(n) }
+        let said: Vec<u8> = same.into_vec()
+        dir.push_u32_le(0x02014b50)
+        dir.push_u16_le(20)
+        dir.push_bytes(said)
+        dir.push_bytes([0u8; 10])
+        dir.push_u32_le(out.len().to_u32())
+        dir.push_bytes(std.bytes.of_str(name))
+        out.push_u32_le(0x04034b50)
+        out.push_bytes(said)
+        out.push_bytes(std.bytes.of_str(name))
+        out.push_bytes(packed)
+    }
+    let (from, size, count): (u32, u32, u16) = (out.len().to_u32(), dir.len().to_u32(), files.len().to_u16())
+    out.push_bytes(dir.into_vec())
+    out.push_u32_le(0x06054b50)
+    for n in [0u16, 0, count, count] { out.push_u16_le(n) }
+    out.push_u32_le(size)
+    out.push_u32_le(from)
+    out.push_u16_le(0)
+    out.into_vec()
+}
+
+pub fn inside(name: str) -> Option<str> {
+    let out: str = ""
+    for piece in std.text.split(name.replace("\\", "/"), "/") {
+        if piece.len() == 0 || piece == "." { continue }
+        // Windows drops the dots and spaces that a name ends with.
+        if piece.trim_matches(". ").len() == 0 || piece.contains(":") || piece.contains("\0") { return .None }
+        if out.len() > 0 { out.push("/") }
+        out.push(piece)
+    }
+    if out.len() > 0 { .Some(out) } else { .None }
+}
+
+test "nothing leaves the folder it is unpacked in" {
+    for bad in ["../a", "a/../../b", "a\\..\\b", "x/.. /b", "x/.../b", "C:/a", "a/b:c", "\0", "/", ""] { assert inside(bad) is .None }
+    assert inside("./a//b\\c.png") == .Some("a/b/c.png")
+}

@@ -1,0 +1,164 @@
+namespace hse.settings
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    u.el(rune.El { key: "settings-view", col: true, wide: 1.0, gap: 18.0, cascade: hse.parts.STEP }) { mut u =>
+        hse.parts.header(mut u, "Settings") { _ => }
+        group(mut u, "Account") { mut u => row(mut u, "Discord", false, true) { mut u => account(mut u, s) } }
+        group(mut u, "Launcher") { mut u =>
+            let calm: bool = s.settings.calm
+            row(mut u, "When you play", false, false) { mut u => on_launch(mut u, s) }
+            row(mut u, "Check for updates", false, false) { mut u =>
+                switched(mut u, hse.parts.Button { key: "setting-auto-update", label: "Check for updates" }, s.settings.check_updates, .ToggleUpdates)
+            }
+            row(mut u, "Animated torch", false, false) { mut u =>
+                switched(mut u, hse.parts.Button { key: "setting-torch-animation", label: "Animated torch", help: if calm { "Off with Reduce motion" } else { "" }, off: calm }, s.torch_on(), .ToggleTorch)
+            }
+            row(mut u, "Reduce motion", false, true) { mut u =>
+                switched(mut u, hse.parts.Button { key: "setting-low-gpu", label: "Reduce motion" }, calm, .ToggleCalm)
+            }
+        }
+        group(mut u, "Game") { mut u =>
+            let custom: bool = if s.game() is .Some(g) { g.place.custom } else { false }
+            let name: str = if !s.shows_editions() { "Game folder" } else if s.settings.edition == .Full { "Full Game folder" } else { "Demo folder" }
+            row(mut u, name, custom, false) { mut u => folder(mut u, s, custom) }
+            row(mut u, "ShareCode links", false, false) { mut u =>
+                noted(mut u, "", 8.0) { mut u =>
+                    hse.parts.surface(mut u, hse.parts.Button { key: "settings-register-proto", label: if s.links { "Repair" } else { "Turn on" } }, .RegisterLinks)
+                }
+            }
+            row(mut u, "Shortcuts", false, true) { mut u =>
+                noted(mut u, "", 8.0) { mut u =>
+                    hse.parts.surface(mut u, hse.parts.Button { key: "settings-desktop-shortcut", label: "Desktop", icon: hse.icons.PLUS }, .AddShortcut { place: .Desktop })
+                    hse.parts.surface(mut u, hse.parts.Button { key: "settings-startmenu-shortcut", label: "Start menu", icon: hse.icons.PLUS }, .AddShortcut { place: .StartMenu })
+                }
+            }
+        }
+        footer(mut u)
+    }
+}
+
+const PANEL: rune.El = rune.El { col: true, wide: 1.0, px: 16.0, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }
+
+fn group(mut u: rune.Ui<hse.Msg>, title: str, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
+        hse.parts.section(mut u, title)
+        let panel: rune.El = PANEL.clone()
+        panel.cascade = hse.parts.STEP
+        u.el(panel, body)
+    }
+}
+
+fn row(mut u: rune.Ui<hse.Msg>, label: str, high: bool, last: bool, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    let el: rune.El = rune.El { wide: 1.0, py: 8.0, gap: 18.0 }
+    if !high { el.align = .Center }
+    if !last {
+        el.edge = rune.rule(1.0)
+        el.line = hse.theme.LINE
+    }
+    u.el(el) { mut u =>
+        u.text_in(rune.El { w: 140.0, pt: if high { 5.0 } else { 0.0 } }, label, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+        u.el(rune.El { col: true, grow: 1.0, min_w: 0.0 }, body)
+    }
+}
+
+fn switched(mut u: rune.Ui<hse.Msg>, b: hse.parts.Button, on: bool, move to: hse.Msg) { noted(mut u, "", 8.0) { mut u => hse.parts.switch(mut u, b, on, false, to.clone()) } }
+
+fn noted(mut u: rune.Ui<hse.Msg>, note: str, gap: f32, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { wide: 1.0, gap, align: .Center }) { mut u =>
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, note, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+        body(mut u)
+    }
+}
+
+fn on_launch(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    u.el(rune.El { wide: 1.0 }) { mut u =>
+        hse.parts.rail(mut u, "On launch behavior", true) { mut u =>
+            for on in hse.ON_LAUNCH {
+                hse.parts.option(mut u, "launch-beh", hse.parts.Button { key: "launch-beh-${on.id()}", label: on.title() }, on.title(), s.settings.on_launch == on, .PickOnLaunch { on })
+            }
+        }
+    }
+}
+
+fn folder(mut u: rune.Ui<hse.Msg>, s: hse.State, custom: bool) {
+    u.el(rune.El { col: custom, wide: 1.0, gap: if custom { 6.0 } else { 10.0 }, align: if custom { .Stretch } else { .Center } }) { mut u =>
+        u.el(rune.El { grow: if custom { 0.0 } else { 1.0 }, min_w: 0.0, align: .Center }) { mut u =>
+            let el: rune.El = rune.El { key: "settings-folder-path", fit: true, min_w: 0.0, gap: 6.0, pl: 0.0, pr: 5.0, py: 4.0, align: .Center, radius: 4.0 }
+            if s.game() is .Some(g) {
+                let full: str = g.place.bin.clone()
+                el.role = .Button
+                el.label = "${s.settings.edition.short()} game folder: $full (click to copy)"
+                el.help = full.clone()
+                el.focusable = true
+                el.hover = hse.theme.SURFACE_HOVERED
+                u.press(el, .CopyGameFolder) { mut u =>
+                    u.text_in(rune.El { min_w: 0.0 }, hse.parts.short_path(full), hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+                    u.icon(hse.icons.COPY, 11.0, hse.theme.DIM, hse.theme.PARCHMENT)
+                }
+            } else {
+                u.el(el) { mut u => u.text_in(rune.El { min_w: 0.0 }, "Not found", hse.parts.wrapped(hse.theme.SECOND, hse.theme.BRASS)) }
+            }
+        }
+        u.el(rune.El { gap: 8.0, align: .Center }) { mut u =>
+            if s.game() is .Some(_) { hse.parts.surface(mut u, hse.parts.Button { key: "settings-open-folder", label: "Open", icon: hse.icons.FOLDER }, .OpenGameFolder) }
+            if custom { hse.parts.surface(mut u, hse.parts.Button { key: "settings-reset-folder", label: "Reset", help: "Find it in Steam", off: s.busy() }, .ForgetGameFolder) }
+            hse.parts.surface(mut u, hse.parts.Button { key: "settings-browse-folder", label: "Browse…", off: s.busy() }, .ChooseGameFolder)
+        }
+    }
+}
+
+fn footer(mut u: rune.Ui<hse.Msg>) {
+    u.el(rune.El { wide: 1.0, pt: 2.0, gap: 12.0, align: .Center }) { mut u =>
+        u.press(rune.El { quiet: true }, .PokeCredit) { mut u => u.text("HSE Launcher v${hse.VERSION.text()} · by The Ghost", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
+        u.spacer()
+        hse.parts.link(mut u, hse.parts.Button { key: "settings-link-discord", label: "Discord" }, hse.theme.DIM, .Visit { site: .Discord })
+        hse.parts.link(mut u, hse.parts.Button { key: "settings-link-github", label: "GitHub" }, hse.theme.DIM, .Visit { site: .GitHub })
+    }
+}
+
+fn account(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    match s.login {
+        .In { account } => signed_in(mut u, s, account)
+        .Starting => signing_in(mut u, "Starting…", false)
+        .Browser { .. } => signing_in(mut u, "Waiting for browser…", true)
+        .Activating => signing_in(mut u, "Finishing…", false)
+        .Failed { text } => u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+            u.icon(hse.icons.ALERT, 14.0, hse.theme.DANGER, hse.theme.DANGER)
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, text, hse.parts.wrapped(hse.theme.LABEL, hse.theme.DANGER))
+            hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-retry", label: "Retry", icon: hse.icons.LINK }, .SignIn)
+            hse.parts.link(mut u, hse.parts.Button { key: "settings-discord-dismiss", label: "Dismiss" }, hse.theme.PARCHMENT_DARK, .DismissSignInError)
+        }
+        .Out => noted(mut u, "Unlocks Closed Test", 12.0) { mut u =>
+            hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-signin", label: "Sign in with Discord", icon: hse.icons.LINK }, .SignIn)
+        }
+    }
+}
+
+fn signing_in(mut u: rune.Ui<hse.Msg>, stage: str, can_reopen: bool) {
+    u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+        u.text(stage, hse.parts.words(hse.theme.BODY, hse.theme.BRASS))
+        u.spacer()
+        if can_reopen { hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-reopen", label: "Reopen browser", icon: hse.icons.LINK }, .ReopenBrowser) }
+        hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-cancel", label: "Cancel" }, .CancelSignIn)
+    }
+}
+
+fn signed_in(mut u: rune.Ui<hse.Msg>, s: hse.State, a: hse.Account) {
+    let open: bool = a.closed_test != .None
+    u.el(rune.El { col: true, wide: 1.0, gap: 5.0 }) { mut u =>
+        u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+            u.el(rune.El { grow: 1.0, min_w: 0.0, gap: 8.0, align: .Center }) { mut u =>
+                hse.topbar.avatar(mut u, s, a, 28.0, false)
+                let name: str = if a.name.len() > 0 { "@${a.name}" } else { "Signed in" }
+                let short: str = hse.parts.cut(name, 16)
+                u.text_in(rune.El { min_w: 0.0, help: if short == name { "" } else { name } }, short, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+                for r in a.app_roles { hse.parts.app_role(mut u, hse.role_title(r)) }
+                for r in a.community_roles { hse.parts.community_role(mut u, hse.role_title(r)) }
+                if open { u.text_in(rune.El { min_w: 0.0 }, "Closed Test", hse.parts.words(hse.theme.LABEL, hse.theme.SUCCESS)) }
+            }
+            if !s.asks(.SignOut) { hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-refresh", label: "Re-verify", icon: hse.icons.REFRESH }, .Reverify) }
+            hse.parts.ask_link(mut u, s, .SignOut, "Sign out", "Sign out")
+        }
+        if !open { u.text("For Closed Test, link Patreon or Ko-fi in Discord.", hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM)) }
+    }
+}

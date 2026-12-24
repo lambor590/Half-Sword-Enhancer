@@ -1,0 +1,89 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Pace { Still, Slow, Fast }
+
+pub struct Fire {
+    /// Its own clock, which stops while it isn't drawn so that the flame never jumps.
+    time: f64 = 2.35
+    last: Option<f64> = .None
+    /// How far its light goes, on the way to where it is wanted.
+    reach: Option<f32> = .None
+    pub light: f32 = 1.0
+    reaching: bool = false
+    lit: f32 = 1.0
+    flared: Option<f64> = .None
+    turned_out: Option<f64> = .None
+    crack: f64 = 4.0
+    owed: f32 = 0.0
+    hand: Option<(f32, f32)> = .None
+    sweep: [f32; 2] = [0.0, 0.0]
+}
+
+/// How many sparks leave the coals now, and how fast. Embers just rise.
+fn Fire.sparks(mut f: Fire, t: Torch, past: f32) -> (f32, f32) {
+    let struck: bool = t.lit < 1.0 && t.lit >= 0.10 && f.lit < 0.10
+    let flared: bool = t.flare_from is .Some(at) && f.flared != .Some(at)
+    let moved: bool = t.out_from is .Some(at) && f.turned_out != .Some(at)
+    f.lit = t.lit
+    f.flared = t.flare_from
+    f.turned_out = t.out_from
+    if struck { return (96.0, 430.0) }
+    if moved { return if t.out { (16.0, 150.0) } else { (64.0, 390.0) } }
+    if flared { return (44.0, 340.0) }
+    let calm: bool = t.lit >= 1.0 && !t.out
+    if calm && f.time >= f.crack {
+        let (a, b, c) = (hse.torch.chance(f.time.to_f32(), 3.7), hse.torch.chance(f.time.to_f32(), 11.3), hse.torch.chance(f.time.to_f32(), 23.9))
+        f.crack = f.time + 1.2 + (b * b * 6.5).to_f64()
+        return ((3.0 + a * a * 13.0).floor(), 130.0 + c * 190.0)
+    }
+    f.owed += past * (if calm { 7.0 } else if t.out { 1.6 } else { 0.0 })
+    let whole: f32 = f.owed.floor()
+    f.owed -= whole
+    (whole, 0.0)
+}
+
+/// The pointer pushes the air it passes through.
+fn Fire.stir(mut f: Fire, hand: Option<(f32, f32)>, at: [f32; 2], scale: f32, past: f32) -> [f32; 4] {
+    let push: [f32; 2] = [0.0, 0.0]
+    if past > 0.0 && f.hand is .Some(a) && hand is .Some(b) {
+        push = [((b.0 - a.0) / past / scale).max(-460.0).min(460.0), ((b.1 - a.1) / past / scale).max(-460.0).min(460.0)]
+    }
+    f.hand = hand
+    let ease: f32 = 1.0 - std.f32.exp(-30.0 * past)
+    for i in 0..2 { f.sweep[i] += (push[i] - f.sweep[i]) * ease }
+    let .Some(p) = hand else { return [0.0, 0.0, 0.0, 0.0] }
+    [(p.0 - at[0]) / scale, (p.1 - at[1]) / scale, f.sweep[0], f.sweep[1]]
+}
+
+pub fn Fire.pace(mut f: Fire, s: State, awake: bool) -> Pace {
+    let pace: Pace = if !s.hearth || !s.torch_on() { .Still } else if s.torch.busy(s.now) || f.reaching { .Fast } else if awake { .Slow } else { .Still }
+    if pace == .Still { f.last = .None }
+    pace
+}
+
+pub fn Fire.burn(mut f: Fire, s: State, size: [f32; 2], k: f32, hand: Option<(f32, f32)>) -> Vec<f32> {
+    let past: f64 = if f.last is .Some(t) { (s.now - t).max(0.0).min(0.1) } else { 0.0 }
+    let to: f32 = f.light
+    let on: bool = s.torch_on()
+    let was: f32 = f.reach ?? to
+    let near: f32 = if on { to + (was - to) * std.f32.exp(-11.0 * past.to_f32()) } else { to }
+    f.reaching = (near - to).abs() > 0.004
+    if !f.reaching { near = to }
+    f.reach = .Some(near)
+    f.time += past
+    f.last = .Some(s.now)
+    let (w, h) = (size[0] / k, size[1] / k)
+    let room: [f32; 4] = stage(s, w, h)
+    let place: hse.torch.Place = hse.home.torch(s, room[2], room[3])
+    place.x += room[0]
+    let air: hse.torch.Air = hse.torch.Air { still: !on }
+    if on {
+        let clock: f32 = f.time.to_f32()
+        let gusty: f32 = std.f32.sin(clock * 0.47) * std.f32.sin(clock * 0.31 + 1.9) + 0.35 * std.f32.sin(clock * 1.7)
+        let (count, speed) = f.sparks(s.torch, past.to_f32())
+        air = hse.torch.Air { past: past.to_f32(), draught: 52.0 * gusty * gusty.abs(), stir: f.stir(hand, [place.x, place.y + room[1]], place.scale, past.to_f32()), sparks: count, speed }
+    }
+    let scene: hse.torch.Scene = hse.torch.Scene { window: [w, h], dpi: k, round: if s.maximized { 0.0 } else { ROUND }, top: room[1], place, reach: near, time: f.time.to_f32(), now: s.now, air }
+    if on { hse.torch.block(s.torch, scene) } else { hse.torch.block(s.torch.still(), scene) }
+}

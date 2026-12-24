@@ -1,0 +1,78 @@
+namespace hse.play
+
+const LIGHT: rune.motion.Curve = rune.motion.Curve.Spring { duration: 0.42, bounce: 0.0 }
+
+/// The one wax seal of every screen: it plays, or does what is needed before playing.
+fn seal(mut u: rune.Ui<hse.Msg>, r: hse.Ready, move el: rune.El, body: |mut rune.Ui<hse.Msg>, rune.Color| -> ()) {
+    el.key = "play-button"
+    el.role = .Button
+    el.label = r.action.clone()
+    el.align = .Center
+    el.middle = true
+    el.clip = true
+    el.edge = rune.ring(1.0)
+    el.tint = LIGHT
+    if r.on {
+        el.focusable = true
+        el.sink = 0.98
+        el.fill = hse.theme.WAX
+        el.hover = hse.theme.WAX_HOVERED
+        el.press = hse.theme.WAX_ACTIVE
+        el.glow = hse.theme.CANDLE.alpha(0.34)
+        el.line = hse.theme.DARK_INK.mix(hse.theme.DANGER, 0.58)
+    } else {
+        el.disabled = true
+        el.fill = hse.theme.BLACK.alpha(0.78)
+        el.line = hse.theme.LINE.alpha(0.6)
+    }
+    let ink: rune.Color = if r.on { hse.theme.PARCHMENT } else { hse.theme.DIM.alpha(0.86) }
+    u.press(el, .Do { deed: r.deed }) { mut u =>
+        body(mut u, ink)
+        if r.progress is .Some(done) {
+            u.el(rune.El { float: true, pin: [0.0, rune.FREE, 0.0, 0.0], h: 3.0, fill: hse.theme.LINE.alpha(0.35) }) { mut u =>
+                u.bare(rune.El { key: "play-progress", wide: done.max(0.04), tall: 1.0, fill: hse.theme.CANDLE, smooth: LIGHT })
+                u.el(rune.El { key: "play-front", float: true, pin: [0.0, rune.FREE, rune.FREE, 0.0], wide: done.max(0.04), h: 40.0, smooth: LIGHT }) { mut u =>
+                    u.bare(rune.El { float: true, pin: [rune.FREE, rune.FREE, -40.0, -40.0], w: 80.0, h: 80.0, shine: hse.theme.CANDLE.alpha(0.55) })
+                }
+            }
+        }
+    }
+}
+
+fn named(mut u: rune.Ui<hse.Msg>, r: hse.Ready, style: rune.layout.Style, ink: rune.Color) {
+    u.el(rune.El { col: true, gap: 3.0, align: .Center, min_w: 0.0, shrink: true }) { mut u =>
+        u.text(r.action, hse.parts.words(style, ink))
+        if r.note.len() > 0 { u.text(r.note, hse.parts.words(if r.progress is .Some(_) { hse.theme.MONO } else { hse.theme.LABEL }, ink)) }
+    }
+}
+
+fn cancel(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    if s.work is .Some(w) && !w.installing { hse.parts.surface(mut u, hse.parts.Button { key: "play-cancel", label: "Cancel download" }, .CancelWork) }
+    if s.live() { hse.parts.surface(mut u, hse.parts.Button { key: "play-reload-textures", label: "Reload textures", icon: hse.icons.REFRESH }, .ReloadTextures) }
+}
+
+pub fn small(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready, tight: bool) {
+    if tight {
+        if s.work is .Some(w) && !w.installing { hse.parts.ghost(mut u, hse.parts.Button { key: "play-cancel", label: "Cancel download", icon: hse.icons.CROSS }, hse.theme.PARCHMENT_DARK, .CancelWork) }
+        let el: rune.El = rune.El { wide: 1.0, h: 40.0, radius: 8.0, help: r.action.clone() }
+        seal(mut u, r, el) { mut u, ink =>
+            if r.progress is .Some(done) { u.text("${(done * 100.0).round().to_u32()}%", hse.parts.words(hse.theme.LABEL, ink)) } else { u.icon(hse.icons.PLAY, 18.0, ink, ink) }
+        }
+        return
+    }
+    u.el(rune.El { key: "play-small", col: true, wide: 1.0, gap: 8.0, enter: .Rise }) { mut u =>
+        u.text_in(rune.El { wide: 1.0, px: 2.0 }, r.headline, hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
+        seal(mut u, r, rune.El { wide: 1.0, px: 10.0, py: 10.0, radius: 8.0 }) { mut u, ink => named(mut u, r, hse.theme.SECOND_BOLD, ink) }
+        cancel(mut u, s)
+    }
+}
+
+pub fn large(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready) {
+    if s.asks(.CloseGameHome) { hse.parts.answers(mut u, .CloseGameHome, "Force close", "Unsaved progress may be lost") } else {
+        seal(mut u, r, rune.El { w: 240.0, px: 16.0, py: 14.0, radius: 8.0 }) { mut u, ink => named(mut u, r, hse.theme.SUBHEADING, ink) }
+    }
+    cancel(mut u, s)
+    if r.instead.len() > 0 {
+        hse.parts.surface(mut u, hse.parts.Button { key: "play-current", label: "Play ${r.instead} instead" }, .Do { deed: .Launch })
+    }
+}

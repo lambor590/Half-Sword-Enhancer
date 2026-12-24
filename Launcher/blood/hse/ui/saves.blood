@@ -1,0 +1,67 @@
+namespace hse.saves
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    hse.parts.header(mut u, "Saves") { mut u =>
+        u.spacer()
+        hse.parts.tool(mut u, hse.parts.Button { key: "saves-open-folder", label: "Open folder", icon: hse.icons.FOLDER }, .OpenShelf { shelf: .Saves })
+    }
+    let .Some(k) = s.kit else { return }
+    if k.ledger.len() == 0 {
+        u.el(rune.El { key: "saves-scroll", col: true, wide: 1.0, max_w: 620.0, grow: 1.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 14.0 }) { mut u => backups(mut u, s, k, s.fight is .Some(_)) }
+        return
+    }
+    u.el(rune.El { wide: 1.0, grow: 1.0, min_h: 0.0 }) { mut u =>
+        u.el(rune.El { col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, pr: 20.0, gap: 10.0 }) { mut u =>
+            u.el(rune.El { key: "saves-values-scroll", col: true, wide: 1.0, grow: 1.0, min_h: 0.0, gap: 18.0, scroll: true, fade: 14.0 }) { mut u => values(mut u, s) }
+            if s.amends.len() > 0 { amends(mut u, s) }
+        }
+        u.el(rune.El { key: "saves-scroll", col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 14.0 }) { mut u => backups(mut u, s, k, s.fight is .Some(_)) }
+    }
+}
+
+fn values(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let all: Vec<(str, hse.Knob)> = s.ledger()
+    for i in 0..all.len() {
+        if i > 0 && all[i - 1].0 == all[i].0 { continue }
+        let end: u64 = i
+        while end + 1 < all.len() && all[end + 1].0 == all[i].0 { end += 1 }
+        u.el(rune.El { col: true, wide: 1.0, gap: 7.0 }) { mut u =>
+            hse.parts.section(mut u, all[i].0)
+            u.el(hse.parts.board(all[i].0)) { mut u => for n in i..end + 1 { hse.knobs.knob(mut u, s, all[n].1, n, n == end) } }
+        }
+    }
+}
+
+fn amends(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    u.el(rune.El { key: "saves-amends", enter: .Grow, wide: 1.0, gap: 8.0, pb: 2.0, align: .Center }) { mut u =>
+        hse.parts.surface(mut u, hse.parts.Button { key: "saves-amend", label: "Save ${hse.text.plural(s.amends.len(), "change", "changes")}", icon: hse.icons.SAVE, off: s.fight is .Some(_), why: "Close Half Sword first" }, .Amend)
+        hse.parts.surface(mut u, hse.parts.Button { key: "saves-drop-amends", label: "Discard" }, .DropAmends)
+    }
+}
+
+fn backups(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
+    let none: bool = k.saves.len() == 0
+    u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+        if none { hse.profiles.closed_field(mut u, "No saves yet") } else { hse.parts.input(mut u, s, rune.El { grow: 1.0, min_w: 0.0 }, hse.parts.Input { field: .Backup, label: "Save backup label (optional)", hint: "Backup name (optional)" }) { _ => } }
+        hse.parts.surface(mut u, hse.parts.Button { key: "save-backup-now", label: "Backup", icon: hse.icons.SAVE, h: 32.0, off: none, why: "Play once first" }, .Shop { what: .BackUp { label: s.text(.Backup) } })
+    }
+    if k.backups.len() == 0 { hse.profiles.nothing(mut u, "No backups yet"); return }
+    hse.profiles.table(mut u, "Save backups") { mut u => for i in 0..k.backups.len() { backup(mut u, s, k.backups[i], i + 1 == k.backups.len(), playing) } }
+}
+
+fn backup(mut u: rune.Ui<hse.Msg>, s: hse.State, b: hse.Backup, last: bool, playing: bool) {
+    let el: rune.El = hse.parts.plain_row("save-bk-${hse.files.name(b.path)}", last)
+    el.label = b.label.clone()
+    let (back, drop): (hse.Ask, hse.Ask) = (.Restore { backup: b.clone() }, .DeleteBackup { backup: b.clone() })
+    u.el(el) { mut u =>
+        u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 2.0 }) { mut u =>
+            let files: str = hse.text.plural(b.files.len(), "file", "files")
+            u.text_in(rune.El { min_w: 0.0 }, b.label, hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+            u.text_in(rune.El { min_w: 0.0 }, if b.when.len() > 0 { "${hse.text.day(b.when)} · $files" } else { files }, hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM))
+        }
+        let restoring: bool = s.asks(back) && !playing
+        if restoring { hse.parts.answers_tall(mut u, back, "Restore", "The current save is backed up first", rune.AUTO) }
+        else if !s.asks(drop) { hse.parts.surface(mut u, hse.parts.Button { key: back.key(), label: "Restore", off: playing, why: "Close Half Sword first" }, .Ask { what: back.clone() }) }
+        if !restoring { hse.parts.ask_icon(mut u, s, drop.clone(), "Delete ${b.label}", "Delete", hse.icons.TRASH) }
+    }
+}

@@ -1,0 +1,151 @@
+namespace hse.versions
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32) {
+    let blocked: Option<str> = s.install_blocked()
+    header(mut u, s)
+    if s.asks(.Uninstall) { boxed(mut u, rune.El { px: 14.0, py: 9.0 }) { mut u => u.text("Presets, profiles, and saves are kept.", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK)) } }
+    if s.settings.edition == .Demo { demo(mut u, s); return }
+    if blocked is .Some(why) { stopped(mut u, s, why) }
+    channels(mut u, s)
+    let testing: bool = s.settings.channel == .ClosedTest
+    if testing && !s.closed_test_open() { locked(mut u, s) }
+    let news: hse.Load = if testing { s.signed_news.clone() } else { s.news.clone() }
+    if news is .Failed { text } {
+        boxed(mut u, rune.El { key: "versions-failed", pl: 14.0, pr: 8.0, py: 8.0, gap: 12.0, align: .Center, fill: hse.theme.DANGER_FILL, line: hse.theme.DANGER }) { mut u =>
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Could not fetch releases: $text", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT))
+            hse.parts.surface(mut u, hse.parts.Button { key: "versions-retry", label: "Retry", icon: hse.icons.REFRESH }, .Do { deed: .Retry })
+        }
+    }
+    let all: std.Vec<hse.Entry> = s.entries()
+    let .Some(open) = s.opened(all) else { boxed(mut u, rune.El { px: 18.0, py: 18.0 }) { mut u => u.text(if news == .Busy { "Checking releases…" } else { "No releases" }, hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) }; return }
+    u.el(rune.El { key: "versions-body", wide: 1.0, grow: 1.0, min_h: 0.0, gap: 16.0 }) { mut u =>
+        u.el(rune.El { key: "versions-list", role: .Options, label: "Versions", col: true, w: (w * 0.32).max(196.0).min(300.0), tall: 1.0, min_h: 0.0, gap: 2.0, scroll: true, fade: 12.0, cascade: hse.parts.ROW_STEP }) { mut u =>
+            for i in 0..all.len() { row(mut u, s, all[i], i, i == open) }
+            if !testing { u.el(rune.El { pt: 6.0 }) { mut u => hse.parts.link(mut u, hse.parts.Button { key: "versions-github-archive", label: "All releases on GitHub" }, hse.theme.DIM, .Visit { site: .Releases }) } }
+        }
+        u.el(rune.El { key: "versions-notes", col: true, grow: 1.0, min_w: 0.0, tall: 1.0, radius: 8.0, clip: true, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
+            hse.reading.view(mut u, s, all[open], "", 22.0) { mut u => put(mut u, s, all[open], blocked) }
+        }
+    }
+}
+
+fn boxed(mut u: rune.Ui<hse.Msg>, move el: rune.El, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    el.wide = 1.0
+    el.radius = 8.0
+    if el.fill.a == 0.0 { el.fill = hse.theme.DARK_INK }
+    el.edge = rune.ring(1.0)
+    if el.line.a == 0.0 { el.line = hse.theme.LINE }
+    u.el(el, body)
+}
+
+fn header(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let asking: bool = s.news == .Busy || (s.settings.channel == .ClosedTest && s.signed_news == .Busy)
+    hse.parts.header(mut u, "Versions") { mut u =>
+        if s.branch().badge() is .Some(name) { branch(mut u, name) }
+        u.spacer()
+        if s.version() is .Some(_) || s.health() is .Some(.Ready | .Vanilla | .Interrupted | .BothWays | .Foreign) {
+            let why: str = if s.fight is .Some(_) { "Close Half Sword first" } else if s.busy() { hse.parts.WAIT.clone() } else { "" }
+            if why.len() > 0 { hse.parts.surface(mut u, hse.parts.Button { key: "versions-uninstall", label: "Uninstall", off: true, why }, .Ask { what: .Uninstall }) }
+            else { hse.parts.ask_link(mut u, s, .Uninstall, "Uninstall", "Confirm Uninstall") }
+        }
+        hse.parts.tool(mut u, hse.parts.Button { key: "versions-refresh", label: "Refresh (F5)", icon: hse.icons.REFRESH, off: asking, why: "Checking…" }, .Refresh)
+    }
+}
+
+fn branch(mut u: rune.Ui<hse.Msg>, name: str) {
+    hse.parts.tag(mut u, name, rune.El { help: "Steam branch", px: 7.0, py: 2.0, radius: 4.0, fill: hse.theme.BRASS.alpha(0.14), edge: rune.ring(1.0), line: hse.theme.BRASS.alpha(0.45) }, hse.parts.words(hse.theme.MONO, hse.theme.BRASS))
+}
+
+fn stopped(mut u: rune.Ui<hse.Msg>, s: hse.State, why: str) {
+    boxed(mut u, rune.El { key: "versions-blocked", pl: 14.0, pr: 8.0, py: 8.0, gap: 10.0, align: .Center, line: hse.theme.BRASS }) { mut u =>
+        u.icon(hse.icons.ALERT, 14.0, hse.theme.BRASS, hse.theme.BRASS)
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, why, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT))
+        if s.busy() { return }
+        if s.wrong_branch() { hse.parts.surface(mut u, hse.parts.Button { key: "versions-blocked-closed-test", label: "Switch to Closed Test" }, .Mend { fix: .ClosedTest }) }
+        if s.fight is .None && s.health() == .Some(.Ready) { hse.parts.surface(mut u, hse.parts.Button { key: "versions-blocked-vanilla", label: "Switch to Vanilla" }, .SetVanilla { on: true }) }
+    }
+}
+
+fn locked(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let member: bool = s.account() is .Some(_)
+    boxed(mut u, rune.El { key: "versions-locked", pl: 14.0, pr: 8.0, py: 8.0, gap: 12.0, align: .Center }) { mut u =>
+        u.icon(hse.icons.LOCK, 14.0, hse.theme.DIM, hse.theme.DIM)
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, if member { "Link Patreon or Ko-fi in Discord, then re-verify." } else { "Supporter early access" }, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+        hse.parts.surface(mut u, hse.parts.Button { key: "versions-ct-signin", label: if member { "Open Settings" } else { "Sign in with Discord" }, icon: hse.icons.USER }, .Join)
+    }
+}
+
+fn demo(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    boxed(mut u, rune.El { key: "versions-demo", col: true, px: 18.0, py: 18.0, gap: 10.0 }) { mut u =>
+        hse.parts.heading(mut u, "Demo is frozen at v0.5.2", hse.theme.BODY_BOLD)
+        if s.games[hse.Edition.Full.at()] is .Some(_) { u.el(rune.El { pt: 2.0 }) { mut u => hse.parts.surface(mut u, hse.parts.Button { key: "versions-full-game", label: "Switch to Full Game" }, .PickEdition { edition: .Full }) } }
+    }
+}
+
+fn newest(s: hse.State, c: hse.Channel) -> str {
+    if c == .ClosedTest {
+        let b: u64 = s.newest_test()
+        return if b > 0 { "Build #$b" } else { "" }
+    }
+    if s.feed.latest(c) is .Some(r) { r.called() } else { "" }
+}
+
+fn channels(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let busy: bool = s.busy()
+    u.el(rune.El { key: "versions-channels", role: .Radios, label: "Release channel", wide: 1.0, gap: 10.0 }) { mut u =>
+        for c in hse.CHANNELS {
+            let (active, shut): (bool, bool) = (s.settings.channel == c, c == .ClosedTest && !s.closed_test_open())
+            let el: rune.El = rune.El { key: "channel-btn-${c.folder()}", role: .Radio, label: if shut { "Closed Test (supporter early access)" } else { c.title() }, help: if busy { hse.parts.WAIT.clone() } else if shut { c.locked() } else { "" }, checked: .Some(active), disabled: busy, focusable: !busy, col: true, grow: 1.0, min_w: 0.0, px: 14.0, py: 10.0, gap: 2.0, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }
+            if active {
+                el.fill = hse.theme.SURFACE_ACTIVE.alpha(if busy { 0.5 } else { 1.0 })
+                el.line = hse.theme.OLD_BRASS
+            }
+            el.tint = rune.motion.SETTLE
+            if !busy { el.glow = hse.parts.CANDLELIGHT; el.hover = if active { hse.theme.SURFACE_ACTIVE } else { hse.theme.SURFACE_HOVERED } }
+            let ink: rune.Color = if busy { hse.theme.DIM.alpha(0.72) } else if active { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }
+            u.press(el, .PickChannel { channel: c }) { mut u =>
+                u.el(rune.El { wide: 1.0, gap: 6.0, align: .Center }) { mut u =>
+                    u.text(c.title(), hse.parts.words(hse.theme.BODY_BOLD, ink))
+                    if shut { u.icon(hse.icons.LOCK, 12.0, hse.theme.DIM, hse.theme.DIM) }
+                }
+                let version: str = newest(s, c)
+                u.text(if version.len() > 0 { version } else { c.expect() }, hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
+            }
+        }
+    }
+}
+
+fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, e: hse.Entry, i: u64, open: bool) {
+    let el: rune.El = rune.El { key: "version-row-$i", role: .Option, label: e.name.clone(), checked: .Some(open), focusable: open, col: true, wide: 1.0, px: 12.0, py: 8.0, gap: 1.0, radius: 6.0, hover: hse.theme.SURFACE_HOVERED }
+    el.tint = rune.motion.SNAP
+    el.glow = hse.parts.CANDLELIGHT
+    if open { el.fill = hse.theme.SURFACE_ACTIVE; el.hover = hse.theme.SURFACE_ACTIVE }
+    u.press(el, .Read { tag: e.tag.clone() }) { mut u =>
+        u.text_in(rune.El { min_w: 0.0 }, e.name, hse.parts.words(hse.theme.BODY_BOLD, if open { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
+        let under: str = if e.here { "Installed" } else if e.kept is .Some(_) { "Downloaded" } else { "" }
+        if e.date.len() > 0 { under = if under.len() > 0 { "$under · ${hse.text.day(e.date)}" } else { hse.text.day(e.date) } }
+        if under.len() > 0 { u.text(under, hse.parts.words(hse.theme.LABEL, if e.here { hse.theme.SUCCESS } else { hse.theme.DIM })) }
+    }
+}
+
+const PUT: str = "version-install"
+
+fn put(mut u: rune.Ui<hse.Msg>, s: hse.State, e: hse.Entry, blocked: Option<str>) {
+    let shut: str = if s.fight is .Some(_) { "Close Half Sword first" } else if s.busy() { hse.parts.WAIT.clone() } else if s.game() is .None { "Half Sword not found" } else { blocked.clone() ?? "" }
+    let b: hse.parts.Button = hse.parts.Button { key: PUT, label: if e.here { "Reinstall" } else { "Install" }, icon: hse.icons.DOWNLOAD, off: shut.len() > 0, why: shut }
+    if s.settings.channel == .ClosedTest {
+        let newest: bool = if e.release is .Some(r) && s.signed_build() is .Some(n) { r.build == "$n" } else { false }
+        if newest && s.closed_test_open() { hse.parts.surface(mut u, b, .Do { deed: .Install }) }
+        return
+    }
+    let version: Option<hse.Version> = if e.release is .Some(r) && r.package is .Some(_) { r.version.clone() } else if e.kept is .Some(p) { .Some(p.version.clone()) } else { return }
+    let older: bool = if version is .Some(v) && s.version() is .Some(have) { v < have } else { false }
+    if older { b.label = "Downgrade" }
+    if e.kept is .Some(p) {
+        let ask: hse.Ask = .OldKept { package: p.clone(), key: PUT }
+        if older && s.asks(ask) { hse.parts.answers(mut u, ask, "Downgrade", "") } else { hse.parts.surface(mut u, b, if older { .Ask { what: ask } } else { .InstallKept { package: p.clone() } }) }
+    } else if e.release is .Some(r) {
+        let ask: hse.Ask = .OldRelease { release: r.clone(), key: PUT }
+        if older && s.asks(ask) { hse.parts.answers(mut u, ask, "Downgrade", "") } else { hse.parts.surface(mut u, b, if older { .Ask { what: ask } } else { .InstallRelease { release: r.clone() } }) }
+    }
+}

@@ -1,0 +1,47 @@
+namespace hse
+
+fn a_fact(all: [(str, Knob)], name: str) -> Knob {
+    for (_, k) in all { if k.name == name { return k.clone() } }
+    Knob { section: "", id: "", name: "", grain: .Real, value: 0.0 }
+}
+
+fn facts_of(rows: str) -> Vec<Fact> { try { read_facts(std.bytes.of_str("{\"ok\":true,\"result\":{\"values\":[$rows]}}"))? } catch { _ => [] } }
+
+fn a_row(kind: str, section: str, id: str, name: str, type_: str, rest: str) -> str {
+    "{\"kind\":\"$kind\",\"section\":\"$section\",\"id\":\"$id\",\"name\":\"$name\",\"type\":\"$type_\",\"choices\":[],$rest}"
+}
+
+const ALWAYS: str = "\"when\":{\"section\":\"\",\"id\":\"\"}"
+
+fn known() -> Vec<Fact> {
+    let rows: Vec<str> = [
+        a_row("weapon", "Overrides", "rigidity", "Impact Resistance", "float", "\"loose\":true,$ALWAYS")
+        a_row("weapon", "Overrides", "rawDamage", "Damage", "float", "\"loose\":true,$ALWAYS")
+        a_row("weapon", "Overrides", "noStab", "Disable Stabbing", "bool", "\"loose\":true,$ALWAYS")
+        a_row("weapon", "Passport", "tier", "Tier", "int", "\"max\":8,$ALWAYS")
+        a_row("loadout", "Weapon.HandR", "preset_id", "Right Hand", "link", "\"loose\":true,\"to\":\"weapon\",$ALWAYS")
+        a_row("map_scenario", "PreLoad", "foesAmount", "Enemies", "int", "\"max\":7,\"when\":{\"section\":\"PreLoad\",\"id\":\"freeMode\",\"min\":1,\"max\":1}")
+        a_row("map_scenario", "PreLoad", "freshStart", "Fresh Start", "bool", "\"when\":{\"section\":\"PreLoad\",\"id\":\"freeMode\",\"min\":0,\"max\":0}")
+        a_row("map_scenario", "AutoSpawn", "npcCount", "How Many", "int", "\"min\":1,\"max\":10,$ALWAYS")
+        a_row("map_scenario", "Links.NPC", "preset_id", "Extra NPCs", "link", "\"loose\":true,\"to\":\"npc\",$ALWAYS")
+    ]
+    facts_of(std.text.join(rows, ","))
+}
+
+test "a value of a preset changes alone, or goes back to the game's" {
+    let text: str = "[Passport]\nweaponClass = /x\ntier = 4\n[Overrides]\nrawDamage = 1,77\nnoStab = 0,0\n"
+    let all: Vec<(str, Knob)> = facts(known(), .Weapon, text, [])
+    assert a_fact(all, "Damage").value == 77.0 && a_fact(all, "Impact Resistance").says() == "Default" && a_fact(all, "Tier").most == 8.0
+    let to: str = with_fact(known(), .Weapon, text, a_fact(all, "Damage"), UNSET, [])
+    to = with_fact(known(), .Weapon, to, a_fact(all, "Disable Stabbing"), 1.0, [])
+    to = with_fact(known(), .Weapon, to, a_fact(all, "Tier"), 6.0, [])
+    assert to == "[Passport]\nweaponClass = /x\ntier = 6\n[Overrides]\nrawDamage = 0,0\nnoStab = 1,1\n"
+}
+
+test "a loadout takes what is in the armory" {
+    let axe: Preset = Preset { kind: .Weapon, name: "Axe", id: "axe", path: "", inside: "", size: 0 }
+    let hand: Knob = a_fact(facts(known(), .Loadout, "[Weapon.HandR]\nmode = copy\n", [axe.clone()]), "Right Hand")
+    assert hand.says() == "Saved with it" && hand.choices.len() == 3
+    let to: str = with_fact(known(), .Loadout, "[Weapon.HandR]\nmode = copy\n", hand, 1.0, [axe.clone()])
+    assert to == "[Weapon.HandR]\nmode = reference\npreset_id = axe\n" && a_fact(facts(known(), .Loadout, to, [axe]), "Right Hand").says() == "Axe"
+}

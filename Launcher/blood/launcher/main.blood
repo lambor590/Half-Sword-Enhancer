@@ -1,0 +1,16 @@
+namespace launcher
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Clock } fails { hse.NoWindow } {
+    provide { rune.Win, rune.Wake, hse.Os, hse.Desk, hse.sharecode.Rtl, hse.vault.Keys, hse.http.WinHttp, std.tasks.Tasks = std.tasks.PoolTasks } { start()? }
+    0
+}
+
+fn start() needs { rune.Win, rune.Wake, hse.Os, hse.Desk, hse.sharecode.Rtl, hse.vault.Keys, hse.http.WinHttp, std.tasks.Tasks, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Clock } fails { hse.NoWindow } {
+    let paths: hse.Paths = hse.Paths.system()
+    let opened: hse.Opened = hse.Opened.read()
+    let .Some(ear) = hse.come_in(opened, hse.process.own(), paths) else { return }
+
+    let settings: hse.Settings = hse.Settings.load(paths)
+    if !settings.welcomed && hse.process.calm() { settings.calm = true }
+    hse.run(hse.State { settings, paths }, opened, ear)?
+}

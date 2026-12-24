@@ -1,0 +1,14 @@
+namespace hse.registry_tests
+
+test "keeps texts in the registry" {
+    provide { hse.Os } {
+        let key: str = "Software\\HSE Launcher test"
+        assert hse.registry.put(key, "", "the key's own")
+        assert hse.registry.put("$key\\inside", "Name", "Zweihänder")
+        hse.registry.put_number(key, "Size", 7)
+        assert hse.registry.text(key, "") == "the key's own"
+        assert hse.registry.text("$key\\inside", "Name") == "Zweihänder"
+        hse.registry.remove(key)
+        assert hse.registry.text("$key\\inside", "Name") == ""
+    }
+}

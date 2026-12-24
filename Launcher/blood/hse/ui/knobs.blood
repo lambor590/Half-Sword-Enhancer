@@ -1,0 +1,69 @@
+namespace hse.knobs
+
+const FREE: f32 = rune.FREE
+
+pub fn line(mut u: rune.Ui<hse.Msg>, label: str, tip: str, last: bool, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { wide: 1.0, h: 44.0, gap: 10.0, align: .Center, edge: if last { rune.ring(0.0) } else { rune.rule(1.0) }, line: hse.theme.LINE }) { mut u =>
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0, help: tip.clone() }, label, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+        body(mut u)
+    }
+}
+
+pub fn knob(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Knob, i: u64, last: bool) {
+    let (off, open): (bool, bool) = (s.held().len() > 0, s.knob == .Some(i))
+    line(mut u, k.name, k.tip, last || open && k.choices.len() > 0) { mut u =>
+        if k.grain == .Switch { hse.parts.switch(mut u, hse.parts.Button { key: "knob-$i", label: k.name.clone(), off, help: s.held() }, k.value != 0.0, true, .FlipKnob { knob: i }); return }
+        if k.choices.len() > 0 { choice(mut u, k, i, off, open); return }
+        if k.limited() { slider(mut u, k, i, off) }
+        if k.loose && k.value != hse.UNSET && !open { hse.parts.discard(mut u, hse.parts.Button { key: "knob-clear-$i", label: "Default", icon: hse.icons.CROSS }, .Pick { knob: i, value: hse.UNSET }) }
+        value(mut u, s, k, i, off)
+    }
+    if open && k.choices.len() > 0 { choices(mut u, k, i) }
+}
+
+fn choice(mut u: rune.Ui<hse.Msg>, k: hse.Knob, i: u64, off: bool, open: bool) {
+    let el: rune.El = rune.El { key: "knob-$i", role: .Button, label: "${k.name}: ${k.says()}", focusable: !off, disabled: off, max_w: 190.0, h: 28.0, px: 9.0, gap: 6.0, align: .Center, radius: 4.0, fill: hse.theme.SURFACE, edge: rune.ring(1.0), line: if open { hse.theme.BRASS } else { hse.theme.LINE } }
+    if !off { el.hover = hse.theme.SURFACE_HOVERED }
+    u.press(el, .EditKnob { knob: i }) { mut u =>
+        u.text_in(rune.El { min_w: 0.0, clip: true, shrink: true }, k.says(), hse.parts.words(hse.theme.LABEL, if off { hse.theme.DIM } else { hse.theme.PARCHMENT }))
+        u.icon(if open { hse.icons.LESS } else { hse.icons.MORE }, 11.0, hse.theme.DIM, hse.theme.PARCHMENT)
+    }
+}
+
+fn choices(mut u: rune.Ui<hse.Msg>, k: hse.Knob, i: u64) {
+    u.el(rune.El { key: "knob-choices-$i", role: .Options, label: k.name.clone(), enter: .Grow, col: true, wide: 1.0, h: (k.choices.len().to_f32() * 30.0 + 8.0).min(218.0), px: 4.0, py: 4.0, mb: 10.0, radius: 6.0, clip: true, scroll: true, fill: hse.theme.BLACK, edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
+        for n in 0..k.choices.len() {
+            let (name, value) = k.choices[n]
+            let on: bool = (value - k.value).abs() < 0.001
+            u.press(rune.El { key: "knob-choice-$i-$n", role: .Option, label: name.clone(), checked: .Some(on), focusable: true, wide: 1.0, h: 30.0, px: 9.0, align: .Center, radius: 4.0, hover: hse.theme.SURFACE_HOVERED, fill: if on { hse.theme.SURFACE_SELECTED } else { rune.CLEAR } }, .Pick { knob: i, value }) { mut u =>
+                u.text(name, hse.parts.lit(hse.theme.SECOND, if on { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
+            }
+        }
+    }
+}
+
+fn slider(mut u: rune.Ui<hse.Msg>, k: hse.Knob, i: u64, off: bool) {
+    let left: f32 = k.part() * (hse.SLIDER - hse.KNOB)
+    u.press(rune.El { key: "knob-$i", role: .Slider, label: "${k.name}: ${k.says()}", focusable: !off, disabled: off, grab: true, w: hse.SLIDER, h: 24.0 }, .Slide { knob: i }) { mut u =>
+        u.bare(rune.El { float: true, pin: [0.0, 10.0, 0.0, FREE], h: 4.0, radius: 2.0, fill: hse.theme.SURFACE })
+        u.bare(rune.El { float: true, pin: [0.0, 10.0, FREE, FREE], w: left + hse.KNOB * 0.5, h: 4.0, radius: 2.0, fill: if off { hse.theme.LINE } else { hse.theme.OLD_BRASS } })
+        u.bare(rune.El { float: true, pin: [left, 5.0, FREE, FREE], w: hse.KNOB, h: hse.KNOB, radius: hse.KNOB * 0.5, fill: if off { hse.theme.DIM.alpha(0.45) } else { hse.theme.PARCHMENT } })
+    }
+}
+
+fn value(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Knob, i: u64, off: bool) {
+    let el: rune.El = rune.El { w: 62.0, h: 26.0, px: 7.0, align: .Center, radius: 4.0, fill: hse.theme.BLACK, edge: rune.ring(1.0), line: hse.theme.LINE }
+    if s.knob == .Some(i) {
+        el.line = hse.theme.BRASS
+        u.el(el) { mut u => u.field(rune.El { key: hse.Field.Value.key(), role: .Input, label: k.name.clone(), focusable: true, grow: 1.0, min_w: 0.0, py: 4.0 }, s.text(.Value), "", hse.parts.words(hse.theme.MONO, hse.theme.PARCHMENT), hse.theme.DIM, .Type { field: .Value }) }
+        return
+    }
+    el.key = "knob-value-$i"
+    el.role = .Button
+    el.label = "Type ${k.name}: ${k.says()}"
+    el.middle = true
+    el.focusable = !off
+    el.disabled = off
+    if !off { el.hover = hse.theme.SURFACE_HOVERED }
+    u.press(el, .EditKnob { knob: i }) { mut u => u.text(k.says(), hse.parts.words(if k.value == hse.UNSET { hse.theme.LABEL } else { hse.theme.MONO }, if off || k.value == hse.UNSET { hse.theme.DIM } else { hse.theme.PARCHMENT })) }
+}

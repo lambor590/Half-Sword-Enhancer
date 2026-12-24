@@ -1,0 +1,25 @@
+namespace hse
+
+/// The values of the saves, with the changes that are not in them yet.
+pub fn State.ledger(s: State) -> Vec<(str, Knob)> {
+    let .Some(kit) = s.kit else { return [] }
+    let all: Vec<(str, Knob)> = kit.ledger.clone()
+    for i in 0..all.len() { for (k, to) in s.amends { if k.section == all[i].1.section && k.id == all[i].1.id { all[i].1.value = to } } }
+    all
+}
+
+fn State.amend(mut s: State, k: Knob, value: f64) {
+    let kept: Vec<(Knob, f64)> = []
+    for (was, to) in s.amends { if was.section != k.section || was.id != k.id { kept.push((was.clone(), to)) } }
+    s.amends = move kept
+    let .Some(kit) = s.kit else { return }
+    for (_, was) in kit.ledger { if was.section == k.section && was.id == k.id && was.value != value { s.amends.push((was.clone(), value)) } }
+}
+
+/// Drops the changes to values that have changed on their own.
+fn State.check_amends(mut s: State) {
+    let .Some(kit) = s.kit else { return }
+    let kept: Vec<(Knob, f64)> = []
+    for (k, to) in s.amends { for (_, now) in kit.ledger { if now.section == k.section && now.id == k.id && now.value == k.value { kept.push((k.clone(), to)) } } }
+    s.amends = move kept
+}

@@ -1,0 +1,14 @@
+namespace hse.alone
+
+const PIPE: str = "\\\\.\\pipe\\HalfSwordEnhancer.Launcher.SingleInstance.v1"
+
+pub fn first() -> u64 needs { hse.Desk } { hse.Desk.hs_first(hse.wide(PIPE)) }
+
+pub fn call(link: str) -> bool needs { hse.Desk } { hse.Desk.hs_tell(hse.wide(PIPE), std.bytes.of_str("${if link.len() > 0 { link } else { "focus" }}\n")) != 0 }
+
+pub fn hear(ear: u64) -> Option<hse.Call> needs { hse.Desk } {
+    let line: Vec<u8> = std.Vec.zeroed_u8(100_000)
+    let n: u64 = hse.Desk.hs_hear(ear, mut line).to_u64()
+    let said: str = std.text.from_utf8_lossy(line[0..n]).trim().clone()
+    if said.eq_ignore_ascii_case("focus") { .Some(.Come) } else { hse.Call.parse(said) }
+}

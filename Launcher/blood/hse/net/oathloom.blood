@@ -1,0 +1,184 @@
+namespace hse.oathloom
+
+pub struct Door { priv id: str, priv secret: str, pub page: str }
+
+fn refused(status: u32) -> hse.Trouble {
+    let t: hse.Trouble = hse.Trouble.http(status)
+    if t.why == .NoAccess || t.why == .ServerDown { t } else { hse.Trouble { text: "Oathloom refused (HTTP $status)" } }
+}
+
+fn unread(what: str) -> hse.Trouble { hse.Trouble { why: .BadAnswer, text: "Oathloom's $what can't be read" } }
+
+fn post(b: hse.Base, path: str, move body: str) -> hse.http.Reply needs { hse.http.WinHttp, std.sys.Clock } fails { hse.Trouble } {
+    b.web.fetch(hse.http.Ask { url: "${b.origin}$path", body: .Some(std.slice.to_vec(std.bytes.of_str(body))), tries: 1 }) { _, _ => true }?
+}
+
+fn good(move r: hse.http.Reply) -> Vec<u8> fails { hse.Trouble } { if r.ok() { r.body } else { fail refused(r.status) } }
+
+fn q(s: str) -> str { std.json.encode(s) }
+
+/// `state` is what the browser has to bring back to `port`.
+pub fn knock(b: hse.Base, port: u16, state: str) -> Door needs { hse.http.WinHttp, std.sys.Clock } fails { hse.Trouble } {
+    let json: Vec<u8> = good(post(b, "/auth/sessions", "{\"loopback\":{\"port\":$port,\"state\":${q(state)}}}")?)?
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        let id: str = c.field("session_id")?.as_str()?
+        Door { page: "${b.origin}/oauth/start?session_id=$id", id, secret: c.field("polling_verifier")?.as_str()? }
+    } catch { std.json.Bad { .. } => fail unread("sign-in") }
+}
+
+fn roles(c: std.json.Cursor, key: str) -> Vec<str> fails { std.json.Bad } { if c.opt_field(key)? is .Some(all) { all.decode<Vec<str>>()? } else { [] } }
+
+fn learn(mut a: hse.Account, c: std.json.Cursor) fails { std.json.Bad } {
+    if c.opt_str("subject_id")? is .Some(s) { a.subject = s }
+    if c.opt_str("discord_user_id")? is .Some(s) { a.discord = s }
+    if c.opt_str("discord_username")? is .Some(s) { a.name = s }
+    a.avatar = hse.picture_of(c.opt_str("discord_avatar_url")? ?? "", c.opt_str("discord_avatar")? ?? "", a.discord)
+    a.community_roles = roles(c, "community_roles")?
+    a.app_roles = roles(c, "app_roles")?
+    a.uploads = true
+}
+
+/// Who signed in, and whether they can test. The code only came to this PC, so nobody else can ask.
+pub fn finish(b: hse.Base, d: Door, code: str) -> (hse.Account, bool) needs { hse.http.WinHttp, std.sys.Clock, hse.vault.Keys } fails { hse.Trouble } {
+    let r: hse.http.Reply = b.web.fetch(hse.http.Ask { url: "${b.origin}/auth/sessions/${d.id}/finish", body: .Some(std.slice.to_vec(std.bytes.of_str("{\"polling_verifier\":${q(d.secret)},\"code\":${q(code)}}"))) }) { _, _ => true }?
+    if r.status == 401 || r.status == 409 { fail hse.Trouble { text: "Sign-in expired. Try again." } }
+    let json: Vec<u8> = good(move r)?
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        let a: hse.Account = hse.Account {}
+        learn(mut a, c)?
+        a.session = hse.vault.seal(c.field("session_token")?.as_str()?)?
+        (a, c.opt_bool("closed_test")? ?? false)
+    } catch {
+        std.json.Bad { .. } => fail unread("sign-in")
+        hse.Trouble { why, text } => fail hse.Trouble { why, text }
+    }
+}
+
+pub fn enroll(b: hse.Base, d: Door, a: hse.Account) -> hse.Account needs { hse.http.WinHttp, std.sys.Clock, std.sys.Fs, hse.vault.Keys } fails { hse.Trouble } {
+    let key: hse.vault.DeviceKey = hse.vault.device_key(true)?
+    defer key.close()
+    let public: Vec<u8> = key.public()?
+    let known: str = std.enc.base64_str(public, .Standard)
+    let asked: Vec<u8> = good(post(b, "/devices/challenges", "{\"session_id\":${q(d.id)},\"polling_verifier\":${q(d.secret)},\"public_key\":${q(known)}}")?)?
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(asked)
+        let challenge: str = c.field("challenge")?.as_str()?
+        let signature: str = std.enc.base64_str(key.sign(hse.oath.base64url(challenge)?)?, .Standard)
+        let r: hse.http.Reply = post(b, "/devices/activate", "{\"challenge_id\":${q(c.field("challenge_id")?.as_str()?)},\"challenge\":${q(challenge)},\"public_key\":${q(known)},\"signature\":${q(signature)}}")?
+        if r.status == 409 { fail hse.Trouble { text: "This account is linked to another PC. You can move it after 30 days." } }
+        let signed_up: Vec<u8> = good(move r)?
+        let e: std.json.Cursor = std.json.Cursor.new(signed_up)
+        let id: str = e.field("device_id")?.as_str()?
+        let device: hse.oath.Device = hse.oath.Device {
+            id: hse.oath.uuid(id) ?? []
+            certificate: hse.oath.base64(e.field("device_certificate")?.as_str()?)?
+            issuer: hse.oath.base64(e.field("issuer_certificate")?.as_str()?)?
+            generation: e.field("device_state_generation")?.as_u64()?
+            token: hse.oath.base64url(e.field("device_state_token")?.as_str()?)?
+        }
+        hse.vault.save(b.paths, public, device)?
+        let out: hse.Account = a.clone()
+        out.device = id
+        out.closed_test = .Active
+        out
+    } catch {
+        std.json.Bad { .. } => fail unread("device")
+        hse.Trouble { why, text } => fail hse.Trouble { why, text }
+    }
+}
+
+pub fn device(b: hse.Base) -> str needs { std.sys.Fs, hse.vault.Keys } {
+    if !hse.files.is_file(b.paths.activation()) { return "" }
+    try {
+        let key: hse.vault.DeviceKey = hse.vault.device_key(false)?
+        defer key.close()
+        if hse.vault.load(b.paths, key.public()?)? is .Some(d) { hse.oath.uuid_text(d.id) } else { "" }
+    } catch { hse.Trouble { .. } => "" }
+}
+
+pub fn me(b: hse.Base, a: hse.Account) -> hse.Account needs { hse.http.WinHttp, std.sys.Clock, hse.vault.Keys } fails { hse.Trouble } {
+    let token: str = hse.vault.unseal(a.session)
+    if token.len() == 0 { fail hse.Trouble { why: .NoAccess, text: "There is no session" } }
+    let json: Vec<u8> = good(b.web.fetch(hse.http.Ask { url: "${b.origin}/me", headers: [("Authorization", "Bearer $token")] }) { _, _ => true }?)?
+    let out: hse.Account = a.clone()
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        learn(mut out, c)?
+        if c.opt_bool("closed_test")? is .Some(open) { out.closed_test = if !open { .None } else if a.closed_test == .Active { .Active } else { .Eligible } }
+    } catch { std.json.Bad { .. } => fail unread("profile") }
+    out
+}
+
+pub fn leave(b: hse.Base, session: str) needs { hse.http.WinHttp, std.sys.Clock, hse.vault.Keys } {
+    let token: str = hse.vault.unseal(session)
+    if token.len() == 0 { return }
+    try { let _ = b.web.fetch(hse.http.Ask { url: "${b.origin}/auth/logout", body: .Some([]), headers: [("Authorization", "Bearer $token")], tries: 1 }) { _, _ => true }? } catch { hse.Trouble { .. } => {} }
+}
+
+pub fn newest(b: hse.Base, branch: hse.Branch) -> hse.oath.SignedBuild needs { hse.http.WinHttp, std.sys.Clock, hse.vault.Keys } fails { hse.Trouble } {
+    let which: str = match branch { .Stable => "", .InDevelopment => "?channel=${branch.closed_test()}" }
+    let json: Vec<u8> = b.web.fetch(hse.http.Ask { url: "${b.origin}/releases/current$which" }) { _, _ => true }?.good()?
+    hse.oath.SignedBuild.read(json, branch, now()) { said, signature, key => hse.vault.signed(said, signature, key) }?
+}
+
+fn now() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
+
+struct Leased { issuer: str, generation: u64, token: str, pass: str }
+
+fn leased(json: [u8]) -> Leased fails { hse.Trouble } {
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        Leased { issuer: c.opt_str("issuer_certificate")? ?? "", generation: c.field("device_state_generation")?.as_u64()?, token: c.field("device_state_token")?.as_str()?, pass: c.opt_str("release_access_token")? ?? "" }
+    } catch { std.json.Bad { .. } => fail unread("lease") }
+}
+
+/// Without an answer there is no telling whether the server took it, so it is kept for the next try.
+fn again(b: hse.Base, d: hse.oath.Device, build: u64) -> Option<Leased> needs { hse.http.WinHttp, std.sys.Clock } fails { hse.Trouble } {
+    let .Some(p) = d.pending else { return .None }
+    if p.build != build || !p.release || p.until <= now() { return .None }
+    try { .Some(leased(good(post(b, "/runtime-leases", p.request.clone())?)?)?) } catch { e => if e.why == .Offline || e.why == .ServerDown { fail e } else { .None } }
+}
+
+fn lease(b: hse.Base, key: hse.vault.DeviceKey, public: [u8], mut d: hse.oath.Device, build: u64) -> Leased needs { hse.http.WinHttp, std.sys.Clock, std.sys.Fs, hse.vault.Keys } fails { hse.Trouble } {
+    let nonce: Vec<u8> = hse.vault.random(32)?
+    let first: str = std.enc.base64_str(key.sign(hse.oath.challenge_proof(d.id, nonce))?, .Standard)
+    let r: hse.http.Reply = post(b, "/device-proof-challenges", "{\"device_id\":${q(hse.oath.uuid_text(d.id))},\"request_nonce\":${q(std.enc.base64_str(nonce, .UrlNoPad))},\"signature\":${q(first)}}")?
+    if r.status == 401 { fail hse.Trouble { text: "Sign-in expired. Sign in again." } }
+    let json: Vec<u8> = good(move r)?
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        let (id, challenge) = (c.field("challenge_id")?.as_str()?, c.field("challenge")?.as_str()?)
+        let generation: u64 = c.field("device_state_generation")?.as_u64()?
+        let rotation: Vec<u8> = hse.vault.random(16)?
+        rotation[6] = (rotation[6] & 0x0f) | 0x40
+        rotation[8] = (rotation[8] & 0x3f) | 0x80
+        let proof: Vec<u8> = hse.oath.lease_proof(hse.oath.uuid(id) ?? [], hse.oath.base64url(challenge)?, rotation, generation, d.token, build)
+        let signature: str = std.enc.base64_str(key.sign(proof)?, .Standard)
+        let variant: u64 = hse.oath.variant(build)
+        let request: str = "{\"build_id\":$build,\"challenge\":${q(challenge)},\"challenge_id\":${q(id)},\"device_state_generation\":$generation,\"device_state_token\":${q(std.enc.base64_str(d.token, .UrlNoPad))},\"request_release_access\":true,\"rotation_id\":${q(hse.oath.uuid_text(rotation))},\"signature\":${q(signature)},\"variant_id\":$variant}"
+        // Kept before it is sent: if the answer is lost, the device's token has changed anyway.
+        d.pending = .Some(hse.oath.Pending { request: request.clone(), rotation, proof: std.slice.to_vec(std.crypto.sha256(proof)), until: c.field("expires_at")?.as_i64()?, build, variant, release: true })
+        hse.vault.save(b.paths, public, d)?
+        leased(good(post(b, "/runtime-leases", move request)?)?)?
+    } catch {
+        std.json.Bad { .. } => fail unread("challenge")
+        hse.Trouble { why, text } => fail hse.Trouble { why, text }
+    }
+}
+
+pub fn pass(b: hse.Base, build: u64) -> str needs { hse.http.WinHttp, std.sys.Clock, std.sys.Fs, hse.vault.Keys } fails { hse.Trouble } {
+    let key: hse.vault.DeviceKey = hse.vault.device_key(true)?
+    defer key.close()
+    let public: Vec<u8> = key.public()?
+    let .Some(d) = hse.vault.load(b.paths, public)? else { fail hse.Trouble { text: "Sign in with Discord first." } }
+    let l: Leased = again(b, d, build)? ?? lease(b, key, public, mut d, build)?
+    d.token = hse.oath.base64url(l.token)?
+    d.generation = l.generation
+    if l.issuer.trim().len() > 0 { d.issuer = hse.oath.base64(l.issuer)? }
+    d.pending = .None
+    hse.vault.save(b.paths, public, d)?
+    if l.pass.len() == 0 { fail unread("release token") }
+    l.pass
+}

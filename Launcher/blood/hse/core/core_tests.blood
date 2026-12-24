@@ -1,0 +1,48 @@
+namespace hse
+
+fn put(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } { hse.files.save(path, std.bytes.of_str(text))? }
+
+test "settings keep what they say, and read the other launcher's" {
+    let s: Settings = Settings { channel: .ClosedTest, edition: .Demo, on_launch: .Tray, folders: ["C:\\Games\\Half \"Sword\"", ""], closed_test_builds: [0, 202611260 * 10], experimental_build: "abc", bounds: .Some(Bounds { x: -8, y: 12, w: 980, h: 640, maximized: true }) }
+    assert Settings.parse(s.text()) == .Some(s)
+    assert Settings.parse("") == .Some(Settings {})
+    let rust: str = "channel = \"experimental\"\nlow_gpu_mode = true\nlaunch_behavior = \"close_on_launch\"\n\n[custom_game_paths]\nfullgame = 'D:\\Half Sword'\n\n[installed_closed_test_builds]\nfullgame = 2026112601\n"
+    assert Settings.parse(rust) == .Some(Settings { channel: .Experimental, calm: true, on_launch: .Close, folders: ["D:\\Half Sword", ""], closed_test_builds: [2026112601, 0] })
+}
+
+test "unreadable settings are set aside" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        let p: Paths = Paths { root: "C:\\app" }
+        put(p.settings(), "channel = [")?
+        assert Settings.load(p) == Settings {}
+        assert hse.files.read_text("${p.settings()}.corrupt") == .Some("channel = [")
+        assert (hse.files.read_text(p.log()) ?? "").contains("[WARN] Corrupt launcher.toml")
+    }
+}
+
+test "the old launcher's settings are taken over" {
+    let build: str = "0123456789abcdef0123456789abcdef01234567"
+    let text: str = "[Launcher]\r\ncheck_for_updates = false\r\n\r\n[Install]\r\ngame_path = D:\\Games\\Half Sword\\Win64\r\ngame_edition = fullgame\r\n\r\n[ExperimentalUpdate]\r\npackage_build = $build\r\n"
+    let s: Settings = Settings.of_old(text, false)
+    assert s == Settings { channel: .Experimental, check_updates: false, folders: ["D:\\Games\\Half Sword\\Win64", ""], experimental_build: build }
+    assert Settings.of_old("[Launcher]\ncheck_for_updates = true\n[Install]\ngame_path = E:\\SteamLibrary\\steamapps\\common\\Half Sword\n", false) == Settings {}
+    assert Settings.of_old("", true).channel == .ClosedTest
+}
+
+test "loose files of older versions move to their folders" {
+    let dir: std.r#test.TempDir = provide { std.sys.Host } { std.r#test.TempDir.new()? }
+    defer provide { std.sys.Host } { std.r#test.TempDir.close_quiet(move dir) }
+    provide { std.sys.SystemFs, std.sys.Env.Fixed(std.sys.EnvMap.from([("APPDATA", dir.path())])?) } {
+        let p: Paths = Paths { root: dir.join("local\\Half Sword Enhancer")? }
+        let old: str = dir.join("Half Sword Enhancer")?
+        for (path, text) in [("$old\\config.ini", "old"), ("$old\\weapon_presets\\sword.ini", "blade"), ("$old\\updates\\x\\y", "u"), ("$old\\avatar.png", "a"), ("${p.root}\\cache\\release\\b\\HSEnhancer.dll", "MZ"), ("${p.root}\\config\\mod.ini", "new"), ("$old\\launcher_config.ini", "[ExperimentalUpdate]\npackage_build = b"), ("$old\\HSEnhancer.dll", "MZ"), ("${p.root}\\imgui.ini", "layout"), ("${p.root}\\Closed Test\\activation-state.bin", "state")] { put(path, text)? }
+        p.migrate()
+        for (path, text) in [(p.mod_config(), "new"), (p.at("config/imgui.ini"), "layout"), (p.activation(), "state"), (p.at("presets/weapons/sword.ini"), "blade"), ("$old\\config.ini", "old")] { assert (hse.files.read_text(path) ?? "") == text }
+        assert Settings.parse(hse.files.read_text(p.settings()) ?? "") == .Some(Settings { channel: .ClosedTest, experimental_build: "b" })
+        for gone in ["$old\\updates", "$old\\launcher_config.ini", "$old\\HSEnhancer.dll", "$old\\avatar.png", "$old\\weapon_presets", "${p.root}\\imgui.ini", "${p.root}\\cache\\release"] { assert hse.files.stat(gone) is .None }
+        std.sys.Fs.remove("$old\\config.ini")?
+        put("$old\\launcher.log", "l")?
+        p.migrate()
+        assert hse.files.stat(old) is .None
+    }
+}

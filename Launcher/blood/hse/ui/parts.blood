@@ -1,0 +1,250 @@
+namespace hse.parts
+
+pub const WAIT: str = "Wait for the download or install"
+
+pub const CANDLELIGHT: rune.Color = hse.theme.CANDLE.alpha(0.13)
+/// Seconds between one thing of a page and the next as it opens.
+pub const STEP: f32 = 0.036
+pub const ROW_STEP: f32 = 0.022
+
+pub fn words(style: rune.layout.Style, color: rune.Color) -> rune.Words { rune.Words { style, color } }
+pub fn wrapped(style: rune.layout.Style, color: rune.Color) -> rune.Words { rune.Words { style, color, wrap: true } }
+pub fn lit(style: rune.layout.Style, color: rune.Color) -> rune.Words { rune.Words { style, color, lit: hse.theme.PARCHMENT } }
+
+pub struct Button { pub key: str, pub label: str, pub icon: str = "", pub help: str = "", pub off: bool = false, pub why: str = WAIT, pub h: f32 = rune.AUTO, pub auto: bool = false }
+
+pub fn heading(mut u: rune.Ui<hse.Msg>, text: str, style: rune.layout.Style) { u.text_in(rune.El { role: .Heading }, text, words(style, hse.theme.PARCHMENT)) }
+
+pub fn section(mut u: rune.Ui<hse.Msg>, text: str) { u.text_in(rune.El { role: .Heading }, text, words(hse.theme.SECTION, hse.theme.BRASS)) }
+
+pub fn header(mut u: rune.Ui<hse.Msg>, text: str, rest: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { wide: 1.0, h: 36.0, gap: 10.0, align: .Center }) { mut u =>
+        heading(mut u, text, hse.theme.VIEW)
+        rest(mut u)
+    }
+}
+
+pub fn surface(mut u: rune.Ui<hse.Msg>, b: Button, move on: hse.Msg) {
+    let ink: rune.Color = if b.off { hse.theme.DIM.alpha(0.72) } else { hse.theme.PARCHMENT_DARK }
+    let el: rune.El = rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: if b.off { b.why.clone() } else { b.help.clone() }, disabled: b.off, focusable: !b.off, autofocus: b.auto, h: b.h, px: 11.0, py: 6.0, gap: 6.0, align: .Center, radius: 5.0, edge: rune.ring(1.0), tint: rune.motion.SETTLE }
+    if b.off {
+        el.fill = hse.theme.BLACK
+        el.line = hse.theme.LINE.alpha(0.55)
+    } else {
+        el.sink = 0.98
+        el.fill = hse.theme.DARK_INK
+        el.hover = hse.theme.SURFACE_HOVERED
+        el.press = hse.theme.SURFACE_ACTIVE
+        el.glow = CANDLELIGHT
+        el.line = hse.theme.LINE
+        el.line_hover = hse.theme.OLD_BRASS.alpha(0.6)
+    }
+    u.press(el, on) { mut u =>
+        let to: rune.Color = if b.off { ink } else { hse.theme.PARCHMENT }
+        if b.icon.len() > 0 { u.icon(b.icon, 13.0, ink, to) }
+        u.text(b.label, rune.Words { style: hse.theme.LABEL, color: ink, lit: to })
+    }
+}
+
+pub fn danger(mut u: rune.Ui<hse.Msg>, b: Button, move on: hse.Msg) {
+    u.press(rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: b.help.clone(), focusable: true, sink: 0.98, h: b.h, px: 11.0, py: 6.0, align: .Center, middle: true, radius: 5.0, fill: hse.theme.DANGER_FILL, hover: hse.theme.DANGER_HOVERED, press: hse.theme.DANGER_ACTIVE, edge: rune.ring(1.0), line: hse.theme.DARK_INK.mix(hse.theme.DANGER, 0.62) }, on) { mut u =>
+        u.text(b.label, words(hse.theme.LABEL, hse.theme.PARCHMENT))
+    }
+}
+
+pub fn link(mut u: rune.Ui<hse.Msg>, b: Button, color: rune.Color, move on: hse.Msg) {
+    u.press(rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: b.help.clone(), focusable: true, sink: 0.97, px: 5.0, py: 4.0, gap: 5.0, align: .Center, radius: 4.0, hover: hse.theme.SURFACE_HOVERED }, on) { mut u =>
+        u.text(b.label, lit(hse.theme.LABEL, color))
+    }
+}
+
+pub fn ghost(mut u: rune.Ui<hse.Msg>, b: Button, color: rune.Color, move on: hse.Msg) { square(mut u, b, 26.0, 13.0, color, hse.theme.PARCHMENT, on) }
+
+/// What a page can do besides its main thing, as a picture that says its name when pointed at.
+pub fn tool(mut u: rune.Ui<hse.Msg>, b: Button, move on: hse.Msg) { square(mut u, b, 30.0, 15.0, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT, on) }
+
+fn square(mut u: rune.Ui<hse.Msg>, b: Button, side: f32, size: f32, color: rune.Color, to: rune.Color, move on: hse.Msg) {
+    let ink: rune.Color = if b.off { color.alpha(0.42) } else { color }
+    let el: rune.El = rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: if b.off { b.why.clone() } else if b.help.len() > 0 { b.help.clone() } else { b.label.clone() }, disabled: b.off, focusable: !b.off, w: side, h: side, align: .Center, middle: true, radius: 5.0 }
+    if !b.off { el.sink = 0.94; el.hover = hse.theme.SURFACE_HOVERED }
+    u.press(el, on) { mut u =>
+        u.icon(b.icon, size, ink, if b.off { ink } else { to })
+    }
+}
+
+/// Red only once it is pointed at.
+pub fn discard(mut u: rune.Ui<hse.Msg>, b: Button, move on: hse.Msg) { square(mut u, b, 26.0, 13.0, hse.theme.DIM, hse.theme.DANGER, on) }
+
+pub fn answers(mut u: rune.Ui<hse.Msg>, a: hse.Ask, yes: str, help: str) { answers_tall(mut u, a, yes, help, rune.AUTO) }
+
+pub fn answers_tall(mut u: rune.Ui<hse.Msg>, a: hse.Ask, yes: str, help: str, h: f32) {
+    let key: str = a.key()
+    u.el(rune.El { key: "$key-confirm-row", gap: 6.0, align: .Center, enter: .Grow }) { mut u =>
+        danger(mut u, Button { key: "$key-confirm", label: yes.clone(), help: help.clone(), h }, .Sure { what: a.clone() })
+        surface(mut u, Button { key: "$key-cancel", label: "Cancel", h }, .Never { what: a.clone() })
+    }
+}
+
+pub fn ask_link(mut u: rune.Ui<hse.Msg>, s: hse.State, move a: hse.Ask, label: str, yes: str) {
+    if s.asks(a) { answers(mut u, a, yes, "") } else {
+        u.press(rune.El { key: a.key(), role: .Button, label: label.clone(), focusable: true, sink: 0.97, px: 5.0, py: 4.0, radius: 4.0, hover: hse.theme.SURFACE_HOVERED }, .Ask { what: a }) { mut u => u.text(label, rune.Words { style: hse.theme.LABEL, color: hse.theme.DIM, lit: hse.theme.DANGER }) }
+    }
+}
+
+pub fn ask_icon(mut u: rune.Ui<hse.Msg>, s: hse.State, move a: hse.Ask, label: str, yes: str, icon: str) {
+    if s.asks(a) { answers(mut u, a, yes, "") } else { discard(mut u, Button { key: a.key(), label: label.clone(), icon: icon.clone() }, .Ask { what: a }) }
+}
+
+pub fn rail(mut u: rune.Ui<hse.Msg>, label: str, sunk: bool, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { role: .Radios, label: label.clone(), px: 2.0, py: 2.0, gap: 2.0, align: .Center, bed: true, smooth: rune.motion.SETTLE, radius: 5.0, fill: if sunk { hse.theme.BLACK } else { hse.theme.DARK_INK }, edge: rune.ring(1.0), line: hse.theme.LINE }, body)
+}
+
+/// `group` names what they are options of.
+pub fn option(mut u: rune.Ui<hse.Msg>, group: str, b: Button, text: str, active: bool, move on: hse.Msg) {
+    let el: rune.El = rune.El { key: b.key.clone(), role: .Radio, label: b.label.clone(), help: if b.off { b.why.clone() } else { b.help.clone() }, checked: .Some(active), focusable: active && !b.off, disabled: b.off, grow: 1.0, px: 9.0, py: 5.0, gap: 5.0, align: .Center, middle: true, radius: 4.0 }
+    if !b.off && !active { el.hover = hse.theme.SURFACE_HOVERED; el.glow = CANDLELIGHT }
+    let faint: rune.Color = hse.theme.DIM.alpha(if b.off { 0.72 } else { 1.0 })
+    u.press(el, on) { mut u =>
+        if active { u.bare(rune.El { float: true, pin: [0.0, 0.0, 0.0, 0.0], radius: 4.0, fill: hse.theme.SURFACE_SELECTED.alpha(if b.off { 0.45 } else { 1.0 }), smooth: rune.motion.SNAP, glide: "$group-pill" }) }
+        if b.icon.len() > 0 { u.icon(b.icon, 11.0, faint, faint) }
+        u.text(text, if b.off { words(hse.theme.LABEL, faint) } else { lit(hse.theme.LABEL, if active { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }) })
+    }
+}
+
+pub fn editions(mut u: rune.Ui<hse.Msg>, s: hse.State, prefix: str) {
+    rail(mut u, "Game edition", true) { mut u =>
+        for e in hse.EDITIONS { option(mut u, prefix, Button { key: "$prefix-${e.slug()}", label: e.short(), off: s.busy() }, e.short(), s.settings.edition == e, .PickEdition { edition: e }) }
+    }
+}
+
+pub fn channels(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    rail(mut u, "Release channel", false) { mut u =>
+        for c in hse.CHANNELS {
+            let locked: bool = c == .ClosedTest && !s.closed_test_open()
+            let label: str = if locked { "Closed Test (supporter early access)" } else { c.title() }
+            option(mut u, "home-ch", Button { key: "home-ch-${c.folder()}", label, icon: if locked { hse.icons.LOCK } else { "" }, help: if locked { c.locked() } else { c.expect() }, off: s.busy() }, c.title(), s.settings.channel == c, .PickChannel { channel: c })
+        }
+    }
+}
+
+pub fn tag(mut u: rune.Ui<hse.Msg>, text: str, move el: rune.El, move words: rune.Words) { u.el(el) { mut u => u.text(text, words.clone()) } }
+
+fn pill(help: str, fill: rune.Color, line: rune.Color) -> rune.El { rune.El { help: help.clone(), px: 7.0, py: 2.0, radius: 4.0, fill, edge: rune.ring(1.0), line } }
+
+pub fn in_stable(mut u: rune.Ui<hse.Msg>, version: str) {
+    let v: str = hse.text.after(version.trim(), "v") ?? version.trim()
+    tag(mut u, if v.len() == 0 { "In Stable" } else { "In Stable · v$v" }, pill("", hse.theme.DARK_INK.mix(hse.theme.SUCCESS, 0.06), hse.theme.SUCCESS.alpha(0.58)), words(hse.theme.LABEL, hse.theme.SUCCESS))
+}
+
+pub fn experiment(mut u: rune.Ui<hse.Msg>) {
+    tag(mut u, "Experiment", pill("May change before Stable", hse.theme.DARK_INK.mix(hse.theme.BRASS, 0.06), hse.theme.BRASS.alpha(0.58)), words(hse.theme.LABEL, hse.theme.BRASS))
+}
+
+pub fn app_role(mut u: rune.Ui<hse.Msg>, name: str) {
+    tag(mut u, name, pill("", hse.theme.DARK_INK.mix(hse.theme.WAX, 0.24), hse.theme.DARK_INK.mix(hse.theme.DANGER, 0.58)), words(hse.theme.LABEL, hse.theme.PARCHMENT))
+}
+
+pub fn community_role(mut u: rune.Ui<hse.Msg>, name: str) {
+    tag(mut u, name, pill("", hse.theme.DARK_INK.mix(hse.theme.BRASS, 0.06), hse.theme.BRASS.alpha(0.42)), words(hse.theme.LABEL, hse.theme.BRASS))
+}
+
+pub fn switch(mut u: rune.Ui<hse.Msg>, b: Button, on: bool, small: bool, move to: hse.Msg) {
+    let (w, h, knob, far): (f32, f32, f32, f32) = if small { (30.0, 16.0, 12.0, 16.0) } else { (36.0, 20.0, 16.0, 18.0) }
+    let (fill, line) = if b.off { (hse.theme.BLACK, hse.theme.LINE.alpha(0.55)) } else if on { (hse.theme.BRASS_FILL, hse.theme.OLD_BRASS) } else { (hse.theme.SURFACE, hse.theme.DIM) }
+    let move_by: rune.motion.Curve = if b.off { rune.motion.Curve.Now } else { rune.motion.SNAP }
+    u.press(rune.El { key: b.key.clone(), role: .Switch, label: b.label.clone(), help: b.help.clone(), checked: .Some(on), focusable: !b.off, disabled: b.off, w, h: 24.0, align: .Center, middle: true }, to) { mut u =>
+        u.el(rune.El { w, h, radius: h * 0.5, fill, edge: rune.ring(1.0), line, smooth: move_by }) { mut u =>
+            u.bare(rune.El { float: true, pin: [if on { far } else { 2.0 }, 2.0, rune.FREE, rune.FREE], w: knob, h: knob, radius: knob * 0.5, fill: if b.off { hse.theme.DIM.alpha(0.45) } else { hse.theme.PARCHMENT }, smooth: move_by })
+        }
+    }
+}
+
+pub fn plain_row(key: str, last: bool) -> rune.El { rune.El { key: key.clone(), wide: 1.0, py: 10.0, gap: 10.0, align: .Center, edge: if last { rune.ring(0.0) } else { rune.rule(1.0) }, line: hse.theme.LINE } }
+
+pub fn list_row(key: str, chosen: bool) -> rune.El {
+    let el: rune.El = rune.El { key: key.clone(), role: .Option, checked: .Some(chosen), focusable: true, wide: 1.0, px: 10.0, py: 9.0, gap: 10.0, align: .Center, radius: 5.0 }
+    if chosen { el.fill = hse.theme.SURFACE_SELECTED }
+    el.hover = if chosen { hse.theme.SURFACE_SELECTED } else { hse.theme.SURFACE_HOVERED }
+    el.tint = rune.motion.SNAP
+    el.glow = CANDLELIGHT
+    el
+}
+
+pub fn sheet(pad: f32) -> rune.El { rune.El { col: true, wide: 1.0, px: pad, py: pad, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE } }
+
+/// Holds `list_row`s.
+pub fn shelf(label: str) -> rune.El {
+    let el: rune.El = sheet(4.0)
+    el.label = label.clone()
+    el.gap = 2.0
+    el.cascade = ROW_STEP
+    el
+}
+
+/// Holds `plain_row`s.
+pub fn board(label: str) -> rune.El {
+    let el: rune.El = sheet(0.0)
+    el.label = label.clone()
+    el.px = 14.0
+    el.cascade = ROW_STEP
+    el
+}
+
+pub struct Input { pub field: hse.Field, pub label: str, pub hint: str, pub style: rune.layout.Style = hse.theme.SECOND, pub icon: str = "", pub ink: rune.Color = hse.theme.DIM, pub gap: f32 = 4.0, pub clear: str = "", pub auto: bool = false }
+
+pub fn input(mut u: rune.Ui<hse.Msg>, s: hse.State, move el: rune.El, i: Input, after: |mut rune.Ui<hse.Msg>| -> ()) {
+    el.h = 32.0
+    el.px = 10.0
+    el.gap = 8.0
+    el.align = .Center
+    el.radius = 5.0
+    el.fill = hse.theme.DARK_INK
+    el.edge = rune.ring(1.0)
+    el.line = hse.theme.LINE
+    let (key, text): (str, str) = (i.field.key(), s.text(i.field))
+    u.el(el) { mut u =>
+        if i.icon.len() > 0 { u.icon(i.icon, 13.0, i.ink, i.ink) }
+        u.el(rune.El { grow: 1.0, min_w: 0.0, gap: i.gap, align: .Center }) { mut u =>
+            u.field(rune.El { key: key.clone(), role: .Input, label: i.label.clone(), focusable: true, autofocus: i.auto, grow: 1.0, min_w: 0.0, py: 6.0 }, text, i.hint, words(i.style, hse.theme.PARCHMENT), hse.theme.DIM, .Type { field: i.field })
+            if i.clear.len() > 0 && text.len() > 0 { ghost(mut u, Button { key: "$key-clear", label: i.clear.clone(), icon: hse.icons.CROSS }, hse.theme.DIM, .Blank { field: i.field }) }
+            after(mut u)
+        }
+    }
+}
+
+pub fn drop_here(mut u: rune.Ui<hse.Msg>, text: str) {
+    u.el(rune.El { key: "drop-here", enter: .Grow, wide: 1.0, px: 12.0, py: 8.0, gap: 8.0, align: .Center, radius: 5.0, fill: hse.theme.SURFACE_SELECTED, edge: rune.ring(1.0), line: hse.theme.BRASS }) { mut u =>
+        u.icon(hse.icons.UPLOAD, 13.0, hse.theme.PARCHMENT, hse.theme.PARCHMENT)
+        u.text(text, words(hse.theme.SECOND, hse.theme.PARCHMENT))
+    }
+}
+
+pub fn size(bytes: u64) -> str {
+    if bytes >= 1024 * 1024 { return megabytes(bytes) }
+    if bytes >= 1024 { kilobytes(bytes) } else { "$bytes B" }
+}
+pub fn megabytes(bytes: u64) -> str { "${one_place(bytes.to_f64() / 1048576.0)} MB" }
+pub fn kilobytes(bytes: u64) -> str { "${one_place(bytes.to_f64() / 1024.0)} KB" }
+fn one_place(x: f64) -> str { let t: u64 = (x * 10.0).round().to_u64(); "${t / 10}.${t % 10}" }
+
+pub fn cut(s: str, most: u64) -> str {
+    if hse.text.chars(s) <= most { return s.clone() }
+    let (n, at, space): (u64, u64, u64) = (0, 0, 0)
+    while n < most - 1 {
+        at += 1
+        while at < s.len() && !s.is_char_boundary(at) { at += 1 }
+        n += 1
+        if n > (most - 1) / 2 && s.byte(at) == ' ' { space = at }
+    }
+    let to: u64 = if space > 0 { space } else { at }
+    let kept: str = s[0..to].clone()
+    "${kept.trim()}…"
+}
+
+pub fn short_path(path: str) -> str {
+    let parts: Vec<str> = std.text.split(path, "\\")
+    let n: u64 = parts.len()
+    if n <= 4 { return path.clone() }
+    for i in 0..n - 1 { if parts[i].eq_ignore_ascii_case("common") { return "${parts[0]}\\…\\${parts[i + 1]}\\…\\${parts[n - 1]}" } }
+    "${parts[0]}\\…\\${parts[n - 2]}\\${parts[n - 1]}"
+}

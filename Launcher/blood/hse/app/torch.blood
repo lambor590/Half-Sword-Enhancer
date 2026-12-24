@@ -1,0 +1,165 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Flame { Amber, Ghost, Greek }
+pub fn Flame.next(f: Flame) -> Flame { match f { .Amber => .Ghost, .Ghost => .Greek, .Greek => .Amber } }
+
+const CRIES: [str; 8] = ["Ragamuffin!", "Flibbertigibbet!", "Hedge-born!", "Mangy cur!", "By God's bones!", "Zounds!", "Scoundrel!", "Varlet!"]
+
+const IGNITE: f64 = 2.45
+const FLARE: f64 = 0.85
+const TURN: f64 = 1.35
+const SNUFF: f64 = 0.72
+const RELIGHT: f64 = 0.90
+
+@derive(Copy)
+struct Streak { count: u32 = 0, last: f64 = 0.0 }
+
+fn Streak.hit(mut s: Streak, now: f64) -> bool {
+    s.count = if s.count > 0 && now - s.last <= 1.8 { s.count + 1 } else { 1 }
+    s.last = now
+    if s.count < 5 { return false }
+    s.count = 0
+    true
+}
+
+pub struct Torch {
+    pub lit: f32 = 1.0
+    lit_from: Option<f64> = .None
+    flare_from: Option<f64> = .None
+    pub flame: Flame = Flame.Amber
+    pub flame_was: Flame = Flame.Amber
+    pub flame_from: Option<f64> = .None
+    pub out: bool = false
+    pub out_from: Option<f64> = .None
+    dim_was: f32 = 0.0
+    pub wind: f32 = 1.0
+    held: Option<f32> = .None
+    presses: Streak = Streak {}
+    credits: Streak = Streak {}
+    cry: u64 = 0
+    konami: u64 = 0
+}
+
+fn since(from: Option<f64>, now: f64, seconds: f64) -> f32 { if from is .Some(t) { ((now - t).max(0.0) / seconds).min(1.0).to_f32() } else { 1.0 } }
+
+pub const VEILED: f32 = 0.72
+pub const UNVEILED: f32 = 0.92
+
+pub fn Torch.turned(t: Torch, now: f64) -> f32 { if t.flame_was == t.flame { 1.0 } else { since(t.flame_from, now, TURN) } }
+pub fn Torch.phase(t: Torch, now: f64) -> f32 { since(t.out_from, now, if t.out { SNUFF } else { RELIGHT }) }
+/// The wind that puts it out: -1 from the right, 1 from the left, 0 for none.
+pub fn Torch.gust(t: Torch, now: f64) -> f32 { if t.out && t.phase(now) < 0.999 { t.wind } else { 0.0 } }
+
+/// 0 while it burns, 1 when only embers are left.
+pub fn Torch.dim(t: Torch, now: f64) -> f32 {
+    if t.out_from is .None { return if t.out { 1.0 } else { 0.0 } }
+    let p: f32 = t.phase(now)
+    if t.out { return t.dim_was + (1.0 - t.dim_was) * p * p * (3.0 - 2.0 * p) }
+    // Struck in the dark, it takes a moment to catch.
+    let caught: f32 = ((if t.dim_was > 0.65 { p - 0.06 } else { p }) / 0.44).max(0.0).min(1.0)
+    t.dim_was * (1.0 - caught) * (1.0 - caught) * (1.0 - caught)
+}
+
+pub fn Torch.flare(t: Torch, now: f64) -> f32 {
+    let .Some(from) = t.flare_from else { return 0.0 }
+    let dt: f32 = (now - from).max(0.0).to_f32()
+    if dt >= FLARE.to_f32() { return 0.0 }
+    let fall: f32 = (1.0 - (dt - 0.10).max(0.0) / 0.75).max(0.0)
+    (dt / 0.12).min(1.0) * fall * fall
+}
+
+pub fn Torch.busy(t: Torch, now: f64) -> bool { t.lit < 1.0 || t.flare(now) > 0.001 || t.turned(now) < 0.999 || t.phase(now) < 0.999 }
+
+pub fn Torch.tick(mut t: Torch, now: f64) {
+    if t.lit >= 1.0 { return }
+    if t.lit_from is .None { t.lit_from = .Some(now) }
+    t.lit = since(t.lit_from, now, IGNITE)
+}
+
+/// How much of the window it leaves dark: all of it, the page or nothing.
+pub fn Torch.veil(t: Torch) -> u32 { if t.lit < VEILED { 0 } else if t.lit < UNVEILED { 1 } else { 2 } }
+
+pub fn Torch.settle(mut t: Torch) -> bool {
+    if t.lit >= 1.0 { return false }
+    t.lit = 1.0
+    true
+}
+
+pub fn Torch.poke(mut t: Torch, now: f64) {
+    if t.out { t.relight(now) } else if t.presses.hit(now) { t.turn(t.flame.next(), now) }
+    t.flare_from = .Some(now)
+}
+
+pub fn Torch.hold(mut t: Torch, x: f32, dragged: bool, now: f64) {
+    if !dragged {
+        t.held = if t.out { .None } else { .Some(x) }
+        t.poke(now)
+    } else if t.held is .Some(from) && (x - from).abs() >= 22.0 {
+        t.held = .None
+        t.snuff(x - from, now)
+    }
+}
+
+pub fn Torch.still(t: Torch) -> Torch { Torch { flame: t.flame, flame_was: t.flame, out: t.out } }
+
+fn Torch.shift(mut t: Torch, out: bool, now: f64) {
+    t.dim_was = t.dim(now)
+    t.out = out
+    t.out_from = .Some(now)
+    t.presses.count = 0
+}
+
+fn Torch.relight(mut t: Torch, now: f64) { if t.out { t.shift(false, now) } }
+
+fn Torch.looks(t: Torch, now: f64) -> Flame { if t.turned(now) < 0.5 { t.flame_was } else { t.flame } }
+
+fn Torch.turn(mut t: Torch, to: Flame, now: f64) {
+    if t.flame != to {
+        t.flame_was = t.looks(now)
+        t.flame = to
+        t.flame_from = .Some(now)
+    }
+    t.relight(now)
+    t.flare_from = .Some(now)
+}
+
+pub fn Torch.snuff(mut t: Torch, wind: f32, now: f64) {
+    if t.out { return }
+    t.wind = if wind < 0.0 { -1.0 } else { 1.0 }
+    t.shift(true, now)
+    t.flare_from = .None
+}
+
+pub fn Torch.credit(mut t: Torch, now: f64) { if t.credits.hit(now) { t.turn(if t.flame == .Ghost { .Amber } else { .Ghost }, now) } }
+
+pub fn Torch.shout(t: Torch) -> Option<str> { if t.cry == 0 { .None } else { .Some(CRIES[t.cry - 1].clone()) } }
+
+const KONAMI: [i32; 10] = [rune.KEY_UP, rune.KEY_UP, rune.KEY_DOWN, rune.KEY_DOWN, rune.KEY_LEFT, rune.KEY_RIGHT, rune.KEY_LEFT, rune.KEY_RIGHT, 0x42, 0x41]
+
+pub fn Torch.wants(t: Torch, key: i32) -> bool { t.konami >= 4 && KONAMI[t.konami] == key }
+
+pub fn Torch.shout_next(mut t: Torch, now: f64) {
+    t.konami = 0
+    t.cry = (t.cry + 1) % 9
+    if !t.out { t.flare_from = .Some(now) }
+}
+
+pub fn Torch.key(mut t: Torch, key: i32, now: f64) {
+    if key == KONAMI[t.konami] {
+        t.konami += 1
+        if t.konami == 10 {
+            t.shout_next(now)
+        }
+    } else if key == rune.KEY_UP { t.konami = if t.konami >= 2 { 2 } else { 1 } } else { t.konami = 0 }
+}
+
+pub fn Torch.lose(mut t: Torch) { t.konami = 0 }
+
+pub fn Torch.strange(t: Torch) -> bool { t.flame != .Amber || t.out || t.cry > 0 }
+
+pub fn Torch.reset(mut t: Torch, now: f64) {
+    t.turn(.Amber, now)
+    t.cry = 0
+    t.konami = 0
+}

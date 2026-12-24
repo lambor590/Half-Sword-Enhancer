@@ -1,0 +1,58 @@
+namespace hse
+
+@derive(Eq)
+pub enum Call {
+    Come
+    Import { code: str }
+    Play { edition: Option<Edition>, vanilla: bool }
+    Open { tab: Tab }
+}
+
+pub fn is_link(text: str) -> bool { hse.text.after_fold(text, "hse://") is .Some(_) }
+
+/// `hse://import/HSE1-W-…`, `hse://play/full/vanilla`, `hse://open/armory`.
+pub fn Call.parse(link: str) -> Option<Call> {
+    let l: str = link.trim_matches("\" \t\r\n").clone()
+    if !is_link(l) { return .None }
+    let after: str = l[6..].clone()
+    let asked: str = after.trim_matches("/").clone()
+    if asked.len() == 0 { return .Some(.Come) }
+    let cut: u64 = asked.find("/") ?? asked.len()
+    let word: str = asked[0..cut].clone()
+    let verb: str = word.ascii_lower_str()
+    let what: str = if cut < asked.len() { asked[cut + 1..].clone() } else { "" }
+    match verb {
+        "focus" => .Some(.Come)
+        "import" => {
+            if what.len() == 0 { return .None }
+            let code: str = ""
+            std.enc.push_percent_decode_lossy(mut code, what)
+            .Some(.Import { code })
+        }
+        "play" => {
+            match what.ascii_lower_str() {
+                "" => .Some(.Play { edition: .None, vanilla: false })
+                "vanilla" => .Some(.Play { edition: .None, vanilla: true })
+                "full" => .Some(.Play { edition: .Some(.Full), vanilla: false })
+                "demo" => .Some(.Play { edition: .Some(.Demo), vanilla: false })
+                "full/vanilla" => .Some(.Play { edition: .Some(.Full), vanilla: true })
+                "demo/vanilla" => .Some(.Play { edition: .Some(.Demo), vanilla: true })
+                _ => .None
+            }
+        }
+        "open" => {
+            for t in TABS { if t.title().eq_ignore_ascii_case(what) { return .Some(.Open { tab: t }) } }
+            if what.eq_ignore_ascii_case("profiles") { .Some(.Open { tab: .Features }) } else { .None }
+        }
+        _ => .None
+    }
+}
+
+test "links say what to do" {
+    assert Call.parse("hse://") == .Some(.Come) && Call.parse("HSE://focus/") == .Some(.Come)
+    assert Call.parse("\"hse://import/HSE1%2DW-a%20b\"") == .Some(.Import { code: "HSE1-W-a b" })
+    assert Call.parse("hse://play/Demo/vanilla") == .Some(.Play { edition: .Some(.Demo), vanilla: true })
+    assert Call.parse("hse://play") == .Some(.Play { edition: .None, vanilla: false })
+    assert Call.parse("hse://open/doctor") == .Some(.Open { tab: .Doctor })
+    for bad in ["hse://import/", "hse://play/other", "hse://open/x", "http://open/home", "hse:/", "C:\\abñ", ""] { assert Call.parse(bad) is .None }
+}

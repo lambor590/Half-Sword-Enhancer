@@ -1,0 +1,47 @@
+namespace hse.http_tests
+
+fn refused(url: str) -> str needs { hse.http.WinHttp, std.sys.Clock } {
+    let web: hse.http.Web = hse.http.Web.open("test")
+    try { let _ = web.fetch(hse.http.Ask { url: url.clone(), tries: 1 }) { _, _ => true }?; "" } catch { hse.Trouble { text, .. } => text }
+}
+
+test "asks only over https" {
+    provide { hse.http.WinHttp, std.sys.Clock.Live } {
+        for url in ["http://a.test/", "file:///C:/x", "https://user@a.test/", "https://", "https:///x", "https://a.test:x/", "https://a.test\\@b.test/", "https://ä.test/", "https://a.test/\r\nx", "nothing"] { assert refused(url).len() > 0 }
+    }
+}
+
+fn led(from: str, to: str) -> str {
+    try {
+        let at: hse.http.At = hse.http.https(from)?.turn(to)?
+        "${at.host}:${at.port}${at.path}"
+    } catch { hse.http.Miss { .. } => "" }
+}
+
+test "a redirect leads where it says" {
+    let from: str = "https://a.test/one/two?q=1#part"
+    assert led(from, "https://B.test:8443?x=1") == "B.test:8443/?x=1"
+    assert led(from, "//b.test/x") == "b.test:443/x"
+    assert led(from, "/x?y=https://c.test/") == "a.test:443/x?y=https://c.test/"
+    assert led(from, "x") == "a.test:443/one/x"
+    assert led(from, "?q=2") == "a.test:443/one/two?q=2"
+    assert led(from, "http://b.test/") == "" && led(from, "javascript:x") == "" && led(from, "//u@b.test/") == ""
+}
+
+test "stops when told to" {
+    provide { hse.http.WinHttp, std.sys.Clock.Live } {
+        let web: hse.http.Web = hse.http.Web.open("test")
+        let why: hse.Why = try { let _ = web.fetch(hse.http.Ask { url: "https://a.invalid/" }) { _, _ => false }?; .Other } catch { hse.Trouble { why, .. } => why }
+        assert why == .Cancelled
+    }
+}
+
+test "only our own releases are taken" {
+    provide { hse.http.WinHttp, std.sys.Clock.Live } {
+        let web: hse.http.Web = hse.http.Web.open("test")
+        for url in ["https://a.invalid/x.zip", "https://github.com/lambor590/Half-Sword-Enhancer-/releases/download/v1/x.zip", "https://github.com/lambor590/Half-Sword-Enhancer/releases/download/../../../x/y"] {
+            let why: hse.Why = try { let _ = hse.feed.asset(web, url) { _, _ => true }?; .Other } catch { hse.Trouble { why, .. } => why }
+            assert why == .Unverified
+        }
+    }
+}

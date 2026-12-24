@@ -1,0 +1,267 @@
+namespace rune
+
+@derive(Copy, Eq)
+enum Did { Save, Pick { n: u32 }, Typed, Close, Under }
+
+fn shown(open: bool, text: str) -> Ui<Did> needs { rune.Win } {
+    let u: Ui<Did> = Ui { scene: Scene.new(rune.fonts.Fonts { sans: ["Segoe UI"] }, 1.0) }
+    u.scene.size = [400.0, 300.0]
+    u.scene.calm = true
+    u.again(open, text)
+    u
+}
+
+fn Ui.again(mut u: Ui<Did>, open: bool, text: str) needs { rune.Win } {
+    let words: Words = Words { style: rune.layout.Style { size: 13.0, line: 18.0 }, color: rune.CLEAR }
+    u.begin()
+    u.el(El { col: true, wide: 1.0, tall: 1.0 }) { mut u =>
+        u.press(El { key: "save", h: 20.0, sink: 0.9 }, Did.Save) { mut u => u.bare(El { fill: words.color }) }
+        u.el(El { h: 20.0, role: .Radios }) { mut u =>
+            for n in 0..3 { u.press(El { key: "pick-$n", w: 50.0, role: .Radio, checked: .Some(n == 1) }, Did.Pick { n: n.to_u32() }) { _ => } }
+        }
+        u.field(El { key: "name", h: 20.0 }, text, "", words.clone(), rune.CLEAR, Did.Typed)
+        u.el(El { key: "long", h: 100.0, col: true, scroll: true }) { mut u => u.bare(El { h: 500.0 }) }
+        if open {
+            u.press(El { key: "back", float: true, pin: [0.0, 0.0, 0.0, 0.0] }, Did.Close) { _ => }
+            u.el(El { key: "sheet", float: true, pin: [100.0, 0.0, 100.0, 200.0], role: .Dialog, enter: .Grow, fill: Color { r: 1.0, a: 1.0 } }) { mut u =>
+                u.press(El { key: "ok", h: 20.0, w: 50.0, autofocus: true }, Did.Save) { _ => }
+            }
+        }
+    }
+    u.scene.show()
+}
+
+fn Ui.click(mut u: Ui<Did>, open: bool, x: i32, y: i32) -> Option<Did> needs { rune.Win } {
+    u.again(open, "")
+    let _ = u.feed(Event { kind: DOWN, a: x, b: y, more: 1 })
+    u.feed(Event { kind: UP, a: x, b: y })
+}
+
+test "presses act on what is on top, on letting go" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        assert u.click(false, 10, 10) == .Some(Did.Save)
+        assert u.feed(Event { kind: DOWN, a: 10, b: 10 }) == .None
+        assert u.feed(Event { kind: UP, a: 10, b: 200 }) == .None
+        u.again(true, "")
+        assert u.click(true, 10, 10) == .Some(Did.Close)
+        assert u.click(true, 120, 60) == .None
+        assert u.click(true, 120, 10) == .Some(Did.Save)
+    }
+}
+
+test "keys move the focus, and a dialog keeps it" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        for want in ["save", "pick-1", "name", "save"] {
+            let _ = u.feed(Event { kind: KEY, a: KEY_TAB })
+            assert u.scene.focused() == want
+        }
+        let _ = u.feed(Event { kind: KEY, a: KEY_TAB })
+        assert u.feed(Event { kind: KEY, a: KEY_RIGHT }) == .Some(Did.Pick { n: 2 })
+        u.again(false, "")
+        assert u.feed(Event { kind: KEY, a: KEY_SPACE }) == .Some(Did.Pick { n: 2 })
+        u.again(true, "")
+        assert u.scene.focused() == "ok"
+        let _ = u.feed(Event { kind: KEY, a: KEY_TAB })
+        assert u.scene.focused() == "ok"
+        u.again(false, "")
+        assert u.scene.focused() == "pick-2"
+    }
+}
+
+test "a field takes text, moves by words and undoes" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "iron helm")
+        u.scene.focus("name", false)
+        u.again(false, "iron helm")
+        assert u.scene.hands.editor.range() == (0, 9)
+        let _ = u.feed(Event { kind: KEY, a: KEY_END })
+        let _ = u.feed(Event { kind: KEY, a: 0x53 })
+        assert u.feed(Event { kind: CHAR, a: 0x73 }) == .Some(Did.Typed)
+        assert u.scene.hands.editor.text == "iron helms"
+        u.again(false, "iron helms")
+        let _ = u.feed(Event { kind: KEY, a: KEY_LEFT, mods: CTRL | SHIFT })
+        assert u.feed(Event { kind: KEY, a: KEY_BACK }) == .Some(Did.Typed)
+        assert u.scene.hands.editor.text == "iron "
+        u.again(false, "iron ")
+        assert u.feed(Event { kind: KEY, a: 0x5a, mods: CTRL }) == .Some(Did.Typed)
+        u.again(false, "iron helms")
+        assert u.feed(Event { kind: KEY, a: 0x5a, mods: CTRL }) == .Some(Did.Typed)
+        assert u.scene.hands.editor.text == "iron helm"
+        assert u.feed(Event { kind: KEY, a: 0x5a, mods: CTRL }) == .None
+    }
+}
+
+test "the wheel scrolls what is under it, no further than its end" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        let _ = u.feed(Event { kind: MOVE, a: 50, b: 100 })
+        for _ in 0..9 { let _ = u.feed(Event { kind: WHEEL, a: 120, c: 3 }) }
+        let st: u64 = u.scene.state(rune.id("long"))
+        assert u.scene.states[st].scroll.to == 400.0
+    }
+}
+
+test "focus sent somewhere is only ringed for who uses the keys" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        let _ = u.click(false, 10, 10)
+        u.scene.focus("pick-0", true)
+        u.again(false, "")
+        assert u.scene.focused() == "pick-0" && !u.scene.hands.shown
+        let _ = u.feed(Event { kind: KEY, a: KEY_ESCAPE })
+        u.scene.focus("save", true)
+        u.again(false, "")
+        assert u.scene.focused() == "save" && u.scene.hands.shown
+    }
+}
+
+test "a screen reader is told what can be done, and does it" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "Ann")
+        let (all, words) = u.scene.told()
+        let field: Told = all[all.len() - 1]
+        assert field.role == 15 && field.flags == CAN_FOCUS | CAN_PRESS
+        assert std.utf16.utf16_to_utf8_lossy(words[field.value.to_u64()..(field.value + field.value_len).to_u64()]) == "Ann"
+        assert all[all[3].parent.to_u64()].role == 5 && all[3].flags & IS_CHECKED != 0
+        let id: u64 = rune.id("save")
+        assert u.feed(Event { kind: ASK, a: TO_PRESS, b: id.to_i32(), c: (id >> 32).to_i32() }) == .Some(Did.Save)
+        u.again(true, "")
+        let (sheet, _) = u.scene.told()
+        assert sheet[0].role == 13
+        u.again(true, "")
+        assert u.feed(Event { kind: ASK, a: TO_PRESS, b: id.to_i32(), c: (id >> 32).to_i32() }) is .None
+    }
+}
+
+test "what left comes back in" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        u.scene.calm = false
+        for n in 0..4 {
+            u.scene.now = n.to_f64() * 2.0
+            u.again(n % 2 == 0, "")
+            u.scene.now += 1.0
+            u.again(n % 2 == 0, "")
+            let st: u64 = u.scene.state(rune.id("sheet"))
+            assert (u.scene.states[st].enter.at(u.scene.now) - 1.0).abs() < 0.001
+            assert (u.scene.states[st].ghost.len() > 0) == (n % 2 == 0)
+        }
+    }
+}
+
+test "drawn again without a new tree, it looks as with one" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let (a, b): (Ui<Did>, Ui<Did>) = (shown(false, "Ann"), shown(false, "Ann"))
+        a.scene.calm = false
+        b.scene.calm = false
+        a.again(true, "Ann")
+        b.again(true, "Ann")
+        for n in 1i32..40 {
+            a.scene.now = n.to_f64() * 0.02
+            b.scene.now = a.scene.now
+            for e in [Event { kind: MOVE, a: n * 9, b: n * 3 }, Event { kind: if n % 3 == 0 { DOWN } else { UP }, a: n * 9, b: n * 3 }] {
+                let _ = a.feed(e)
+                let _ = b.feed(e)
+            }
+            a.again(true, "Ann")
+            b.scene.redraw()
+            assert a.scene.out.len() == b.scene.out.len() && a.scene.busy == b.scene.busy
+            for i in 0..a.scene.out.len() { assert a.scene.out[i].rect == b.scene.out[i].rect && a.scene.out[i].fill == b.scene.out[i].fill }
+        }
+    }
+}
+
+fn Ui.reading(mut u: Ui<Did>) needs { rune.Win } {
+    let more: Words = Words { style: rune.layout.Style { size: 13.0, line: 18.0 }, color: rune.CLEAR, wrap: true, marks: [Mark { at: rune.layout.Span { start: 5, end: 9 }, link: "home" }] }
+    u.begin()
+    u.el(El { key: "page", col: true, scroll: true, h: 100.0, wide: 1.0 }) { mut u =>
+        u.prose("Read more about it", more.clone(), rune.CLEAR, rune.CLEAR) { to => if to == "home" { Did.Save } else { Did.Close } }
+        u.bare(El { h: 500.0 })
+    }
+    u.scene.show()
+}
+
+test "a link is pressed on its words only, or with the keyboard" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        let places: [(i32, i32, bool); 4] = [(45, 9, true), (5, 9, false), (120, 9, false), (45, 30, false)]
+        for (x, y, on) in places {
+            u.reading()
+            let _ = u.feed(Event { kind: DOWN, a: x, b: y, more: 1 })
+            assert u.feed(Event { kind: UP, a: x, b: y }) == if on { .Some(Did.Save) } else { .None }
+        }
+        u.reading()
+        let _ = u.feed(Event { kind: KEY, a: KEY_TAB })
+        assert u.feed(Event { kind: KEY, a: KEY_ENTER }) == .Some(Did.Save)
+    }
+}
+
+test "tabs in a column go up and down, and side by side they don't" {
+    provide { rune.Win, std.sys.SystemFs } {
+        for col in [true, false] {
+            let u: Ui<Did> = Ui { scene: Scene.new(rune.fonts.Fonts { sans: ["Segoe UI"] }, 1.0) }
+            u.scene.size = [400.0, 300.0]
+            u.begin()
+            u.el(El { role: .Tabs, col }) { mut u =>
+                for n in 0..3 { u.press(El { key: "tab-$n", w: 50.0, h: 20.0, role: .Tab, checked: .Some(n == 0) }, Did.Pick { n: n.to_u32() }) { _ => } }
+            }
+            u.scene.show()
+            let _ = u.feed(Event { kind: KEY, a: KEY_TAB })
+            assert u.feed(Event { kind: KEY, a: if col { KEY_RIGHT } else { KEY_DOWN } }) == .None
+            assert u.feed(Event { kind: KEY, a: if col { KEY_DOWN } else { KEY_RIGHT } }) == .Some(Did.Pick { n: 1 })
+        }
+    }
+}
+
+fn Ui.come(mut u: Ui<Did>, n: u64, now: f64) needs { rune.Win } {
+    u.scene.now = now
+    u.begin()
+    u.el(El { col: true, wide: 1.0, tall: 1.0, cascade: 0.1 }) { mut u => for i in 0..n { u.bare(El { key: "row-$i", h: 10.0 }) } }
+    u.scene.show()
+}
+
+fn Ui.come_far(mut u: Ui<Did>, i: u64) -> f32 { u.scene.states[u.scene.state(rune.id("row-$i"))].enter.at(u.scene.now) }
+
+test "a cascade brings its children in one after another, once" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        u.scene.calm = false
+        u.come(3, 5.0)
+        u.come(3, 5.25)
+        assert u.come_far(0) > u.come_far(1) && u.come_far(1) > 0.0 && u.come_far(2) == 0.0
+        u.come(3, 8.0)
+        u.come(4, 8.1)
+        assert u.come_far(0) > 0.999 && u.come_far(3) == 0.0
+        u.come(4, 8.3)
+        assert u.come_far(3) > 0.5
+    }
+}
+
+const PICKED: Color = Color { r: 1.0, a: 1.0 }
+
+fn Ui.pick(mut u: Ui<Did>, on: u64, now: f64) needs { rune.Win } {
+    u.scene.now = now
+    u.begin()
+    u.el(El { wide: 1.0, tall: 1.0, bed: true }) { mut u =>
+        for i in 0..2 {
+            u.el(El { w: 100.0, fill: Color { g: 1.0, a: 1.0 } }) { mut u =>
+                if i == on { u.bare(El { float: true, pin: [0.0, 0.0, 0.0, 0.0], fill: PICKED, glide: "mark", smooth: rune.motion.SNAP }) }
+            }
+        }
+    }
+    u.scene.show()
+}
+
+test "what glides stretches on its way, under what it passes" {
+    provide { rune.Win, std.sys.SystemFs } {
+        let u: Ui<Did> = shown(false, "")
+        u.scene.calm = false
+        u.pick(0, 1.0)
+        u.pick(1, 2.0)
+        u.pick(1, 2.06)
+        let it: Instance = u.scene.out[0]
+        assert it.fill == PICKED.premul(1.0) && it.rect[0] > 0.0 && it.rect[0] < 100.0 && it.rect[2] > 101.0
+    }
+}

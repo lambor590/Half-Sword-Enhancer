@@ -1,0 +1,137 @@
+namespace hse
+
+@derive(Eq)
+pub struct Opened {
+    pub link: str = ""
+    pub after: u32 = 0
+    pub installer: str = ""
+    pub portable: bool = false
+    pub uninstall: bool = false
+}
+
+/// A link comes from any web page, so nothing after it counts.
+fn Opened.parse(args: [str]) -> Opened {
+    let o: Opened = Opened {}
+    let i: u64 = 0
+    while i < args.len() {
+        if is_link(args[i]) {
+            o.link = args[i].clone()
+            return o
+        }
+        match args[i] {
+            "--portable" => o.portable = true
+            "--uninstall" => o.uninstall = true
+            "--wait-pid" => { if i + 1 < args.len() { o.after = (hse.text.number(args[i + 1]) ?? 0).to_u32() }; i += 1 }
+            "--cleanup-installer" => { if i + 1 < args.len() { o.installer = args[i + 1].clone() }; i += 1 }
+            _ => {}
+        }
+        i += 1
+    }
+    o
+}
+
+pub fn Opened.read() -> Opened needs { std.sys.Env } {
+    Opened.parse(std.os.args())
+}
+
+fn from_sources(exe: str) -> bool needs { std.sys.Fs } {
+    let dir: str = hse.files.parent(exe)
+    for _ in 0..5 {
+        for mark in ["workspace.blood", "Half Sword Enhancer.sln"] { if hse.files.is_file(hse.files.join(dir, mark)) { return true } }
+        dir = hse.files.parent(dir)
+        if dir.len() == 0 { return false }
+    }
+    false
+}
+
+fn own_id() -> u32 needs { Os } { Os.GetCurrentProcessId() }
+
+fn quoted(text: str) -> str { "\"${text.replace("\"", "")}\"" }
+
+fn install_self(o: Opened, exe: str, p: Paths) -> bool needs { Os, Desk, std.sys.Fs, std.sys.Env } {
+    let to: str = p.app_exe()
+    if o.portable || o.after != 0 || exe.eq_ignore_ascii_case(to) || from_sources(exe) { return false }
+    let bytes: Vec<u8> = hse.files.read(exe) ?? []
+    if bytes.len() == 0 { return false }
+    try { hse.files.save(to, bytes)? } catch { std.sys.IoError { .. } => return false }
+
+    let here: str = hse.files.parent(exe)
+    let temp: str = (std.sys.Env.var_non_empty("TEMP") ?? "").ascii_lower_str()
+    let args: str = "--wait-pid ${own_id()}"
+    if temp.len() == 0 || !"${here.ascii_lower_str()}\\".starts_with("$temp\\") {
+        if shortcut_in(here, to).len() > 0 { args = "$args --cleanup-installer ${quoted(exe)}" }
+    }
+    hse.links.list(to, VERSION.text(), bytes.len())
+    let _ = hse.links.take(to)
+    if o.link.len() > 0 { args = "$args ${quoted(o.link)}" }
+    hse.process.open(to, args, hse.files.parent(to), false)
+}
+
+pub fn uninstall_self(exe: str, p: Paths) needs { Os, Desk, std.sys.Fs } {
+    let menu: str = shortcut(.StartMenu, "")
+    if menu.len() > 0 { hse.files.remove(menu) }
+    hse.links.forget()
+    for dir in ["cache", "tmp", "logs"] { hse.files.remove_tree(p.at(dir)) }
+    if !exe.eq_ignore_ascii_case(p.app_exe()) {
+        hse.files.remove(p.app_exe())
+        hse.files.remove_empty(p.app())
+        return
+    }
+    // A program can't delete itself while it runs.
+    let _ = hse.process.open("cmd.exe", "/C ping 127.0.0.1 -n 2 > NUL & del /F /Q \"$exe\" & rmdir \"${p.app()}\"", "", true)
+}
+
+pub fn come_in(o: Opened, exe: str, p: Paths) -> Option<u64> needs { Os, Desk, std.sys.Fs, std.sys.Env } {
+    if o.uninstall {
+        uninstall_self(exe, p)
+        return .None
+    }
+    if o.after != 0 { let _ = hse.process.lives(o.after, 5000) }
+    let ear: u64 = hse.alone.first()
+    if ear == 0 && hse.alone.call(o.link) { return .None }
+    if install_self(o, exe, p) { return .None }
+    p.migrate()
+    .Some(ear)
+}
+
+fn sweep(installer: str, exe: str, p: Paths) needs { std.sys.Fs, std.sys.Clock } {
+    let gone: Vec<str> = ["$exe.old", "$exe.new"]
+    if installer.len() > 0 && !installer.eq_ignore_ascii_case(p.app_exe()) && !from_sources(installer) {
+        gone.push(installer.clone())
+        gone.push("$installer.old")
+    }
+    for path in gone {
+        // Windows may take a while to let go of a program that has just ended.
+        for _ in 0..10 {
+            if !hse.files.is_file(path) { break }
+            hse.files.remove(path)
+            if hse.files.is_file(path) { std.time.sleep(std.time.millis(150)) }
+        }
+    }
+    hse.files.remove_tree(p.at("tmp/updates/launcher"))
+    for e in hse.files.list(p.temp()) { for left in ["hse-dl-", "hse-extract-", "hse-ct-"] { if e.name.starts_with(left) { hse.files.remove_tree(hse.files.join(p.temp(), e.name)) } } }
+}
+
+fn replace_self(new: str, exe: str) needs { Os, std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let old: str = "$exe.old"
+    hse.files.remove(old)
+    // Windows lets a running program be renamed, though not written.
+    try { hse.files.rename(exe, old)? } catch { e => { hse.files.remove(new); fail Trouble.of(e) } }
+    let end: std.Result<(), Trouble> = try {
+        hse.files.rename(new, exe)?
+        .Ok(())
+    } catch { e => .Err(Trouble.of(e)) }
+    if end is .Ok(_) && !hse.process.open(exe, "--wait-pid ${own_id()}", hse.files.parent(exe), false) { end = .Err(Trouble { text: "Couldn't open the new launcher." }) }
+    if end is .Err(e) {
+        hse.files.remove(new)
+        hse.files.remove(exe)
+        try { hse.files.rename(old, exe)? } catch { std.sys.IoError { .. } => {} }
+        fail e.clone()
+    }
+}
+
+test "a link is the last thing heard" {
+    let o: Opened = Opened.parse(["--wait-pid", "42", "--cleanup-installer", "C:\\a b.exe", "hse://open/home", "--uninstall"])
+    assert o == Opened { link: "hse://open/home", after: 42, installer: "C:\\a b.exe" }
+    assert Opened.parse(["--uninstall"]).uninstall && Opened.parse(["--wait-pid"]).after == 0
+}

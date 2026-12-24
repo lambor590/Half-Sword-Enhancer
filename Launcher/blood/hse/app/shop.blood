@@ -1,0 +1,260 @@
+namespace hse
+
+@derive(Eq)
+pub enum Errand {
+    Scan { presets: bool, packs: bool, kit: bool }
+    Examine { copy: bool, zip: bool, told: bool }
+    ImportCode { code: str }
+    ImportPresets { from: Vec<str> }
+    ExportPresets { presets: Vec<Preset>, to: str }
+    CopyCode { preset: Preset }
+    Twin { preset: Preset }
+    Rename { preset: Preset, name: str }
+    AddPacks { from: Vec<str> }
+    TurnPacks { ids: Vec<str>, on: bool, all: bool }
+    MovePack { id: str, to: u64, said: str }
+    DropPack { id: str }
+    SaveProfile { name: str, again: bool }
+    UseProfile { profile: Profile }
+    GoBack
+    ResetBinds
+    BackUp { label: str }
+    KeepBout { bout: Bout, name: str }
+    Amend { to: Vec<(Knob, f64)> }
+    Restore { backup: Backup }
+    Delete { path: str, name: str, what: Lost }
+    Undo { it: Undo }
+}
+
+@derive(Copy, Eq)
+pub enum Lost { Preset, Profile, Backup }
+fn Lost.title(l: Lost) -> str { match l { .Preset => "Preset", .Profile => "Profile", .Backup => "Backup" } }
+
+@derive(Eq)
+pub enum Undo { File { path: str, bytes: Vec<u8>, name: str, what: Lost }, Packs { ids: Vec<str> }, Binds { config: Vec<u8> } }
+
+const LARGEST_UNDO: u64 = 4 * 1024 * 1024
+
+@derive(Eq)
+pub struct Haul {
+    pub presets: Option<Vec<Preset>> = .None
+    pub known: Vec<Fact> = []
+    pub packs: Option<Wardrobe> = .None
+    pub kit: Option<Kit> = .None
+    pub report: Option<hse.doctor.Report> = .None
+    pub tone: Tone = Tone.Success
+    pub title: str = ""
+    pub detail: str = ""
+    pub offer: Option<Offer> = .None
+    pub undo: Option<Undo> = .None
+    pub done: Option<Field> = .None
+    pub pick: str = ""
+    pub copy: str = ""
+}
+
+fn said(tone: Tone, title: str, detail: str) -> Haul { Haul { tone, title: title.clone(), detail: detail.clone() } }
+
+struct Shop { base: Base, live: bool, case: hse.doctor.Case }
+
+fn Shop.run(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.vault.Keys, std.sys.Fs, std.sys.Clock } {
+    let p: Paths = s.base.paths
+    let h: Haul = try { s.go(e)? } catch { Trouble { why, text } => {
+        let t: Trouble = Trouble { why, text }
+        let title: str = match e {
+            .ImportCode { .. } => "Invalid ShareCode"
+            .CopyCode { .. } => "Couldn't make a ShareCode"
+            .ImportPresets { .. } => "Import failed"
+            .ExportPresets { .. } | .Examine { .. } => "Export failed"
+            .Twin { .. } => "Duplicate failed"
+            .Rename { .. } => if why == .Taken { "Name already exists" } else { "Rename failed" }
+            .AddPacks { .. } => "Texture import failed"
+            .TurnPacks { .. } => "Update failed"
+            .MovePack { .. } => "Reorder failed"
+            .DropPack { .. } | .Delete { .. } => "Delete failed"
+            .SaveProfile { .. } => "Could not save profile"
+            .UseProfile { .. } => "Apply failed"
+            .GoBack | .Restore { .. } => "Restore failed"
+            .ResetBinds => "Reset failed"
+            .BackUp { .. } => "Backup failed"
+            .Amend { .. } => "Save not changed"
+            .KeepBout { .. } => "Could not save the fight"
+            .Undo { .. } => "Undo failed"
+            .Scan { .. } => "Scan failed"
+        }
+        hse.log.add(p, .Warn, "$title: ${t.text}")
+        let soft: bool = why == .Taken || e is .CopyCode { .. } || e is .SaveProfile { .. } || e is .BackUp { .. }
+        let sad: Haul = said(if soft { .Warning } else { .Danger }, title, t.say())
+        if e is .Undo { it } { sad.undo = .Some(it.clone()) }
+        if e is .UseProfile { .. } { sad.offer = .Some(.Doctor) }
+        sad
+    } }
+    let (presets, packs, kit): (bool, bool, bool) = match e {
+        .Scan { presets, packs, kit } => (presets, packs, kit)
+        .Examine { .. } | .CopyCode { .. } | .ExportPresets { .. } => (false, false, false)
+        .ImportCode { .. } | .ImportPresets { .. } | .Twin { .. } | .Rename { .. } | .KeepBout { .. } => (true, false, false)
+        .AddPacks { .. } | .TurnPacks { .. } | .MovePack { .. } | .DropPack { .. } => (false, true, false)
+        .Delete { what, .. } => (what == .Preset, false, what != .Preset)
+        .Undo { it } => match it { .File { what, .. } => (what == .Preset, false, what != .Preset), .Packs { .. } => (false, true, false), .Binds { .. } => (false, false, true) }
+        _ => (false, false, true)
+    }
+    if presets { h.presets = .Some(p.all_presets()); h.known = p.facts() }
+    if packs { h.packs = .Some(p.wardrobe()) }
+    if kit {
+        let k: Kit = p.kit()
+        for i in 0..k.backups.len() { k.backups[i].when = hse.process.local_time(k.backups[i].at) }
+        h.kit = .Some(k)
+    }
+    h
+}
+
+fn Shop.go(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.vault.Keys, std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let p: Paths = s.base.paths
+    match e {
+        .Scan { .. } => Haul {}
+        .Examine { copy, zip, told } => {
+            let case: hse.doctor.Case = hse.doctor.Case { edition: s.case.edition, channel: s.case.channel, game: s.case.game.clone(), links: s.case.links, presets: p.all_presets().len(), packs: 0 }
+            for x in p.read_packs() { if x.on { case.packs += 1 } }
+            let r: hse.doctor.Report = hse.doctor.examine(p, case)
+            for i in 0..r.falls.len() { r.falls[i].when = hse.process.local_time(r.falls[i].at) }
+            let h: Haul = Haul {}
+            if copy {
+                h = said(.Success, "Report copied", "")
+                h.copy = r.text.clone()
+            } else if zip {
+                let to: str = hse.doctor.export(p, r)?
+                let _ = hse.process.open(hse.files.parent(to), "", "", false)
+                h = said(.Success, "Report saved", "")
+            } else if told { h = said(.Info, "Checked again", "") }
+            h.report = .Some(r)
+            h
+        }
+        .ImportCode { code } => {
+            let x: Preset = p.import_code(code)?
+            let there: bool = s.live && (try { let _ = hse.game.has_preset(x.name, x.kind.tag())?; true } catch { Trouble { .. } => false })
+            let h: Haul = said(.Success, "Imported ${x.name}", if there { "Ready in-game." } else { "" })
+            h.done = .Some(.Code)
+            h.pick = x.path
+            h
+        }
+        .ImportPresets { from } => p.take_presets(from)
+        .ExportPresets { presets, to } => {
+            export_presets(presets, to)?
+            said(.Success, if presets.len() == 1 { "Exported ${presets[0].name}" } else { "Exported ${presets.len()} presets" }, "")
+        }
+        .CopyCode { preset } => {
+            let h: Haul = said(.Success, "ShareCode copied", preset.name)
+            h.copy = preset.code()?
+            h
+        }
+        .Twin { preset } => {
+            let x: Preset = preset.twin()?
+            let h: Haul = said(.Success, "Preset duplicated", x.name)
+            h.pick = x.path
+            h
+        }
+        .Rename { preset, name } => {
+            let h: Haul = said(.Success, "Preset renamed", "")
+            h.pick = preset.rename(name)?
+            h.done = .Some(.Rename)
+            h
+        }
+        .AddPacks { from } => p.take_packs(from)
+        .TurnPacks { ids, on, all } => {
+            let turned: Vec<str> = try { p.turn(ids, on)? } catch { e => fail Trouble.of(e) }
+            let word: str = if on { "enabled" } else { "disabled" }
+            let h: Haul = said(.Info, if all { "All packs $word" } else { "Pack $word" }, "")
+            if all && !on && turned.len() > 0 { h.undo = .Some(.Packs { ids: turned }) }
+            h
+        }
+        .MovePack { id, to, said: what } => {
+            try { p.move_pack(id, to)? } catch { e => fail Trouble.of(e) }
+            said(.Info, "Load order updated", what)
+        }
+        .DropPack { id } => {
+            try { p.drop_pack(id)? } catch { e => fail Trouble.of(e) }
+            said(.Info, "Pack removed", "")
+        }
+        .SaveProfile { name, again } => {
+            let _ = p.save_profile(name)?
+            let h: Haul = said(.Success, if again { "Profile updated" } else { "Profile saved" }, "")
+            h.done = .Some(.Profile)
+            h
+        }
+        .UseProfile { profile } => {
+            p.use_profile(profile)?
+            said(.Success, "Applied ${profile.name}", "")
+        }
+        .GoBack => if p.go_back()? { said(.Success, "Previous settings restored", "") } else { said(.Info, "No previous settings", "") }
+        .ResetBinds => {
+            let was: Vec<u8> = hse.files.read(p.mod_config()) ?? []
+            let old: str = std.text.from_utf8_lossy(was)
+            let to: str = with_usual_binds(old)
+            if binds(old) == binds(to) { return said(.Info, "Already at defaults", "") }
+            p.change_config(std.bytes.of_str(to))?
+            let h: Haul = said(.Success, "Keybinds reset", "")
+            h.undo = .Some(.Binds { config: was })
+            h
+        }
+        .BackUp { label } => {
+            let _ = p.back_up(label)?
+            let h: Haul = said(.Success, "Save backed up", "")
+            h.done = .Some(.Backup)
+            h
+        }
+        .KeepBout { bout, name } => {
+            let _ = p.keep_bout(bout, name)?
+            let h: Haul = said(.Success, "Fight saved", "")
+            h.done = .Some(.Bout)
+            h
+        }
+        .Amend { to } => { p.amend(to)?; said(.Success, "Save changed", "") }
+        .Restore { backup } => {
+            let n: u64 = p.restore(backup)?
+            said(.Success, "Restored ${hse.text.plural(n, "save file", "save files")}", "")
+        }
+        .Delete { path, name, what } => {
+            let small: bool = if hse.files.stat(path) is .Some(it) { it.len <= LARGEST_UNDO } else { false }
+            let bytes: Option<Vec<u8>> = if small { hse.files.read(path) } else { .None }
+            try { std.sys.Fs.remove(path)? } catch { e => fail Trouble.of(e) }
+            let h: Haul = said(.Info, "${what.title()} deleted", name)
+            if bytes is .Some(b) { h.undo = .Some(.File { path: path.clone(), bytes: b, name: name.clone(), what }) }
+            h
+        }
+        .Undo { it } => match it {
+            .File { path, bytes, name, what } => {
+                try { hse.files.save(path, bytes)? } catch { e => fail Trouble.of(e) }
+                let h: Haul = said(.Success, "${what.title()} restored", name)
+                if what == .Preset { h.pick = path.clone() }
+                h
+            }
+            .Packs { ids } => {
+                let n: u64 = (try { p.turn(ids, true)? } catch { e => fail Trouble.of(e) }).len()
+                said(.Success, "Enabled ${hse.text.plural(n, "pack", "packs")}", "")
+            }
+            .Binds { config } => {
+                try { hse.files.save(p.mod_config(), config)? } catch { e => fail Trouble.of(e) }
+                said(.Success, "Keybinds restored", "")
+            }
+        }
+    }
+}
+
+fn Paths.take_presets(p: Paths, from: [str]) -> Haul needs { hse.vault.Keys, std.sys.Fs } {
+    let (n, failed, other, why): (u64, u64, u64, str) = (0, 0, 0, "")
+    for path in from {
+        if !hse.text.ends_fold(path, ".zip") { other += 1; continue }
+        try { n += p.import_presets(path)? } catch { Trouble { why: kind, text } => { failed += 1; why = Trouble { why: kind, text }.say() } }
+    }
+    if n > 0 && failed + other > 0 { return said(.Warning, "Imported ${hse.text.plural(n, "preset", "presets")} (${failed + other} skipped)", if why.len() > 0 { why } else { "Only .zip files can be imported." }) }
+    if n > 0 { return said(.Success, "Imported ${hse.text.plural(n, "preset", "presets")}", "") }
+    if failed > 0 { return said(.Danger, "Import failed", why) }
+    if other > 0 { return said(.Warning, "Only .zip files can be imported", "") }
+    said(.Warning, "No presets in that ZIP", "")
+}
+
+fn Paths.take_packs(p: Paths, from: [str]) -> Haul needs { std.sys.Fs, std.sys.Clock } {
+    let (names, failed, why): (Vec<str>, u64, str) = ([], 0, "")
+    for path in from { try { names.push(p.add_pack(path)?) } catch { Trouble { why: kind, text } => { failed += 1; why = Trouble { why: kind, text }.say() } } }
+    let title: str = "Imported ${hse.text.plural(names.len(), "texture pack", "texture packs")}"
+    if names.len() == 0 { said(.Danger, "Texture import failed", why) } else if failed > 0 { said(.Warning, "$title ($failed failed)", why) } else { said(.Success, title, std.text.join(names, ", ")) }
+}

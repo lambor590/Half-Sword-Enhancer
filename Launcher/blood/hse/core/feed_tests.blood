@@ -1,0 +1,37 @@
+namespace hse
+
+fn feed(json: str) -> Feed fails { std.json.Bad } { Feed.parse(std.bytes.of_str(json))? }
+
+test "a feed splits the launcher's releases from the mod's" {
+    let sum: str = std.text.repeat("0123456789abcdef", 4)
+    let sha: str = "0123456789abcdef0123456789abcdef01234567"
+    let f: Feed = feed("{\"releases\":[
+        {\"tag_name\":\"launcher-v1.0.0\",\"assets\":[{\"name\":\"HSEnhancerLauncher.exe\",\"browser_download_url\":\"https://a/1\"}]},
+        {\"tag_name\":\"launcher-v1.1.0\",\"body\":\"<!-- hse-launcher-sha256:$sum -->\",\"published_at\":\"2026-11-30T12:00:00Z\",\"assets\":[{\"name\":\"HSEnhancerLauncher.exe\",\"browser_download_url\":\"https://a/2\",\"size\":9},{\"name\":\"HSEnhancerLauncher.exe.sha256\",\"browser_download_url\":\"https://a/3\"}]},
+        {\"tag_name\":\"launcher-v2.0.0-rc1\",\"assets\":[]}, {\"tag_name\":\"v9\",\"draft\":true},
+        {\"tag_name\":\"experimental-latest\",\"name\":\" \",\"body\":\"<!-- hse-package:$sha hse-launcher:$sha -->\"},
+        {\"tag_name\":\"v0.7.1\",\"name\":\"HSE v0.7.1\",\"body\":null,\"published_at\":\"2026-11-27T09:00:00Z\",\"assets\":[{\"name\":\"hsenhancer-mod.zip\",\"browser_download_url\":\"https://a/m\",\"size\":5}]}]}")?
+    let .Some(l) = f.launcher else { fail std.NotFound {} }
+    assert l == LauncherRelease { version: Version { major: 1, minor: 1, patch: 0 }, date: "2026-11-30", notes: l.notes.clone(), binary: Download { url: "https://a/2", size: 9 }, sha256: sum.clone(), sha256_url: "https://a/3" }
+    assert f.releases.len() == 2 && f.releases[0].channel == .Experimental && f.releases[0].title == "experimental-latest" && f.releases[0].build == sha
+    assert f.latest(.Experimental) is .None
+    assert f.latest(.Stable) == .Some(Release { tag: "v0.7.1", title: "HSE v0.7.1", version: .Some(Version { major: 0, minor: 7, patch: 1 }), date: "2026-11-27", package: .Some(Download { url: "https://a/m", size: 5 }) })
+    assert marked("hse-package:short", "hse-package:", 40) == "" && sha256_of("$sum  a.exe\n") == sum && sha256_of("${sum}0") == ""
+}
+
+test "compatibility tells good, untested and broken builds apart" {
+    let f: Feed = feed("{\"compatibility\":{\"editions\":{\"full\":{\"supported_builds\":[\"1001\",\"1002\"],\"broken_builds\":[\"1003\"],\"notice\":null}}}}")?
+    for (build, fit) in [("1002", Fit.Good), ("1003", Fit.Broken), ("1004", Fit.Untested), ("", Fit.Unknown)] { assert f.compatibility(.Full, build).fit == fit }
+    assert f.compatibility(.Demo, "7").fit == .Good
+}
+
+test "closed test builds carry their day and whether they landed" {
+    let f: Feed = feed("{\"closed_test_changelog\":{\"entries\":[{\"build_id\":2026112601,\"title\":\"Controls\",\"experiments\":[\"Pre-0.7 Controls\"],\"in_stable\":null},{\"build_id\":2026112301,\"date\":\"2026-11-23T18:00:00Z\",\"in_stable\":\" 0.6.0\"},{\"build_id\":42,\"in_stable\":true},{\"build_id\":43,\"in_stable\":false}]},\"closed_test_current\":{\"build_id\":5},\"closed_test_channels\":{\"closed-test-in-development\":{\"build_id\":2026121501}}}")?
+    let want: [(str, str, Option<str>); 4] = [("Controls", "2026-11-26", .None), ("Build #2026112301", "2026-11-23", .Some("0.6.0")), ("Build #42", "", .Some("")), ("Build #43", "", .None)]
+    for i in 0..4 {
+        let (title, date, landed) = want[i].clone()
+        let r: Release = f.closed_tests[i].clone()
+        assert r.title == title && r.date == date && r.in_stable == landed
+    }
+    assert f.closed_test(.Stable) == 5 && f.closed_test(.InDevelopment) == 2026121501
+}

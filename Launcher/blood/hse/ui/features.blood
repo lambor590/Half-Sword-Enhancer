@@ -1,0 +1,141 @@
+namespace hse.features
+
+const FREE: f32 = rune.FREE
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    hse.parts.header(mut u, "Features") { mut u =>
+        u.spacer()
+        if !s.profiling && s.fight is .None && s.features.len() > 0 { hse.parts.ask_link(mut u, s, .ResetBinds, "Reset keys", "Reset") }
+        hse.parts.rail(mut u, "Show", false) { mut u =>
+            hse.parts.option(mut u, "features", hse.parts.Button { key: "features-all", label: "Features" }, "Features", !s.profiling, .ShowProfiles { on: false })
+            hse.parts.option(mut u, "features", hse.parts.Button { key: "features-profiles", label: "Profiles" }, "Profiles", s.profiling, .ShowProfiles { on: true })
+        }
+    }
+    if s.profiling { hse.profiles.view(mut u, s); return }
+    if s.features.len() == 0 { if !s.asking_features { u.el(hse.parts.sheet(14.0)) { mut u => u.text("Play with HSE once first", hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) } }; return }
+    let shown: Vec<u64> = s.shown_features()
+    areas(mut u, s)
+    u.el(rune.El { key: "features-body", wide: 1.0, grow: 1.0, min_h: 0.0 }) { mut u =>
+        u.el(rune.El { key: "features-list-scroll-${s.area}", col: true, wide: 0.54, tall: 1.0, min_w: 0.0, min_h: 0.0, pr: 20.0, scroll: true, fade: 12.0 }) { mut u =>
+            if shown.len() == 0 { u.el(hse.parts.sheet(14.0)) { mut u => u.text("No matches", hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) } } else { list(mut u, s, shown) }
+        }
+        u.el(rune.El { key: "features-inspector-scroll", col: true, wide: 0.46, tall: 1.0, min_w: 0.0, min_h: 0.0, scroll: true, fade: 12.0 }) { mut u =>
+            if shown.len() > 0 { inspector(mut u, s, s.features[shown[s.chosen_feature(shown)]]) }
+        }
+    }
+}
+
+fn areas(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    u.el(rune.El { key: "features-areas", wide: 1.0, gap: 16.0, align: .End, edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
+        u.el(rune.El { role: .Tabs, label: "Parts of the HSE menu", bed: true, gap: 14.0, align: .Center }) { mut u =>
+            area(mut u, s, "All", s.features.len(), "")
+            for (name, n) in s.areas() { area(mut u, s, name, n, name) }
+        }
+        u.spacer()
+        hse.parts.input(mut u, s, rune.El { w: 176.0, mb: 6.0 }, hse.parts.Input { field: .Feature, label: "Filter features", hint: "Filter…", icon: hse.icons.SEARCH, clear: "Clear filter" }) { _ => }
+    }
+}
+
+fn area(mut u: rune.Ui<hse.Msg>, s: hse.State, label: str, n: u64, to: str) {
+    let active: bool = s.area == to
+    u.press(rune.El { key: "features-area-$to", gap: 5.0, role: .Tab, label: "$label ($n)", checked: .Some(active), focusable: active, pb: 9.0 }, .PickArea { area: to.clone() }) { mut u =>
+        u.text(label, hse.parts.lit(hse.theme.SECOND_BOLD, if active { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
+        u.text("$n", hse.parts.words(hse.theme.SECOND, hse.theme.DIM.alpha(0.8)))
+        if active { u.bare(rune.El { float: true, pin: [0.0, FREE, 0.0, 0.0], h: 2.0, fill: hse.theme.CANDLE, smooth: rune.motion.SNAP, glide: "features-area-underline" }) }
+    }
+}
+
+fn heading(f: hse.Feature) -> str { if f.group.len() > 0 { f.group.clone() } else { f.section.clone() } }
+
+fn parted(a: hse.Feature, b: hse.Feature) -> bool { a.section != b.section || heading(a) != heading(b) }
+
+fn list(mut u: rune.Ui<hse.Msg>, s: hse.State, shown: [u64]) {
+    let at: u64 = s.chosen_feature(shown)
+    let starts: Vec<u64> = []
+    for i in 0..shown.len() { if i == 0 || parted(s.features[shown[i - 1]], s.features[shown[i]]) { starts.push(i) } }
+    u.el(rune.El { key: "features-list", role: .Options, label: "Features", cascade: hse.parts.STEP, col: true, wide: 1.0, gap: 18.0 }) { mut u =>
+        for n in 0..starts.len() {
+            let (from, to): (u64, u64) = (starts[n], if n + 1 < starts.len() { starts[n + 1] } else { shown.len() })
+            let title: str = heading(s.features[shown[from]])
+            u.el(rune.El { key: "features-group-$from", col: true, wide: 1.0, gap: 7.0 }) { mut u =>
+                if title.len() > 0 && title != s.features[shown[from]].name { hse.parts.section(mut u, title) }
+                u.el(hse.parts.shelf(title)) { mut u => for i in from..to { row(mut u, s, s.features[shown[i]], i, i == at) } }
+            }
+        }
+    }
+}
+
+fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature, i: u64, chosen: bool) {
+    let at: str = f.at()
+    let el: rune.El = hse.parts.list_row("feature-row-$i", chosen)
+    el.label = f.name.clone()
+    el.h = 38.0
+    el.py = 0.0
+    u.press(el, .ChooseFeature { at: at.clone() }) { mut u =>
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0, clip: true }, f.name, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+        if f.key > 0 { u.text(hse.key_name(f.key), hse.parts.words(hse.theme.MONO, hse.theme.DIM)) }
+        match f.sort {
+            .State => hse.parts.switch(mut u, hse.parts.Button { key: "feature-on-$i", label: f.name.clone(), off: !s.switchable(f), help: if s.switchable(f) { "" } else { s.stuck(f) } }, f.on, true, .Flip { at: at.clone() })
+            .Command => { if s.wired { hse.parts.ghost(mut u, hse.parts.Button { key: "feature-run-$i", label: "Run ${f.name}", help: "Run", icon: hse.icons.PLAY, off: !f.ready, why: s.stuck(f) }, hse.theme.PARCHMENT_DARK, .RunFeature { at: at.clone() }) } }
+            _ => {}
+        }
+    }
+}
+
+fn inspector(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature) {
+    let el: rune.El = hse.parts.sheet(16.0)
+    el.key = "features-inspector-${f.at()}"
+    el.enter = .Fade
+    el.gap = 12.0
+    u.el(el) { mut u =>
+        u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+            u.text_in(rune.El { role: .Heading, grow: 1.0, min_w: 0.0, help: f.tip.clone() }, f.name, hse.parts.wrapped(hse.theme.DIALOG, hse.theme.PARCHMENT))
+            let off: bool = !s.switchable(f)
+            match f.sort {
+                .State => hse.parts.switch(mut u, hse.parts.Button { key: "feature-on", label: f.name.clone(), off, help: if off { s.stuck(f) } else { "" } }, f.on, false, .Flip { at: f.at() })
+                .Command => {
+                    let b: hse.parts.Button = hse.parts.Button { key: "feature-run", label: "Run", icon: hse.icons.PLAY, off: !s.wired || !f.ready, why: s.stuck(f) }
+                    if f.danger && !b.off { hse.parts.danger(mut u, b, .RunFeature { at: f.at() }) } else { hse.parts.surface(mut u, b, .RunFeature { at: f.at() }) }
+                }
+                _ => {}
+            }
+        }
+        u.el(rune.El { col: true, wide: 1.0 }) { mut u =>
+            if f.sort != .Options { key(mut u, s, f, f.knobs.len() == 0) }
+            for i in 0..f.knobs.len() { hse.knobs.knob(mut u, s, f.knobs[i], i, i + 1 == f.knobs.len()) }
+        }
+    }
+}
+
+fn key(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature, last: bool) {
+    let (ask, clear): (hse.Ask, hse.Ask) = (.Rebind { feature: f.at() }, .Unbind { feature: f.at() })
+    let rivals: str = hse.rivals(s.features, f)
+    let menu: bool = f.key_field == "toggle_gui_key"
+    let fixed: str = s.fixed()
+    u.el(rune.El { col: true, wide: 1.0, edge: if last { rune.ring(0.0) } else { rune.rule(1.0) }, line: hse.theme.LINE }) { mut u =>
+        hse.knobs.line(mut u, "Key", "", true) { mut u =>
+            let cap: rune.El = rune.El { key: ask.key(), min_w: 72.0, px: 10.0, py: 5.0, align: .Center, middle: true, radius: 4.0, edge: rune.ring(1.0) }
+            if s.asks(ask) {
+                cap.role = .Status
+                cap.label = "Listening for new key for ${f.name}"
+                cap.fill = hse.theme.SURFACE_SELECTED
+                cap.line = hse.theme.BRASS
+                u.el(cap) { mut u => u.text("Press a key", hse.parts.words(hse.theme.MONO, hse.theme.PARCHMENT)) }
+                hse.parts.link(mut u, hse.parts.Button { key: "feature-key-cancel", label: "Cancel" }, hse.theme.PARCHMENT_DARK, .Never { what: ask.clone() })
+            } else if fixed.len() > 0 {
+                hse.parts.surface(mut u, hse.parts.Button { key: ask.key(), label: hse.key_name(f.key), off: true, why: fixed.clone() }, .Ask { what: ask.clone() })
+            } else {
+                cap.role = .Button
+                cap.label = "Rebind ${f.name}: ${hse.key_name(f.key)}"
+                cap.focusable = true
+                cap.fill = hse.theme.SURFACE
+                cap.hover = hse.theme.SURFACE_HOVERED
+                cap.line = if rivals.len() > 0 { hse.theme.BRASS } else { hse.theme.LINE }
+                u.press(cap, .Ask { what: ask.clone() }) { mut u => u.text(hse.key_name(f.key), hse.parts.words(hse.theme.MONO, if rivals.len() > 0 { hse.theme.BRASS } else if f.key == 0 { hse.theme.DIM } else { hse.theme.PARCHMENT })) }
+                if f.key > 0 && f.sort != .Key { hse.parts.discard(mut u, hse.parts.Button { key: clear.key(), label: "Clear key", icon: hse.icons.CROSS }, .Sure { what: clear.clone() }) }
+            }
+        }
+        let note: str = if s.asks(ask) { "Space, Enter, and mouse buttons can only be bound in-game" } else if rivals.len() > 0 { "Also used by $rivals" } else if menu && f.key == 0 { "The menu won't open without a key" } else { "" }
+        if note.len() > 0 { u.text_in(rune.El { min_w: 0.0, pb: 10.0 }, note, hse.parts.wrapped(hse.theme.LABEL, if s.asks(ask) { hse.theme.DIM } else { hse.theme.BRASS })) }
+    }
+}

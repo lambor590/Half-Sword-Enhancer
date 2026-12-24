@@ -13,7 +13,7 @@ cd "$SCRIPT_DIR/.."
 echo "Running complexity analysis..."
 echo ""
 
-WARNINGS=$(lizard Mod/src/ Mod/include/ Launcher/src/ Launcher/include/ Proxy/src/ UE4SSBridge/src/ \
+WARNINGS=$(lizard Mod/src/ Mod/include/ Proxy/src/ UE4SSBridge/src/ \
     --exclude "Mod/SDK/*" --exclude "Mod/ext/*" --exclude "ext/*" \
     --CCN 15 --length 100 --arguments 10 \
     --sort cyclomatic_complexity -w 2>&1)

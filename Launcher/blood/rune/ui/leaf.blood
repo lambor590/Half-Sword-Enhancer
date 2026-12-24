@@ -1,0 +1,108 @@
+namespace rune
+
+fn Scene.leaf(mut s: Scene, i: u64, exact: [f32; 4], r: [f32; 4], by: [f32; 2], clip: [f32; 4], lit: f32) needs { rune.Win } {
+    let k: f32 = s.texts.scale
+    match s.flow.nodes[i].leaf {
+        .None => {}
+        .Text { text, words, key } => {
+            let e: El = s.flow.nodes[i].el
+            let left: f32 = if e.pl == rune.AUTO { e.px } else { e.pl }
+            let right: f32 = if e.pr == rune.AUTO { e.px } else { e.pr }
+            let top: f32 = if e.pt == rune.AUTO { e.py } else { e.pt }
+            let room: f32 = exact[2] - exact[0] - (left + right) * k
+            let l: u32 = s.texts.lay(text, words, key, .Some(if words.wrap { room + 0.00390625 } else { room }))
+            let x: f32 = exact[0] + left * k + by[0]
+            let y: f32 = exact[1] + top * k + by[1]
+            if !words.wrap {
+                let free: f32 = room - rune.texts.wide(s.texts.laid[l.to_u64()].width)
+                x += match words.align { .Start => 0.0, .Center => free * 0.5, .End => free }
+            }
+            let color: Color = if words.lit.a > 0.0 && lit > 0.0 { words.color.mix(words.lit, lit) } else { words.color }
+            s.set(l, x, y, color, words.marks, clip)
+        }
+        .Icon { drawing, color, lit: bright } => {
+            let e: El = s.flow.nodes[i].el
+            let at: rune.shape.Place = rune.shape.Place { x: round(exact[0]) + by[0], y: round(exact[1]) + by[1], k: (r[2] - r[0]) / drawing.view, ky: (r[3] - r[1]) / (drawing.view * e.h / e.w), half: drawing.width * k * 0.5 }
+            let c: Color = if bright.a > 0.0 && lit > 0.0 { color.mix(bright, lit) } else { color }
+            s.paths[drawing.path.to_u64()].stroke(at, c.premul(1.0), clip, mut s.out)
+        }
+        .Picture { slot } => {
+            let round: f32 = s.flow.nodes[i].el.radius * k
+            s.out.push(Instance { rect: [r[0], r[1], r[2] - r[0], r[3] - r[1]], fill: [0.0, 0.0, 0.0, 1.0], radii: [round, round, round, round], params: [0.0, rune.IMAGE, slot.to_f32(), 0.0], clip })
+        }
+        .Link { mark, color, under } => {
+            let t: u64 = s.flow.nodes[i].parent.to_u64() + 1
+            let .Text { text, words, key } = s.flow.nodes[t].leaf else { return }
+            let l: u64 = s.texts.lay(text, words, key, .Some(exact[2] - exact[0] + 0.00390625)).to_u64()
+            let m: Mark = words.marks[mark]
+            let (x, y) = (exact[0] + by[0], exact[1] + by[1])
+            s.glyphs(l, x, y, m.color.mix(color, lit), clip, m.at.start, m.at.end)
+            s.lines(l, x, y, m, m.under.mix(under, lit), clip)
+            for r in s.texts.laid[l].reaches(m.at.start, m.at.end) {
+                let n: rune.layout.Line = s.texts.laid[l].lines[r.line]
+                let at: [f32; 4] = [x + r.from, y + n.top, x + r.to, y + n.bottom]
+                s.links.push((i.to_u32(), at))
+                if s.hands.shown && s.hands.focus == s.flow.nodes[i].id { s.halo(at, 2.0 * k, clip, 0.0) }
+            }
+        }
+        .Field { text, hint, words, faint } => s.field(i, text, hint, words, faint, exact, by, clip)
+    }
+}
+
+fn Scene.set(mut s: Scene, laid: u32, x: f32, y: f32, color: Color, marks: [Mark], clip: [f32; 4]) needs { rune.Win } {
+    let l: u64 = laid.to_u64()
+    for m in marks { if m.back.a > 0.0 { s.chip(l, x, y, m, clip) } }
+    let at: u64 = 0
+    for m in marks {
+        s.glyphs(l, x, y, color, clip, at, m.at.start)
+        if m.link.len() == 0 { s.glyphs(l, x, y, if m.color.a > 0.0 { m.color } else { color }, clip, m.at.start, m.at.end) }
+        at = m.at.end
+    }
+    s.glyphs(l, x, y, color, clip, at, 0xffffffff)
+    for m in marks { if m.link.len() == 0 { s.lines(l, x, y, m, m.under, clip) } }
+}
+
+fn Scene.glyphs(mut s: Scene, l: u64, x: f32, y: f32, color: Color, clip: [f32; 4], from: u64, to: u64) needs { rune.Win } {
+    let fill: [f32; 4] = color.premul(1.0)
+    let power: f32 = rune.ink.exponent(fill)
+    for g in 0..s.texts.laid[l].glyphs.len() {
+        let glyph: rune.layout.Glyph = s.texts.laid[l].glyphs[g]
+        if glyph.byte.to_u64() >= from && glyph.byte.to_u64() < to { s.ink.glyph(glyph, x + glyph.x, y + glyph.y, fill, power, clip, mut s.out) }
+    }
+}
+
+fn Scene.lines(mut s: Scene, l: u64, x: f32, y: f32, m: Mark, under: Color, clip: [f32; 4]) {
+    if under.a <= 0.0 && m.strike.a <= 0.0 { return }
+    let k: f32 = s.texts.scale
+    for r in s.texts.laid[l].reaches(m.at.start, m.at.end) {
+        let n: rune.layout.Line = s.texts.laid[l].lines[r.line]
+        let base: f32 = y + n.baseline
+        let (from, to) = (round(x + round(r.from)), round(x + if r.to >= n.x + n.advance - n.hanging { r.to } else { round(r.to) }))
+        if under.a > 0.0 { s.bar([from, round(base + 2.0 * k), to - from, k.max(1.0)], 0.0, under, clip) }
+        if m.strike.a > 0.0 { s.bar([from, round(base - (n.bottom - n.top) * 0.22), to - from, round(k).max(1.0)], 0.0, m.strike, clip) }
+    }
+}
+
+const CHIP_PAD: f32 = 3.0
+const CHIP_ROUND: f32 = 4.0
+
+fn Scene.chip(mut s: Scene, l: u64, x: f32, y: f32, m: Mark, clip: [f32; 4]) needs { rune.Win } {
+    let k: f32 = s.texts.scale
+    let middle: u64 = (m.at.start + m.at.end) / 2
+    let (up, down): (f32, f32) = (0.0, 0.0)
+    for g in s.texts.laid[l].glyphs {
+        if g.byte.to_u64() < m.at.start || g.byte.to_u64() > middle { continue }
+        let (u, d) = rune.fonts.reach(g.font, g.size)
+        up = u
+        down = d
+    }
+    for r in s.texts.laid[l].reaches(m.at.start, m.at.end) {
+        let base: f32 = round(y + s.texts.laid[l].lines[r.line].baseline)
+        let (from, to) = (round(x + r.from - CHIP_PAD * k), round(x + r.to + CHIP_PAD * k))
+        s.bar([from, base - up, to - from, up + down], CHIP_ROUND * k, m.back, clip)
+    }
+}
+
+fn Scene.bar(mut s: Scene, rect: [f32; 4], round: f32, color: Color, clip: [f32; 4]) {
+    s.out.push(Instance { rect, radii: [round, round, round, round], fill: color.premul(1.0), params: [0.0, rune.BOX, 0.0, 1.0], clip })
+}

@@ -1,0 +1,206 @@
+namespace hse
+
+/// How wide a slider is, and what is held to move it.
+pub const SLIDER: f32 = 136.0
+pub const KNOB: f32 = 14.0
+const NEVER: f64 = 1000000000000.0
+
+pub fn State.shown_features(s: State) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let words: Vec<str> = std.text.split(s.texts[Field.Feature.at()].trim(), " ")
+    for i in 0..s.features.len() {
+        let f: Feature = s.features[i]
+        if s.area.len() > 0 && f.tab != s.area { continue }
+        let all: bool = true
+        for w in words {
+            if w.len() == 0 || hse.text.has_fold(f.name, w) || hse.text.has_fold(f.tip, w) || hse.text.has_fold(f.group, w) || hse.text.has_fold(f.section, w) || key_name(f.key).eq_ignore_ascii_case(w) { continue }
+            let inside: bool = false
+            for k in f.knobs { if hse.text.has_fold(k.name, w) { inside = true } }
+            if !inside { all = false }
+        }
+        if all { out.push(i) }
+    }
+    out
+}
+
+/// Where among `shown` the chosen one is.
+pub fn State.chosen_feature(s: State, shown: [u64]) -> u64 {
+    for i in 0..shown.len() { if s.features[shown[i]].at() == s.feature { return i } }
+    0
+}
+
+pub fn State.areas(s: State) -> Vec<(str, u64)> {
+    let out: Vec<(str, u64)> = []
+    for f in s.features {
+        if f.tab.len() == 0 { continue }
+        let there: bool = false
+        for i in 0..out.len() { if out[i].0 == f.tab { out[i].1 += 1; there = true } }
+        if !there { out.push((f.tab.clone(), 1)) }
+    }
+    out
+}
+
+/// Why no change can be made now; empty when one can.
+pub fn State.fixed(s: State) -> str { if s.wired || s.fight is .None { "" } else { "Close Half Sword first" } }
+
+pub fn State.its(s: State) -> Option<Feature> {
+    let shown: Vec<u64> = s.shown_features()
+    if shown.len() > 0 { .Some(s.features[shown[s.chosen_feature(shown)]].clone()) } else { .None }
+}
+
+/// The options that the page shows.
+fn State.its_knob(s: State, at: u64) -> Option<Knob> {
+    if s.tab == .Saves { let all: Vec<(str, Knob)> = s.ledger(); return if at < all.len() { .Some(all[at].1.clone()) } else { .None } }
+    if s.tab == .Armory { return if at < s.draft.facts.len() { .Some(s.draft.facts[at].1.clone()) } else { .None } }
+    let all: Vec<Knob> = if s.tab == .Fight { s.bout_knobs() } else if s.its() is .Some(f) { f.knobs.clone() } else { [] }
+    if at < all.len() { .Some(all[at].clone()) } else { .None }
+}
+
+/// Why its options can't change now; empty when they can.
+pub fn State.held(s: State) -> str { if s.tab == .Features { s.fixed() } else if s.tab == .Saves && s.fight is .Some(_) { "Close Half Sword first" } else { "" } }
+
+fn State.turn(mut s: State, k: Knob, value: f64, mut fx: Fx) {
+    let none: Vec<Preset> = []
+    if s.tab == .Saves { s.amend(k, value) } else if s.tab == .Armory { s.set_fact(k, value, mut fx) } else if s.tab == .Fight { s.bout.turn(s.known, k, value, s.presets ?? none) } else { s.tune(k.tune(value), mut fx) }
+}
+
+fn State.named(s: State, at: str) -> Option<Feature> {
+    for f in s.features { if f.at() == at { return .Some(f.clone()) } }
+    .None
+}
+
+fn State.choose_feature(mut s: State, at: str) {
+    s.feature = at.clone()
+    s.knob = .None
+    if s.ask is .Some(.Rebind { .. } | .Unbind { .. }) { s.ask = .None }
+}
+
+fn State.find_feature(mut s: State, at: str, mut fx: Fx) {
+    s.go(.Features)
+    s.profiling = false
+    s.area = ""
+    s.texts[Field.Feature.at()] = ""
+    s.choose_feature(at)
+    fx.focus = .Some(("feature-row-${s.chosen_feature(s.shown_features())}", true))
+}
+
+fn State.wants_features(s: State) -> bool { s.shown && (s.tab == .Features && s.awake || s.modal is .Some(.Palette)) }
+
+fn State.list_features(mut s: State, mut fx: Fx) {
+    if !s.wants_features() || s.asking_features || s.tuning || s.now < s.features_at { return }
+    s.asking_features = true
+    fx.jobs.push(.Features { live: s.live(), stamp: s.stamp, known: s.print })
+}
+
+fn State.reread_features(mut s: State) { s.features_at = s.now }
+
+fn State.featured(mut s: State, stamp: u64, live: bool, print: u32, move all: Option<Vec<Feature>>, mut fx: Fx) {
+    s.asking_features = false
+    s.features_at = s.now + (if live { 1.0 } else if s.live() { 3.0 } else { NEVER })
+    // Older than a change made since.
+    if stamp != s.stamp || s.tunes.len() > 0 { s.features_at = s.now + 0.2; fx.same = true; return }
+    // The game was busy, not gone.
+    let .Some(new) = all else { fx.same = true; return }
+    if !live && s.live() && s.wired { return }
+    s.features = new
+    s.print = print
+    s.wired = live
+}
+
+fn State.tune(mut s: State, move t: Tune, mut fx: Fx) {
+    if s.fixed().len() > 0 { s.say(.Warning, s.fixed(), ""); return }
+    for i in 0..s.features.len() {
+        if s.features[i].id == t.section {
+            if t.field == s.features[i].key_field { s.features[i].key = key_code(t.value.to_i64()) }
+            if t.field == "enabled" && s.features[i].sort == .State { s.features[i].on = t.value != 0.0 }
+        }
+        for k in 0..s.features[i].knobs.len() { if s.features[i].knobs[k].section == t.section && s.features[i].knobs[k].id == t.field { s.features[i].knobs[k].value = t.value } }
+    }
+    s.stamp += 1
+    s.print = 0
+    let sent: u64 = if s.tuning { 1 } else { 0 }
+    for i in sent..s.tunes.len() {
+        if s.tunes[i].section == t.section && s.tunes[i].field == t.field { s.tunes[i].value = t.value; return }
+    }
+    s.tunes.push(t)
+    s.send_tune(mut fx)
+}
+
+/// One at a time, so that a slider sends where it is and not all it went through.
+fn State.send_tune(mut s: State, mut fx: Fx) {
+    if s.tuning || s.tunes.len() == 0 { return }
+    s.tuning = true
+    fx.jobs.push(.Tune { live: s.wired, it: s.tunes[0].clone() })
+}
+
+fn State.tuned(mut s: State, end: std.Result<(), Trouble>, mut fx: Fx) {
+    s.tuning = false
+    let rest: Vec<Tune> = []
+    for i in 1..s.tunes.len() { rest.push(s.tunes[i].clone()) }
+    s.tunes = rest
+    if end is .Err(e) {
+        s.tunes = []
+        s.stamp += 1
+    s.print = 0
+        s.reread_features()
+        s.say(.Warning, "Not changed", e.say())
+    }
+    s.send_tune(mut fx)
+    if !s.wired && s.tunes.len() == 0 { s.stocked[2] = false }
+}
+
+pub fn State.switchable(s: State, f: Feature) -> bool { s.fixed().len() == 0 && f.ready && (s.wired || f.kept) }
+
+/// Why it can't be turned on or run now.
+pub fn State.stuck(s: State, f: Feature) -> str { if s.fixed().len() > 0 { s.fixed() } else if !s.wired { "Only while playing" } else if f.why.len() > 0 { f.why.clone() } else { "Not available right now" } }
+
+fn State.flip(mut s: State, at: str, mut fx: Fx) {
+    let .Some(f) = s.named(at) else { return }
+    s.choose_feature(at)
+    if f.sort == .State && s.switchable(f) { s.tune(Tune { section: f.id.clone(), field: "enabled", grain: .Switch, value: if f.on { 0.0 } else { 1.0 } }, mut fx) }
+}
+
+fn State.run_feature(mut s: State, at: str, mut fx: Fx) {
+    let .Some(f) = s.named(at) else { return }
+    s.choose_feature(at)
+    if s.wired && f.ready { fx.jobs.push(.RunFeature { id: f.id.clone(), name: f.name.clone() }) } else { s.say(.Warning, s.stuck(f), "") }
+}
+
+fn State.bind(mut s: State, at: str, vk: u8, mut fx: Fx) {
+    let .Some(f) = s.named(at) else { return }
+    s.tune(Tune { section: f.id.clone(), field: f.key_field.clone(), grain: .Whole, value: vk.to_f64() }, mut fx)
+}
+
+fn State.step_knob(mut s: State, at: u64, up: bool, mut fx: Fx) {
+    let .Some(k) = s.its_knob(at) else { return }
+    if k.choices.len() == 0 {
+        let now: f64 = if k.value == UNSET { 0.0 } else { k.value }
+        let by: f64 = k.step(now)
+        s.turn(k, k.fit(if up { now + by } else { now - by }), mut fx)
+        return
+    }
+    let now: u64 = 0
+    for i in 0..k.choices.len() { if (k.choices[i].1 - k.value).abs() < 0.001 { now = i } }
+    let to: u64 = if up { std.num.min(now + 1, k.choices.len() - 1) } else { now - std.num.min(now, 1) }
+    if to != now { s.turn(k, k.choices[to].1, mut fx) }
+}
+
+fn State.edit_knob(mut s: State, at: u64, mut fx: Fx) {
+    let .Some(k) = s.its_knob(at) else { return }
+    if s.held().len() > 0 { s.say(.Warning, s.held(), ""); return }
+    if k.choices.len() > 0 { s.knob = if s.knob == .Some(at) { .None } else { .Some(at) }; return }
+    s.knob = .Some(at)
+    s.texts[Field.Value.at()] = if k.value == UNSET { "" } else { plain(k.value) }
+    fx.focus = .Some((Field.Value.key(), true))
+}
+
+fn State.typed_knob(mut s: State, keep: bool, mut fx: Fx) {
+    let .Some(at) = s.knob else { return }
+    if keep && s.its_knob(at) is .Some(k) {
+        if k.loose && s.text(.Value).trim().len() == 0 { s.turn(k, UNSET, mut fx); s.knob = .None; fx.focus = .Some(("knob-value-$at", true)); return }
+        let .Some(x) = numeral(s.text(.Value).trim().replace(",", ".")) else { s.say(.Warning, "Enter a number", ""); return }
+        s.turn(k, k.fit(x), mut fx)
+    }
+    s.knob = .None
+    fx.focus = .Some(("knob-value-$at", true))
+}

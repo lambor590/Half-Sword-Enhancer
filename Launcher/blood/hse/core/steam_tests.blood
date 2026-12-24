@@ -1,0 +1,32 @@
+namespace hse.steam
+
+test "libraries lose their doubled backslashes" {
+    let vdf: str = "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"C:\\\\Program Files (x86)\\\\Steam\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\SteamLibrary\"\n\t}\n}\n"
+    let want: std.Vec<str> = ["C:\\Program Files (x86)\\Steam", "D:\\SteamLibrary"]
+    assert libraries(vdf) == want
+    assert tidy(" //server//share/x/ ") == "\\\\server\\share\\x\\"
+}
+
+fn acf(extra: str) -> str { "\"AppState\"\n{\n\t\"appid\"\t\t\"2397300\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"LastUpdated\"\t\t\"1763900000\"\n\t\"buildid\"\t\t\"998877\"\n$extra}\n" }
+fn section(name: str, beta: str) -> str { "\t\"$name\"\n\t{\n\t\t\"language\"\t\t\"english\"\n$beta\t}\n" }
+
+test "the branch on disk wins over the branch asked for" {
+    let dev: str = "\t\t\"BetaKey\"\t\t\"in_development\"\n"
+    let empty: str = "\t\t\"BetaKey\"\t\t\"\"\n"
+    for (text, want) in [(section("UserConfig", dev), "in_development"), ("${section("UserConfig", dev)}${section("MountedConfig", "")}", ""), ("${section("UserConfig", "")}${section("MountedConfig", dev)}", "in_development"), (section("MountedConfig", empty), ""), ("", "")] {
+        let .Some(b) = manifest(acf(text)) else { fail std.NotFound {} }
+        assert b == hse.SteamBuild { app: "2397300", build: "998877", updated: .Some(1763900000), flags: .Some(4), beta: want.clone() }
+    }
+}
+
+test "both editions are found, and the player's folder wins" {
+    provide { std.sys.MemFs } {
+        for folder in ["L:\\lib\\steamapps\\common\\Half Sword", "L:\\lib\\steamapps\\common\\Half Sword Demo", "G:\\Other"] { hse.files.save("$folder\\HalfSwordUE5\\Binaries\\Win64\\HalfSwordUE5-Win64-Shipping.exe", std.bytes.of_str("exe"))? }
+        hse.files.save("L:\\lib\\steamapps\\appmanifest_2397300.acf", std.bytes.of_str(acf("")))?
+        let found: [Option<hse.GamePlace>; 2] = games(["L:\\lib"], ["", "G:/Other"])
+        let .Some(full) = found[0] else { fail std.NotFound {} }
+        assert full.steam is .Some(_) && !full.custom && full.branch() == .Stable
+        assert found[1] == .Some(hse.GamePlace { edition: .Demo, bin: "G:\\Other\\HalfSwordUE5\\Binaries\\Win64", custom: true })
+        assert edition_of("L:/steamapps/common/half sword demo") == .Demo
+    }
+}

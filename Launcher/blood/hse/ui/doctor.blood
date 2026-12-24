@@ -1,0 +1,158 @@
+namespace hse.clinic
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let r: hse.doctor.Report = s.report.clone() ?? hse.doctor.Report {}
+    let rows: std.Vec<Row> = []
+    let checks: std.Vec<hse.Check> = s.checks()
+    for i in 0..checks.len() { rows.push(ready(s, r, checks[i], i)) }
+    deep(mut rows, s, r)
+    u.el(rune.El { col: true, wide: 1.0, gap: 16.0, cascade: hse.parts.STEP }) { mut u =>
+        header(mut u, s.report is .None)
+        u.el(hse.parts.board("Checks")) { mut u => for i in 0..rows.len() { row(mut u, s, rows[i], i + 1 == rows.len()) } }
+        falls(mut u, s, r.falls)
+        footer(mut u)
+    }
+}
+
+const NAME: f32 = 132.0
+
+fn header(mut u: rune.Ui<hse.Msg>, looking: bool) {
+    hse.parts.header(mut u, "Doctor") { mut u =>
+        if looking { u.text_in(rune.El { role: .Status, pt: 7.0 }, "Checking…", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
+        u.spacer()
+        hse.parts.surface(mut u, hse.parts.Button { key: "doctor-copy-discord", label: "Copy for Discord", icon: hse.icons.COPY, help: "Leaves out your user name and folders" }, .Shop { what: .Examine { copy: true, zip: false, told: false } })
+        hse.parts.surface(mut u, hse.parts.Button { key: "doctor-export-zip", label: "Save report", icon: hse.icons.DOWNLOAD, help: "Leaves out your user name and folders" }, .Shop { what: .Examine { copy: false, zip: true, told: false } })
+        hse.parts.tool(mut u, hse.parts.Button { key: "doctor-rescan", label: "Check again (F5)", icon: hse.icons.REFRESH }, .Rescan)
+    }
+}
+
+struct Cure { label: str, off: str = "", closes: bool = false, on: hse.Msg }
+
+@derive(Copy, Eq)
+enum Mood { Fine, Still, Amiss }
+
+struct Row { key: str, name: str, word: str, color: rune.Color, says: str, mood: Mood = .Fine, cure: Option<Cure> = .None }
+
+fn off(s: hse.State) -> str { if s.fight is .Some(_) { "Close Half Sword first" } else if s.busy() { hse.parts.WAIT.clone() } else { "" } }
+
+fn install(s: hse.State, move label: str) -> Option<Cure> {
+    let why: str = off(s)
+    if why.len() == 0 { why = s.install_blocked() ?? "" }
+    .Some(Cure { label, off: why, on: .Do { deed: .Install } })
+}
+
+fn see_folder() -> Option<Cure> { .Some(Cure { label: "Open game folder", on: .OpenGameFolder }) }
+
+fn ready(s: hse.State, r: hse.doctor.Report, c: hse.Check, i: u64) -> Row {
+    let demo: bool = s.settings.edition == .Demo
+    let (word, color): (str, rune.Color) = match c.status {
+        .Good => ("Ready", hse.theme.SUCCESS)
+        .Warning => ("Warning", hse.theme.BRASS)
+        .Muted => ("Unknown", hse.theme.DIM)
+        .Locked => (if i == 5 && demo { "Frozen" } else { "Locked" }, hse.theme.DIM)
+        .Wanted => ("Action needed", hse.theme.BRASS)
+        .Working => ("In progress", hse.theme.BRASS)
+        .Blocking => ("Blocked", hse.theme.DANGER)
+        .Skipped => ("Vanilla", hse.theme.DIM)
+        .Waiting => ("Waiting", hse.theme.DIM)
+    }
+    if i == 3 && s.fight is .Some(_) && c.status == .Good { word = "Running"; color = hse.theme.INFO }
+    let says: str = c.says.clone()
+    let mood: Mood = match c.status { .Good => .Fine, .Warning | .Wanted | .Blocking => .Amiss, _ => .Still }
+    let cure: Option<Cure> = .None
+    if c.fix is .Some(f) {
+        match f {
+            // Doctor is where that would lead.
+            .OpenDoctor => if s.game() is .Some(g) {
+                if !g.writable { cure = .Some(Cure { label: hse.Fix.ChooseFolder.title(), on: .Mend { fix: .ChooseFolder } }) }
+                else if g.health is .BothWays | .Foreign { cure = see_folder() }
+                else if r.strangers.len() > 0 || r.quarantined { mood = .Still }
+            }
+            .Recover => cure = .Some(Cure { label: f.title(), off: off(s), on: .Mend { fix: f } })
+            _ => cure = .Some(Cure { label: f.title(), closes: f == .CloseGame, on: .Mend { fix: f } })
+        }
+    } else if i == 5 && c.status == .Locked && !demo { cure = .Some(Cure { label: "Open Settings", on: .OpenAccount }) }
+    else if i == 5 && c.status == .Wanted {
+        cure = if s.health() == .Some(.Missing) { install(s, "Install") } else if s.newer() is .Some(_) { install(s, "Update") } else { .Some(Cure { label: "See versions", on: .Go { tab: .Versions } }) }
+    }
+    Row { key: "doctor-check-${i + 1}", name: c.name.clone(), word, color, says, mood, cure }
+}
+
+fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, r: Row, last: bool) {
+    let el: rune.El = hse.parts.plain_row(r.key, last)
+    el.label = "${r.name}: ${r.word}"
+    el.py = 6.0
+    el.min_h = 40.0
+    u.el(el) { mut u =>
+        u.el(rune.El { help: r.word.clone(), w: 18.0, middle: true, align: .Center }) { mut u =>
+            match r.mood {
+                .Fine => u.icon(hse.icons.CHECK, 14.0, r.color, r.color)
+                .Amiss => u.icon(hse.icons.ALERT, 14.0, r.color, r.color)
+                .Still => u.bare(rune.El { w: 6.0, h: 6.0, radius: 3.0, fill: r.color })
+            }
+        }
+        u.text_in(rune.El { w: NAME }, r.name, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, r.says, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+        if r.cure is .Some(c) {
+            if c.closes { hse.parts.ask_link(mut u, s, .CloseGameDoctor, "Close Half Sword", "Force close") } else { hse.parts.surface(mut u, hse.parts.Button { key: "${r.key}-fix", label: c.label.clone(), off: c.off.len() > 0, why: c.off.clone() }, c.on.clone()) }
+        }
+    }
+}
+
+fn deep(mut rows: std.Vec<Row>, s: hse.State, r: hse.doctor.Report) {
+    let found: bool = s.game() is .Some(_)
+    rows.push(if r.quarantined { Row { key: "doctor-deep-av", name: "Antivirus", word: "Quarantined", color: hse.theme.DANGER, mood: .Amiss, says: "HSEnhancer.dll is missing. Restore it or reinstall.", cure: if found { install(s, "Reinstall") } else { .None } } } else { Row { key: "doctor-deep-av", name: "Antivirus", word: "Clean", color: hse.theme.SUCCESS, says: "Clean" } })
+    let told: std.Vec<str> = []
+    for x in r.strangers { told.push("${x.file}: ${x.why}") }
+    rows.push(if told.len() == 0 { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Clean", color: hse.theme.SUCCESS, says: "None" } } else { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Conflict", color: hse.theme.BRASS, mood: .Amiss, says: std.text.join(told, " · "), cure: if found { see_folder() } else { .None } } })
+    rows.push(if s.links { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Active", color: hse.theme.SUCCESS, says: "Active" } } else { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Not registered", color: hse.theme.BRASS, mood: .Amiss, says: "Not registered", cure: .Some(Cure { label: "Register links", on: .RegisterLinks }) } })
+}
+
+const SHOWN: u64 = 5
+
+fn falls(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.doctor.Fall]) {
+    let on: bool = s.health() == .Some(.Ready)
+    u.el(rune.El { col: true, wide: 1.0, gap: 6.0 }) { mut u =>
+        u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+            hse.parts.section(mut u, "Recent crashes")
+            u.spacer()
+            if all.len() > 0 && (on || s.vanilla()) {
+                let why: str = off(s)
+                hse.parts.surface(mut u, hse.parts.Button { key: "doctor-toggle-vanilla", label: if on { "Switch to Vanilla" } else { "Switch to HSE" }, off: why.len() > 0, why }, .SetVanilla { on })
+            }
+        }
+        if all.len() == 0 { u.el(hse.parts.sheet(12.0)) { mut u => u.text("None", hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) } } else {
+            let shown: u64 = std.num.min(all.len(), SHOWN)
+            u.el(hse.parts.board("Recent crash logs")) { mut u =>
+                for i in 0..shown { fall(mut u, all[i], on, i, i + 1 == shown) }
+            }
+            if all.len() > SHOWN { u.text("$SHOWN of ${all.len()}", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
+        }
+    }
+}
+
+fn fall(mut u: rune.Ui<hse.Msg>, f: hse.doctor.Fall, vanilla: bool, i: u64, last: bool) {
+    let el: rune.El = hse.parts.plain_row("crash-row-$i", last)
+    el.label = f.cause.title()
+    u.el(el) { mut u =>
+        u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 3.0 }) { mut u =>
+            u.el(rune.El { gap: 10.0, align: .Center }) { mut u =>
+                u.text(f.cause.title(), hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+                if f.when.len() > 0 { u.text(hse.text.day(f.when), hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
+            }
+            if f.said.trim().len() > 0 {
+                u.text(f.said, hse.parts.wrapped(hse.theme.MONO, hse.theme.DANGER))
+                u.text(f.cause.advice(vanilla), hse.parts.wrapped(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+            }
+        }
+        hse.parts.ghost(mut u, hse.parts.Button { key: "crash-open-$i", label: "Open crash folder", icon: hse.icons.FOLDER }, hse.theme.PARCHMENT_DARK, .OpenCrash { dir: f.path.clone() })
+    }
+}
+
+fn footer(mut u: rune.Ui<hse.Msg>) {
+    u.el(rune.El { wide: 1.0, pt: 2.0, gap: 10.0, align: .Center }) { mut u =>
+        u.spacer()
+        hse.parts.link(mut u, hse.parts.Button { key: "doctor-link-discord", label: "Discord" }, hse.theme.PARCHMENT_DARK, .Visit { site: .Discord })
+        hse.parts.link(mut u, hse.parts.Button { key: "doctor-link-github", label: "GitHub Issues" }, hse.theme.PARCHMENT_DARK, .Visit { site: .Issues })
+    }
+}

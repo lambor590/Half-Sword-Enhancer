@@ -11,7 +11,7 @@ Checks: >-
 
 WarningsAsErrors: '*'
 
-HeaderFilterRegex: '(Mod|Launcher|Proxy)/(include|src)/.*'
+HeaderFilterRegex: '(Mod|Proxy)/(include|src)/.*'
 
 CheckOptions:
   # Classes / Structs — PascalCase

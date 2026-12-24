@@ -1,0 +1,195 @@
+/// The names are shared with the mod's `ClosedTestDeviceKey.cpp` and `ClosedTestLocalState.cpp`.
+namespace hse.vault
+
+pub shareable extern service Keys {
+    fn NCryptOpenStorageProvider(mut provider: u64, @ptr name: [u16], flags: u32) -> u32 = "NCryptOpenStorageProvider"
+    fn NCryptOpenKey(provider: u64, mut key: u64, @ptr name: [u16], spec: u32, flags: u32) -> u32 = "NCryptOpenKey"
+    fn NCryptCreatePersistedKey(provider: u64, mut key: u64, @ptr kind: [u16], @ptr name: [u16], spec: u32, flags: u32) -> u32 = "NCryptCreatePersistedKey"
+    fn NCryptSetProperty(key: u64, @ptr name: [u16], mut value: u32, size: u32, flags: u32) -> u32 = "NCryptSetProperty"
+    fn NCryptFinalizeKey(key: u64, flags: u32) -> u32 = "NCryptFinalizeKey"
+    fn NCryptDeleteKey(key: u64, flags: u32) -> u32 = "NCryptDeleteKey"
+    fn NCryptFreeObject(handle: u64) -> u32 = "NCryptFreeObject"
+    fn NCryptExportKey(key: u64, with: u64, @ptr kind: [u16], params: u64, @ptr mut out: [u8], cap: u32, mut size: u32, flags: u32) -> u32 = "NCryptExportKey"
+
+    fn BCryptGenRandom(from: u64, @ptr mut out: [u8], len: u32, flags: u32) -> i32 = "BCryptGenRandom"
+    fn BCryptOpenAlgorithmProvider(mut provider: u64, @ptr kind: [u16], by: u64, flags: u32) -> i32 = "BCryptOpenAlgorithmProvider"
+    fn BCryptImportKeyPair(provider: u64, with: u64, @ptr kind: [u16], mut key: u64, @ptr blob: [u8], len: u32, flags: u32) -> i32 = "BCryptImportKeyPair"
+    fn BCryptVerifySignature(key: u64, padding: u64, @ptr hash: [u8], hash_len: u32, @ptr signature: [u8], len: u32, flags: u32) -> i32 = "BCryptVerifySignature"
+    fn BCryptDestroyKey(key: u64) -> i32 = "BCryptDestroyKey"
+    fn BCryptCloseAlgorithmProvider(provider: u64, flags: u32) -> i32 = "BCryptCloseAlgorithmProvider"
+
+    fn CreateMutexW(security: u64, owned: i32, @ptr name: [u16]) -> u64 = "CreateMutexW"
+    fn ReleaseMutex(mutex: u64) -> i32 = "ReleaseMutex"
+    fn WaitForSingleObject(handle: u64, ms: u32) -> u32 = "WaitForSingleObject"
+    fn CloseHandle(handle: u64) -> i32 = "CloseHandle"
+
+    fn hs_sign(key: u64, @ptr hash: [u8], mut out: [u8]) -> u32 = "hs_sign"
+    fn hs_seal(open: u32, data: [u8], salt: [u8], mut out: [u8]) -> u32 = "hs_seal"
+}
+
+const SILENT: u32 = 0x40
+
+fn locked(what: str) -> hse.Trouble { hse.Trouble { why: .Keys, text: what.clone() } }
+
+pub fn random(n: u64) -> Vec<u8> needs { Keys } fails { hse.Trouble } {
+    let out: Vec<u8> = std.Vec.zeroed_u8(n)
+    if Keys.BCryptGenRandom(0, mut out, n.to_u32(), 2) < 0 { fail locked("BCryptGenRandom failed") }
+    out
+}
+
+pub fn signed(said: [u8], signature: [u8], key: [u8]) -> bool needs { Keys } {
+    let provider: u64 = 0
+    if Keys.BCryptOpenAlgorithmProvider(mut provider, hse.wide("ECDSA_P256"), 0, 0) < 0 { return false }
+    defer { let _ = Keys.BCryptCloseAlgorithmProvider(provider, 0) }
+    // `ECS1`, and the length of each half.
+    let blob: Vec<u8> = [0x45, 0x43, 0x53, 0x31, 32, 0, 0, 0]
+    blob.push_bytes(key)
+    let public: u64 = 0
+    if Keys.BCryptImportKeyPair(provider, 0, hse.wide("ECCPUBLICBLOB"), mut public, blob, blob.len().to_u32(), 0) < 0 { return false }
+    defer { let _ = Keys.BCryptDestroyKey(public) }
+    Keys.BCryptVerifySignature(public, 0, std.crypto.sha256(said), 32, signature, signature.len().to_u32(), 0) >= 0
+}
+
+@derive(Copy, Eq)
+pub struct DeviceKey { priv provider: u64, priv key: u64 }
+
+pub fn DeviceKey.close(k: DeviceKey) needs { Keys } {
+    let _ = Keys.NCryptFreeObject(k.key)
+    let _ = Keys.NCryptFreeObject(k.provider)
+}
+
+pub fn device_key(make: bool) -> DeviceKey needs { Keys } fails { hse.Trouble } {
+    let provider: u64 = 0
+    if Keys.NCryptOpenStorageProvider(mut provider, hse.wide("Microsoft Software Key Storage Provider"), 0) != 0 { fail locked("NCryptOpenStorageProvider failed") }
+    let name: Vec<u16> = hse.wide("HalfSwordEnhancer.ClosedTest.Device")
+    let key: u64 = 0
+    if Keys.NCryptOpenKey(provider, mut key, name, 0, SILENT) == 0 { return DeviceKey { provider, key } }
+    if make && Keys.NCryptCreatePersistedKey(provider, mut key, hse.wide("RSA"), name, 0, 0) == 0 {
+        // 2048 bits, not to be exported, for signing only.
+        if set(key, "Length", 2048) && set(key, "Export Policy", 0) && set(key, "Key Usage", 2) && Keys.NCryptFinalizeKey(key, SILENT) == 0 { return DeviceKey { provider, key } }
+        let _ = Keys.NCryptDeleteKey(key, SILENT)
+    }
+    let _ = Keys.NCryptFreeObject(provider)
+    fail locked("There is no device key")
+}
+
+fn set(key: u64, name: str, value: u32) -> bool needs { Keys } {
+    let v: u32 = value
+    Keys.NCryptSetProperty(key, hse.wide(name), mut v, 4, 0x80000000) == 0
+}
+
+pub fn DeviceKey.public(k: DeviceKey) -> Vec<u8> needs { Keys } fails { hse.Trouble } {
+    let blob: Vec<u8> = std.Vec.zeroed_u8(1024)
+    let size: u32 = 0
+    if Keys.NCryptExportKey(k.key, 0, hse.wide("RSAPUBLICBLOB"), 0, mut blob, 1024, mut size, SILENT) != 0 { fail locked("NCryptExportKey failed") }
+    blob.truncate(size.to_u64())
+    let .Some(der) = spki(blob) else { fail locked("The device key is not RSA-2048") }
+    der
+}
+
+pub fn DeviceKey.sign(k: DeviceKey, what: [u8]) -> Vec<u8> needs { Keys } fails { hse.Trouble } {
+    let out: Vec<u8> = std.Vec.zeroed_u8(512)
+    let n: u32 = Keys.hs_sign(k.key, std.crypto.sha256(what), mut out)
+    if n == 0 { fail locked("NCryptSignHash failed") }
+    out.truncate(n.to_u64())
+    out
+}
+
+/// From a `BCRYPT_RSAKEY_BLOB`: magic, bits, and the lengths of the exponent, the modulus and the primes, and then the numbers.
+fn spki(blob: [u8]) -> Option<Vec<u8>> {
+    let r: std.bytes.Reader = std.bytes.Reader.new(blob)
+    if r.u32_le() != .Some(0x31415352) || r.u32_le() != .Some(2048) { return .None }
+    let .Some(e) = r.u32_le() else { return .None }
+    let .Some(n) = r.u32_le() else { return .None }
+    let mid: u64 = 24 + e.to_u64()
+    if blob.len() != mid + n.to_u64() { return .None }
+    let numbers: Vec<u8> = positive(blob[mid..blob.len()])
+    numbers.push_bytes(positive(blob[24..mid]))
+    let bits: Vec<u8> = [0]
+    bits.push_bytes(der(0x30, numbers))
+    let all: Vec<u8> = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]
+    all.push_bytes(der(0x03, bits))
+    .Some(der(0x30, all))
+}
+
+fn positive(number: [u8]) -> Vec<u8> {
+    let from: u64 = 0
+    while from + 1 < number.len() && number[from] == 0 { from += 1 }
+    let out: Vec<u8> = []
+    if from == number.len() || number[from] >= 0x80 { out.push(0) }
+    out.push_bytes(number[from..number.len()])
+    der(0x02, out)
+}
+
+fn der(tag: u8, value: [u8]) -> Vec<u8> {
+    let n: u64 = value.len()
+    let out: Vec<u8> = [tag]
+    if n < 0x80 { out.push(n.to_u8()) } else if n < 0x100 { out.push(0x81); out.push(n.to_u8()) } else { out.push(0x82); out.push((n >> 8).to_u8()); out.push((n & 0xff).to_u8()) }
+    out.push_bytes(value)
+    out
+}
+
+const DOMAIN: str = "HSE-CT-DPAPI-STATE\0"
+const ACCOUNT: str = "HSE-ACCOUNT-TOKEN-v1\0"
+const SEALED: str = "dpapi:"
+
+fn dpapi(open: bool, data: [u8], salt: [u8]) -> Vec<u8> needs { Keys } fails { hse.Trouble } {
+    let whole: Vec<u8> = std.slice.to_vec(std.bytes.of_str(DOMAIN))
+    whole.push_bytes(salt)
+    let out: Vec<u8> = std.Vec.zeroed_u8(data.len() + 4096)
+    let n: u32 = Keys.hs_seal(if open { 1 } else { 0 }, data, whole, mut out)
+    if n == 0 { fail locked("DPAPI failed") }
+    out.truncate(n.to_u64())
+    out
+}
+
+pub fn seal(token: str) -> str needs { Keys } fails { hse.Trouble } {
+    if token.len() == 0 { return "" }
+    "$SEALED${std.enc.base64_str(dpapi(false, std.bytes.of_str(token), std.bytes.of_str(ACCOUNT))?, .Standard)}"
+}
+
+pub fn unseal(kept: str) -> str needs { Keys } {
+    let .Some(inside) = hse.text.after(kept, SEALED) else { return "" }
+    try { std.text.from_utf8_lossy(dpapi(true, hse.oath.base64(inside)?, std.bytes.of_str(ACCOUNT))?) } catch { hse.Trouble { .. } => "" }
+}
+
+/// Keeps the mod from touching the device's file until it is given back.
+fn hold() -> u64 needs { Keys } fails { hse.Trouble } {
+    let mutex: u64 = Keys.CreateMutexW(0, 0, hse.wide("Local\\HalfSwordEnhancer.ClosedTest.DeviceState"))
+    if mutex == 0 { fail locked("Could not open the device state lock") }
+    let end: u32 = Keys.WaitForSingleObject(mutex, 30_000)
+    if end != 0 && end != 0x80 {
+        let _ = Keys.CloseHandle(mutex)
+        fail locked("Timed out waiting for the device state lock")
+    }
+    mutex
+}
+
+fn let_go(mutex: u64) needs { Keys } {
+    let _ = Keys.ReleaseMutex(mutex)
+    let _ = Keys.CloseHandle(mutex)
+}
+
+pub fn load(p: hse.Paths, public: [u8]) -> Option<hse.oath.Device> needs { Keys, std.sys.Fs } fails { hse.Trouble } {
+    let mutex: u64 = hold()?
+    defer let_go(mutex)
+    let .Some(kept) = hse.files.read(p.activation()) else { return .None }
+    let .Some(d) = hse.oath.Device.read(dpapi(true, kept, public)?) else { fail locked("The device state can't be read") }
+    .Some(d)
+}
+
+pub fn save(p: hse.Paths, public: [u8], d: hse.oath.Device) needs { Keys, std.sys.Fs } fails { hse.Trouble } {
+    let .Some(bytes) = d.bytes() else { fail locked("The device state is not whole") }
+    let kept: Vec<u8> = dpapi(false, bytes, public)?
+    let mutex: u64 = hold()?
+    defer let_go(mutex)
+    try { hse.files.save(p.activation(), kept)? } catch { e => fail hse.Trouble.of(e) }
+}
+
+pub fn forget(p: hse.Paths) needs { Keys, std.sys.Fs } {
+    try {
+        let mutex: u64 = hold()?
+        defer let_go(mutex)
+        hse.files.remove(p.activation())
+    } catch { hse.Trouble { .. } => {} }
+}

@@ -1,0 +1,10 @@
+namespace rune.shape
+
+test "an arc ends where it says and stays on its circle" {
+    let path = parse("M3 6 A2 2 0 0 1 5 4 H9.5 Z")
+    assert path.strokes.len() == 1
+    let s = path.strokes[0].points
+    assert path.strokes[0].closed
+    assert s[s.len() - 1].x == 9.5 && s[s.len() - 1].y == 4.0
+    for i in 0..s.len() - 1 { assert ((s[i].x - 5.0) * (s[i].x - 5.0) + (s[i].y - 6.0) * (s[i].y - 6.0) - 4.0).abs() < 0.01 }
+}

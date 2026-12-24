@@ -1,0 +1,262 @@
+namespace rune.flow
+
+/// Room without an end, and none at all: how wide something would like to be, and must be.
+const ENDLESS: f32 = 1000000000.0
+const LEAST: f32 = -2.0
+
+const AUTO: f32 = rune.AUTO
+
+fn side(one: f32, both: f32) -> f32 { if one == AUTO { both } else { one } }
+
+@derive(Copy)
+struct Pad { l: f32, t: f32, r: f32, b: f32 }
+
+fn pad(e: rune.El) -> Pad { Pad { l: side(e.pl, e.px), t: side(e.pt, e.py), r: side(e.pr, e.px), b: side(e.pb, e.py) } }
+
+fn held(e: rune.El, w: f32) -> f32 { w.min(e.max_w).max(e.min_w) }
+
+fn asked_w(e: rune.El, room: f32) -> f32 {
+    if e.wide > 0.0 { return if room >= 0.0 && room < ENDLESS { held(e, room * e.wide) } else { AUTO } }
+    if e.w == AUTO { AUTO } else { held(e, e.w) }
+}
+
+fn asked_h(e: rune.El, room: f32) -> f32 {
+    if e.tall > 0.0 { return if room >= 0.0 { room * e.tall } else { AUTO } }
+    if e.h == AUTO { AUTO } else { e.h.max(e.min_h) }
+}
+
+@derive(Copy)
+struct Item { node: u64, base: f32, least: f32, most: f32, grow: f32, shrink: bool, size: f32, done: bool }
+
+fn share(mut items: Vec<Item>, room: f32) {
+    let wanted: f32 = 0.0
+    for it in items { wanted += it.base.min(it.most).max(it.least) }
+    let growing: bool = wanted < room
+    for i in 0..items.len() {
+        let hold: f32 = items[i].base.min(items[i].most).max(items[i].least)
+        let moves: bool = if growing { items[i].grow > 0.0 && items[i].base <= hold } else { (items[i].shrink || items[i].grow > 0.0) && items[i].base >= hold }
+        items[i].size = hold
+        items[i].done = !moves
+    }
+    for _ in 0..items.len() {
+        let left: f32 = room
+        let parts: f32 = 0.0
+        for it in items {
+            left -= if it.done { it.size } else { it.base }
+            if !it.done { parts += if growing { it.grow } else { it.base } }
+        }
+        if parts <= 0.0 { break }
+        let over: f32 = 0.0
+        for i in 0..items.len() {
+            if items[i].done { continue }
+            let to: f32 = items[i].base + left * (if growing { items[i].grow / parts.max(1.0) } else { items[i].base / parts })
+            items[i].size = to.min(items[i].most).max(items[i].least)
+            over += items[i].size - to
+        }
+        let more: bool = false
+        for i in 0..items.len() {
+            if items[i].done { continue }
+            if over == 0.0 || over > 0.0 && items[i].size == items[i].least || over < 0.0 && items[i].size == items[i].most { items[i].done = true } else { more = true }
+        }
+        if !more { break }
+    }
+}
+
+pub struct Flow { pub nodes: Vec<rune.Node> }
+
+fn Flow.kids(f: Flow, i: u64, floating: bool) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let end: u64 = f.nodes[i].end.to_u64()
+    loop (c: u64 = i + 1) {
+        if c >= end { break }
+        if f.nodes[c].el.float == floating { out.push(c) }
+        continue(f.nodes[c].end.to_u64())
+    }
+    out
+}
+
+fn Flow.measure(mut f: Flow, mut t: rune.texts.Texts, i: u64, w: f32, h: f32, room: f32) -> (f32, f32) needs { rune.Win } {
+    if w != AUTO && h != AUTO { return (w, h) }
+    for m in f.nodes[i].memos { if m.w == w && m.h == h && (m.room == room || w != AUTO) { return m.size } }
+    let size: (f32, f32) = f.weigh(mut t, i, w, h, room)
+    f.nodes[i].memos.push(rune.Memo { w, h, room, size })
+    size
+}
+
+fn Flow.weigh(mut f: Flow, mut t: rune.texts.Texts, i: u64, w: f32, h: f32, room: f32) -> (f32, f32) needs { rune.Win } {
+    let p: Pad = pad(f.nodes[i].el)
+    let inside: f32 = if w != AUTO { (w - p.l - p.r).max(0.0) } else if room == ENDLESS || room == LEAST { room } else { (room - p.l - p.r).max(0.0) }
+    let least_h: f32 = f.nodes[i].el.min_h
+    if f.nodes[i].leaf is .Text { text, words, key } {
+        let width: Option<f32> = if inside == ENDLESS { .None } else { .Some(inside.max(0.0)) }
+        let (tw, th) = t.size(text, words, key, width)
+        let e: rune.El = f.nodes[i].el
+        return (if w != AUTO { w } else { held(e, tw + p.l + p.r) }, if h != AUTO { h } else { (th + p.t + p.b).max(least_h) })
+    }
+    if f.nodes[i].leaf is .Field { words, .. } {
+        let line: f32 = words.style.line
+        return (if w != AUTO { w } else { held(f.nodes[i].el, p.l + p.r) }, if h != AUTO { h } else { (line + p.t + p.b).max(least_h) })
+    }
+    let gap: f32 = f.nodes[i].el.gap
+    let kids: Vec<u64> = f.kids(i, false)
+    let gaps: f32 = if kids.len() > 1 { gap * (kids.len() - 1).to_f32() } else { 0.0 }
+    if f.nodes[i].el.col {
+        let known: f32 = if w != AUTO { inside } else { AUTO }
+        let widest: f32 = 0.0
+        if w == AUTO {
+            for c in kids { widest = widest.max(f.width(mut t, c, inside)) }
+            widest = held(f.nodes[i].el, widest + p.l + p.r)
+        }
+        if h != AUTO { return (if w != AUTO { w } else { widest }, h) }
+        let sum: f32 = gaps + p.t + p.b
+        for c in kids {
+            let cw: f32 = f.across(mut t, i, c, known, inside)
+            sum += f.nodes[c].el.mt + f.nodes[c].el.mb + (if f.nodes[c].el.grow > 0.0 && f.nodes[c].el.min_h != AUTO { f.nodes[c].el.min_h } else { f.tallness(mut t, c, cw, inside) })
+        }
+        return (if w != AUTO { w } else { widest }, sum.max(least_h))
+    }
+    let wide: f32 = w
+    if w == AUTO {
+        let sum: f32 = gaps
+        let each: f32 = 0.0
+        let parts: f32 = 0.0
+        for c in kids {
+            let grow: f32 = f.nodes[c].el.grow
+            if grow == 0.0 { sum += f.width(mut t, c, inside); continue }
+            if inside == ENDLESS || inside == LEAST {
+                each = each.max(f.width(mut t, c, inside) / grow)
+                parts += grow
+            } else { sum += f.floor_w(mut t, c) }
+        }
+        wide = held(f.nodes[i].el, sum + each * parts + p.l + p.r)
+    }
+    if h != AUTO { return (wide, h) }
+    let tallest: f32 = 0.0
+    for it in f.along_row(mut t, i, kids, (wide - p.l - p.r).max(0.0) - gaps) {
+        tallest = tallest.max(f.tallness(mut t, it.node, it.size, it.size) + f.nodes[it.node].el.mt + f.nodes[it.node].el.mb)
+    }
+    (wide, (tallest + p.t + p.b).max(least_h))
+}
+
+fn Flow.width(mut f: Flow, mut t: rune.texts.Texts, c: u64, room: f32) -> f32 needs { rune.Win } {
+    let set: f32 = asked_w(f.nodes[c].el, AUTO)
+    if set != AUTO { return set }
+    let (w, _) = f.measure(mut t, c, AUTO, AUTO, room)
+    held(f.nodes[c].el, w)
+}
+
+fn Flow.floor_w(mut f: Flow, mut t: rune.texts.Texts, c: u64) -> f32 needs { rune.Win } {
+    let e: rune.El = f.nodes[c].el
+    let p: Pad = pad(e)
+    if e.min_w != AUTO { return e.min_w.max(p.l + p.r) }
+    if e.shrink || e.scroll { return p.l + p.r }
+    f.width(mut t, c, LEAST)
+}
+
+fn Flow.across(mut f: Flow, mut t: rune.texts.Texts, i: u64, c: u64, known: f32, room: f32) -> f32 needs { rune.Win } {
+    let set: f32 = asked_w(f.nodes[c].el, known)
+    if set != AUTO { return set }
+    if known != AUTO && f.nodes[i].el.align == rune.Side.Stretch && !f.nodes[c].el.fit { return held(f.nodes[c].el, known) }
+    let (w, _) = f.measure(mut t, c, AUTO, AUTO, room)
+    if known != AUTO && f.nodes[c].el.fit { held(f.nodes[c].el, w.min(known)) } else { held(f.nodes[c].el, w) }
+}
+
+fn Flow.tallness(mut f: Flow, mut t: rune.texts.Texts, c: u64, w: f32, room: f32) -> f32 needs { rune.Win } {
+    let set: f32 = asked_h(f.nodes[c].el, AUTO)
+    if set != AUTO { return set }
+    let (_, h) = f.measure(mut t, c, w, AUTO, room)
+    h
+}
+
+fn Flow.along_row(mut f: Flow, mut t: rune.texts.Texts, i: u64, kids: [u64], room: f32) -> Vec<Item> needs { rune.Win } {
+    let items: Vec<Item> = []
+    let gaps: f32 = if kids.len() > 1 { f.nodes[i].el.gap * (kids.len() - 1).to_f32() } else { 0.0 }
+    for c in kids {
+        let grow: f32 = f.nodes[c].el.grow
+        let set: f32 = asked_w(f.nodes[c].el, room + gaps)
+        let moves: bool = grow > 0.0 || f.nodes[c].el.shrink
+        let base: f32 = if grow > 0.0 { 0.0 } else if set != AUTO { set } else { f.width(mut t, c, ENDLESS) }
+        if f.nodes[c].el.fit { base = base.min(room + gaps) }
+        items.push(Item { node: c, base, least: if moves { f.floor_w(mut t, c) } else { base }, most: if moves { f.nodes[c].el.max_w } else { base }, grow, shrink: f.nodes[c].el.shrink, size: base, done: false })
+    }
+    share(mut items, room)
+    items
+}
+
+fn start(side: rune.Side, room: f32, size: f32) -> f32 {
+    match side { .Center => (room - size) * 0.5, .End => room - size, _ => 0.0 }
+}
+
+pub fn Flow.place(mut f: Flow, mut t: rune.texts.Texts, i: u64, x: f32, y: f32, w: f32, h: f32) needs { rune.Win } {
+    f.nodes[i].x = x
+    f.nodes[i].y = y
+    f.nodes[i].w = w
+    f.nodes[i].h = h
+    if f.nodes[i].end.to_u64() == i + 1 { return }
+    let p: Pad = pad(f.nodes[i].el)
+    let (iw, ih) = ((w - p.l - p.r).max(0.0), (h - p.t - p.b).max(0.0))
+    let col: bool = f.nodes[i].el.col
+    let align: rune.Side = f.nodes[i].el.align
+    let middle: bool = f.nodes[i].el.middle
+    let gap: f32 = f.nodes[i].el.gap
+    let kids: Vec<u64> = f.kids(i, false)
+    let gaps: f32 = if kids.len() > 1 { gap * (kids.len() - 1).to_f32() } else { 0.0 }
+    if col {
+        let items: Vec<Item> = []
+        let widths: Vec<f32> = []
+        let used: f32 = gaps
+        for c in kids {
+            let cw: f32 = f.across(mut t, i, c, iw, iw)
+            widths.push(cw)
+            let grow: f32 = f.nodes[c].el.grow
+            let margins: f32 = f.nodes[c].el.mt + f.nodes[c].el.mb
+            used += margins
+            let set: f32 = asked_h(f.nodes[c].el, ih)
+            let base: f32 = if grow > 0.0 { 0.0 } else if set != AUTO { set } else { f.tallness(mut t, c, cw, iw) }
+            let least: f32 = if grow == 0.0 { base } else if f.nodes[c].el.min_h != AUTO { f.nodes[c].el.min_h } else if f.nodes[c].el.scroll { 0.0 } else { f.tallness(mut t, c, cw, iw) }
+            items.push(Item { node: c, base, least, most: if grow > 0.0 { rune.FREE } else { base }, grow, shrink: false, size: base, done: false })
+        }
+        let scrolls: bool = f.nodes[i].el.scroll
+        share(mut items, ih - used)
+        let sum: f32 = used
+        for it in items { sum += it.size }
+        let at: f32 = y + p.t + (if middle && !scrolls { (ih - sum) * 0.5 } else { 0.0 })
+        for k in 0..items.len() {
+            let c: u64 = items[k].node
+            at += f.nodes[c].el.mt
+            f.place(mut t, c, x + p.l + start(align, iw, widths[k]), at, widths[k], items[k].size)
+            at += items[k].size + f.nodes[c].el.mb + gap
+        }
+    } else {
+        let items: Vec<Item> = f.along_row(mut t, i, kids, iw - gaps)
+        let sum: f32 = gaps
+        for it in items { sum += it.size }
+        let at: f32 = x + p.l + (if middle { (iw - sum) * 0.5 } else { 0.0 })
+        for it in items {
+            let c: u64 = it.node
+            let (mt, mb) = (f.nodes[c].el.mt, f.nodes[c].el.mb)
+            let set: f32 = asked_h(f.nodes[c].el, ih)
+            let ch: f32 = if set != AUTO { set } else if align == rune.Side.Stretch { (ih - mt - mb).max(0.0) } else { f.tallness(mut t, c, it.size, it.size) }
+            f.place(mut t, c, at, y + p.t + mt + start(align, ih - mt - mb, ch), it.size, ch)
+            at += it.size + gap
+        }
+    }
+    for c in f.kids(i, true) {
+        let pin: [f32; 4] = f.nodes[c].el.pin
+        let (left, top, right, bottom) = (pin[0] != rune.FREE, pin[1] != rune.FREE, pin[2] != rune.FREE, pin[3] != rune.FREE)
+        let cw: f32 = asked_w(f.nodes[c].el, w)
+        if cw == AUTO {
+            if left && right { cw = held(f.nodes[c].el, (w - pin[0] - pin[2]).max(0.0)) } else {
+                let room: f32 = w - (if left { pin[0] } else { 0.0 }) - (if right { pin[2] } else { 0.0 })
+                let most: f32 = f.width(mut t, c, ENDLESS)
+                cw = if most <= room { most } else { room.max(f.width(mut t, c, LEAST)) }
+            }
+        }
+        let ch: f32 = asked_h(f.nodes[c].el, h)
+        if ch == AUTO { ch = if top && bottom { (h - pin[1] - pin[3]).max(0.0) } else { f.tallness(mut t, c, cw, cw) } }
+        let along: rune.Side = if middle { rune.Side.Center } else { rune.Side.Start }
+        let cx: f32 = if left { x + pin[0] } else if right { x + w - pin[2] - cw } else { x + p.l + start(if col { align } else { along }, iw, cw) }
+        let cy: f32 = if top { y + pin[1] } else if bottom { y + h - pin[3] - ch } else { y + p.t + start(if col { along } else { align }, ih, ch) }
+        f.place(mut t, c, cx, cy, cw, ch)
+    }
+}

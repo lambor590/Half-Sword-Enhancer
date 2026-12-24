@@ -1,0 +1,95 @@
+namespace hse
+
+/// One value a preset of its kind holds, as the mod lists them.
+@derive(Eq)
+pub struct Fact {
+    pub kind: Kind, pub group: str, pub knob: Knob
+    /// It takes a preset of this kind. `loose` then means it may take none.
+    pub to: Option<Kind> = .None
+    /// It counts while another value is between these.
+    pub only: Option<(str, str, f64, f64)> = .None
+}
+
+pub fn read_facts(json: [u8]) -> Vec<Fact> fails { Trouble, std.json.Bad } {
+    let all: std.json.Cursor = hse.game.result(json)?.field("values")?
+    let out: Vec<Fact> = []
+    while all.next_elem()? is .Some(c) {
+        let Option.Some(kind) = kind_of(c.str_or("kind", "")?) else { continue }
+        let f: Fact = Fact { kind, group: c.str_or("group", "")?, knob: read_knob(c)?, to: kind_of(c.str_or("to", "")?) }
+        f.knob.loose = c.bool_or("loose", false)?
+        let only: std.json.Cursor = c.field("when")?
+        let id: str = only.str_or("id", "")?
+        if id.len() > 0 { f.only = .Some((only.str_or("section", "")?, id, only.f64_or("min", 0.0)?, only.f64_or("max", 0.0)?)) }
+        out.push(f)
+    }
+    out
+}
+
+/// As the mod left them when it last ran.
+pub fn Paths.facts(p: Paths) -> Vec<Fact> needs { std.sys.Fs } {
+    let .Some(json) = hse.files.read(p.listed_facts()) else { return [] }
+    try { read_facts(json)? } catch { Trouble { .. } => [], std.json.Bad { .. } => [] }
+}
+
+const COPIED: f64 = 1000.0
+const LOST: f64 = 1001.0
+
+fn value_in(lines: [(str, str, str)], section: str, key: str) -> Option<str> {
+    let (at, want): (str, str) = (section.ascii_lower_str(), key.ascii_lower_str())
+    for (s, k, v) in lines { if s == at && k == want { return .Some(v.clone()) } }
+    .None
+}
+
+/// Its choices are "None", if it may take none, and then `presets` in their order.
+fn linked(lines: [(str, str, str)], of: Knob, presets: [Preset]) -> Knob {
+    let k: Knob = of.clone()
+    k.loose = false
+    if of.loose { k.choices.push(("None", 0.0)) }
+    for i in 0..presets.len() { k.choices.push((presets[i].name.clone(), (i + 1).to_f64())) }
+    let mode: str = value_in(lines, k.section, "mode") ?? ""
+    if mode == "copy" { k.value = COPIED; k.choices.push(("Saved with it", COPIED)) }
+    if mode == "reference" {
+        k.value = LOST
+        let id: str = value_in(lines, k.section, "preset_id") ?? ""
+        for i in 0..presets.len() { if presets[i].id == id { k.value = (i + 1).to_f64() } }
+        if k.value == LOST { k.choices.push(("Missing", LOST)) }
+    }
+    k
+}
+
+fn with_link(text: str, section: str, presets: [Preset], choice: u64) -> str {
+    if choice > presets.len() { return text.clone() }
+    let to: str = with_value(text, section, "mode", if choice == 0 { "empty" } else { "reference" })
+    if choice > 0 { with_value(to, section, "preset_id", presets[choice - 1].id) } else { to }
+}
+
+fn Fact.counts(f: Fact, lines: [(str, str, str)]) -> bool {
+    let Option.Some((section, id, least, most)) = f.only.clone() else { return true }
+    let x: f64 = numeral(value_in(lines, section, id) ?? "") ?? 0.0
+    x >= least && x <= most
+}
+
+/// What of `known` can be changed in a preset, each with its group. `all` are those it may point to.
+pub fn facts(known: [Fact], kind: Kind, text: str, all: [Preset]) -> Vec<(str, Knob)> {
+    let (out, lines): (Vec<(str, Knob)>, Vec<(str, str, str)>) = ([], ini(text))
+    for f in known {
+        if f.kind != kind || !f.counts(lines) { continue }
+        if f.to is .Some(to) { out.push((f.group.clone(), linked(lines, f.knob, of_kind(all, to)))); continue }
+        let k: Knob = f.knob.clone()
+        let raw: str = value_in(lines, k.section, k.id) ?? ""
+        if k.loose {
+            let (on, value): (str, str) = hse.text.cut(raw, ",") ?? ("0", "0")
+            k.value = if on.trim() == "1" { numeral(value.trim()) ?? 0.0 } else { UNSET }
+            if k.grain == .Switch { k.grain = .Whole; k.choices = [("Default", UNSET), ("Off", 0.0), ("On", 1.0)] }
+        } else { k.value = numeral(raw) ?? k.value }
+        out.push((f.group.clone(), k))
+    }
+    out
+}
+
+/// The text of a preset with one of its values changed.
+pub fn with_fact(known: [Fact], kind: Kind, text: str, k: Knob, value: f64, all: [Preset]) -> str {
+    for f in known { if f.kind == kind && f.knob.section == k.section && f.to is .Some(to) { return with_link(text, k.section, of_kind(all, to), value.to_u64()) } }
+    let said: str = if value == UNSET { "0,0" } else if k.grain == .Real && k.choices.len() == 0 { plain(value) } else { "${value.round().to_i64()}" }
+    with_value(text, k.section, k.id, if k.loose && value != UNSET { "1,$said" } else { said })
+}

@@ -1,0 +1,488 @@
+namespace rune
+
+struct State {
+    id: u64
+    seen: u32 = 0
+    hover: rune.motion.Track = rune.motion.still(0.0)
+    press: rune.motion.Track = rune.motion.still(0.0)
+    sink: rune.motion.Track = rune.motion.still(1.0)
+    scroll: rune.motion.Track = rune.motion.still(0.0)
+    most: f32 = 0.0
+    rest: Option<[f32; 4]> = .None
+    drift: [rune.motion.Track; 4] = [rune.motion.still(0.0); 4]
+    colors: Option<[Color; 2]> = .None
+    was: [Color; 2] = [Color {}, Color {}]
+    tint: rune.motion.Track = rune.motion.still(1.0)
+    enter: rune.motion.Track = rune.motion.still(1.0)
+    within: u64 = 0
+    /// When it first showed; before anything if it hasn't.
+    born: f64 = -1.0
+    /// Where in it the light that follows the pointer was last.
+    spot: [f32; 2] = [0.0, 0.0]
+    /// Where it was, and how it came, for it to leave the same way.
+    stood: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    how: Enter = rune.Enter.None
+    ghost: Vec<Instance> = []
+    gone: bool = false
+}
+
+@derive(Copy)
+pub struct Drawn { pub at: [f32; 4], pub cut: [f32; 4] }
+
+@derive(Copy)
+struct Under {
+    /// Whole pixels it is scrolled by, and pixels it is away from rest.
+    scroll: f32 = 0.0
+    away: [f32; 2] = [0.0, 0.0]
+    /// Its edges at rest, exact and drawn, for a child to centre itself between.
+    exact: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    drawn: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    frames: bool = false
+    clip: [f32; 4]
+    round: f32 = 0.0
+    lit: f32 = 0.0
+    within: u64 = 0
+    /// When its parent showed, how long its children wait for each other, and how many it waits for.
+    born: f64 = 0.0
+    cascade: f32 = 0.0
+    nth: u32 = 0
+    bed: Option<u64> = .None
+    bed_at: [f32; 2] = [0.0, 0.0]
+}
+
+pub struct Scene {
+    pub flow: rune.flow.Flow
+    pub texts: rune.texts.Texts
+    ink: rune.ink.Ink
+    paths: Vec<rune.shape.Path> = []
+    path_keys: std.Map<str, u32> = std.Map.new()
+    pub out: Vec<Instance> = []
+    rings: Vec<Instance> = []
+    pub drawn: Vec<Drawn> = []
+    links: Vec<(u32, [f32; 4])> = []
+    states: Vec<State> = []
+    by_id: std.Map<u64, u32> = std.Map.new()
+    pub size: [f32; 2] = [0.0, 0.0]
+    pub now: f64 = 0.0
+    frame: u32 = 0
+    high: u32 = 0
+    /// Drawn since the window last learned where things are.
+    moved: bool = false
+    pub busy: bool = false
+    pub calm: bool = false
+    pub hands: Hands = Hands {}
+}
+
+/// Hidden points it takes for an edge to fade whole.
+const FADE_IN: f32 = 15.0
+/// As many children as wait for each other: the rest come with the last of them.
+const QUEUE: u32 = 12
+const HALO: f32 = 110.0
+
+pub fn Scene.new(move fonts: rune.fonts.Fonts, scale: f32) -> Scene {
+    Scene { flow: rune.flow.Flow { nodes: [] }, texts: rune.texts.Texts { fonts: move fonts, scale }, ink: rune.ink.Ink.new() }
+}
+
+fn round(v: f32) -> f32 { (v + 0.5).floor() }
+fn grid(v: f32) -> f32 { (v * 64.0).round() / 64.0 }
+fn cut(a: [f32; 4], b: [f32; 4]) -> [f32; 4] { [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])] }
+fn thick(w: f32, k: f32) -> f32 { if w <= 0.0 { 0.0 } else { (w * k + 0.015625).floor().max(1.0) } }
+
+fn over(top: [f32; 4], under: [f32; 4]) -> [f32; 4] {
+    let left: f32 = 1.0 - top[3]
+    [top[0] + under[0] * left, top[1] + under[1] * left, top[2] + under[2] * left, top[3] + under[3] * left]
+}
+
+/// One axis of a box on whole pixels: centred where it is centred, else each edge on its nearest.
+fn snap(a: f32, b: f32, u: Under, axis: u64) -> (f32, f32) {
+    if b - a < 0.5 { return (a, b) }
+    if u.frames && ((a - u.exact[axis]) - (u.exact[axis + 2] - b)).abs() < 0.0625 {
+        let room: f32 = u.drawn[axis + 2] - u.drawn[axis]
+        let gap: f32 = round((room - (b - a)) * 0.5)
+        if room - gap * 2.0 >= 1.0 { return (u.drawn[axis] + gap, u.drawn[axis + 2] - gap) }
+    }
+    let lo: f32 = round(a)
+    (lo, round(b).max(lo + 1.0))
+}
+
+fn Scene.state(mut s: Scene, id: u64) -> u64 {
+    if s.by_id.lookup(id) is .Some(i) {
+        let at: u64 = i.to_u64()
+        // What was gone comes back anew, unless it is still leaving.
+        if s.states[at].seen + 1 < s.frame && !s.states[at].gone { s.states[at] = State { id } }
+        s.states[at].seen = s.frame
+        return at
+    }
+    s.states.push(State { id, seen: s.frame })
+    s.by_id.insert(id, s.states.len().to_u32() - 1)
+    s.states.len() - 1
+}
+
+fn Scene.forget(mut s: Scene) {
+    loop (i: u64 = s.states.len()) {
+        if i == 0 { break }
+        if s.states[i - 1].seen + 2 < s.frame && !s.states[i - 1].gone { try { let _ = s.states.swap_remove(i - 1)? } catch { std.NotFound { .. } => {} } }
+        continue(i - 1)
+    }
+    s.by_id.clear()
+    for i in 0..s.states.len() { s.by_id.insert(s.states[i].id, i.to_u32()) }
+}
+
+fn Scene.read(mut s: Scene, k: rune.motion.Track, close: f32) -> f32 {
+    if s.calm { return k.to }
+    if k.moving(s.now, close) {
+        s.busy = true
+        return k.at(s.now)
+    }
+    k.to
+}
+
+/// Whether the colors of what has this name are still on their way.
+pub fn Scene.tinting(s: Scene, key: str) -> bool {
+    if s.calm { return false }
+    if s.by_id.lookup(rune.id(key)) is .Some(i) { s.states[i.to_u64()].tint.moving(s.now, 0.002) } else { false }
+}
+
+pub fn Scene.path(mut s: Scene, d: str) -> u32 {
+    if s.path_keys.lookup(d) is .Some(i) { return i }
+    s.paths.push(rune.shape.parse(d))
+    let i: u32 = s.paths.len().to_u32() - 1
+    s.path_keys.insert(d.clone(), i)
+    i
+}
+
+/// Lays out what the tree has now, and draws it.
+pub fn Scene.show(mut s: Scene) needs { rune.Win } {
+    s.texts.begin()
+    if s.flow.nodes.len() > 0 { s.flow.place(mut s.texts, 0, 0.0, 0.0, s.size[0] / s.texts.scale, s.size[1] / s.texts.scale) }
+    s.redraw()
+}
+
+/// Draws the same tree again: something in it moves, or the pointer did.
+pub fn Scene.redraw(mut s: Scene) needs { rune.Win } {
+    s.frame += 1
+    s.moved = true
+    s.busy = false
+    if s.ink.full() { s.dry() }
+    s.out.clear()
+    s.drawn.clear()
+    s.links.clear()
+    s.rings.clear()
+    let window: [f32; 4] = [0.0, 0.0, s.size[0], s.size[1]]
+    if s.flow.nodes.len() > 0 {
+        s.settle()
+        for _ in 0..s.flow.nodes.len() { s.drawn.push(Drawn { at: [0.0, 0.0, 0.0, 0.0], cut: [0.0, 0.0, 0.0, 0.0] }) }
+        s.paint(0, Under { clip: window })
+        for r in s.rings { s.out.push(r) }
+    }
+    s.leave(window)
+    s.tip()
+    if s.states.len() > s.flow.nodes.len() * 2 + 64 { s.forget() }
+}
+
+/// Lets go of every drawn glyph.
+fn Scene.dry(mut s: Scene) {
+    s.ink = rune.ink.Ink.new()
+    for i in 0..s.states.len() { s.states[i].ghost.clear() }
+}
+
+pub fn Scene.send(mut s: Scene, gfx: u64) needs { rune.Win } { s.ink.send(gfx) }
+
+fn Scene.open(mut s: Scene, clip: [f32; 4], round: f32, fade: [f32; 3], opacity: f32) {
+    s.out.push(Instance { rect: [clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]], fill: [0.0, 0.0, 0.0, opacity], params: [0.0, rune.LAYER, 0.0, 0.0], clip, fade: [fade[0], fade[1], fade[2], round] })
+}
+
+fn Scene.close(mut s: Scene) {
+    s.out.push(Instance { rect: [0.0, 0.0, 0.0, 0.0], params: [0.0, rune.LAYER_END, 0.0, 0.0], clip: [0.0, 0.0, 0.0, 0.0] })
+}
+
+fn Scene.leave(mut s: Scene, window: [f32; 4]) {
+    for i in 0..s.states.len() {
+        if s.states[i].seen == s.frame || s.states[i].ghost.len() == 0 { continue }
+        if !s.states[i].gone {
+            let inner: bool = if s.by_id.lookup(s.states[i].within) is .Some(p) { s.states[p.to_u64()].seen != s.frame } else { false }
+            if inner || s.calm { s.states[i].ghost.clear(); continue }
+            s.states[i].gone = true
+            s.states[i].enter.go(0.0, rune.motion.LEAVE, s.now)
+        }
+        let t: f32 = s.read(s.states[i].enter, 0.002)
+        if t <= 0.0 {
+            s.states[i].ghost.clear()
+            s.states[i].gone = false
+            continue
+        }
+        s.open(window, 0.0, [0.0, 0.0, 0.0], t.min(1.0))
+        let from: u64 = s.out.len()
+        for g in 0..s.states[i].ghost.len() { s.out.push(s.states[i].ghost[g]) }
+        let r: [f32; 4] = s.states[i].stood
+        match s.states[i].how {
+            .Grow => s.scale(from, (r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5, 0.94 + 0.06 * t, window)
+            .Rise => s.sink(from, round((1.0 - t) * 14.0 * s.texts.scale), window)
+            _ => {}
+        }
+        s.close()
+    }
+}
+
+fn Scene.drift(mut s: Scene, st: u64, rest: [f32; 4], curve: rune.motion.Curve, stretch: bool) -> [f32; 4] {
+    if s.states[st].rest is .Some(was) && !s.calm {
+        for a in 0..4 {
+            if was[a] == rest[a] { continue }
+            let t: rune.motion.Track = s.states[st].drift[a]
+            let by: f32 = was[a] - rest[a]
+            let other: f32 = was[(a + 2) % 4] - rest[(a + 2) % 4]
+            // Whatever moves whole stretches: the edge in front goes first and the other catches up.
+            let pace: f32 = if !stretch || by * other <= 0.0 { 1.0 } else if (by < 0.0) == (a >= 2) { 0.78 } else { 1.32 }
+            t.shift(by)
+            t.go(0.0, curve.paced(pace), s.now)
+            s.states[st].drift[a] = t
+        }
+    }
+    s.states[st].rest = .Some(rest)
+    let by: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    for a in 0..4 { by[a] = s.read(s.states[st].drift[a], 0.02) }
+    by
+}
+
+fn Scene.tint(mut s: Scene, st: u64, fill: Color, line: Color, curve: rune.motion.Curve) -> (Color, Color) {
+    let t: f32 = s.read(s.states[st].tint, 0.002)
+    let was: [Color; 2] = s.states[st].was
+    let now: [Color; 2] = if s.states[st].colors is .Some(to) { [was[0].mix(to[0], t), was[1].mix(to[1], t)] } else { [fill, line] }
+    if s.states[st].colors != .Some([fill, line]) {
+        if s.states[st].colors is .Some(_) {
+            s.states[st].was = now
+            s.states[st].tint = rune.motion.still(0.0)
+            s.states[st].tint.go(1.0, curve, s.now)
+            s.busy = true
+        }
+        s.states[st].colors = .Some([fill, line])
+    }
+    (now[0], now[1])
+}
+
+fn Scene.sink(mut s: Scene, from: u64, by: f32, clip: [f32; 4]) {
+    for i in from..s.out.len() {
+        let it: Instance = s.out[i]
+        if it.params[1] == rune.LAYER_END { continue }
+        it.rect[1] += by
+        if it.params[1] == rune.SEGMENT { it.radii[1] += by; it.radii[3] += by }
+        if it.params[1] == rune.GLOW { it.uv[1] += by }
+        if it.clip != clip { it.clip[1] += by; it.clip[3] += by }
+        s.out[i] = it
+    }
+}
+
+fn Scene.scale(mut s: Scene, from: u64, cx: f32, cy: f32, k: f32, clip: [f32; 4]) {
+    for i in from..s.out.len() {
+        let it: Instance = s.out[i]
+        let kind: f32 = it.params[1]
+        if kind == rune.LAYER_END { continue }
+        let (w, h) = (it.rect[2], it.rect[3])
+        let (mx, my) = (it.rect[0] + w * 0.5, it.rect[1] + h * 0.5)
+        let (nx, ny) = (cx + (mx - cx) * k, cy + (my - cy) * k)
+        if kind == rune.GLYPH {
+            it.rect = [round(nx - w * 0.5), round(ny - h * 0.5), w, h]
+        } else {
+            it.rect = [nx - w * k * 0.5, ny - h * k * 0.5, w * k, h * k]
+            it.params[0] = it.params[0] * k
+            if kind == rune.GLOW { it.uv = [cx + (it.uv[0] - cx) * k, cy + (it.uv[1] - cy) * k, it.uv[2] * k, 0.0] }
+            if kind == rune.SEGMENT { it.radii = [cx + (it.radii[0] - cx) * k, cy + (it.radii[1] - cy) * k, cx + (it.radii[2] - cx) * k, cy + (it.radii[3] - cy) * k] } else {
+                for c in 0..4 { it.radii[c] = it.radii[c] * k }
+            }
+        }
+        if it.clip != clip { it.clip = [cx + (it.clip[0] - cx) * k, cy + (it.clip[1] - cy) * k, cx + (it.clip[2] - cx) * k, cy + (it.clip[3] - cy) * k] }
+        s.out[i] = it
+    }
+}
+
+fn Scene.paint(mut s: Scene, i: u64, u: Under) needs { rune.Win } {
+    let k: f32 = s.texts.scale
+    let id: u64 = s.flow.nodes[i].id
+    let e: El = s.flow.nodes[i].el
+    let kids: bool = s.flow.nodes[i].end.to_u64() > i + 1
+    let (nx, ny) = (s.flow.nodes[i].x + e.dx, s.flow.nodes[i].y + e.dy)
+    let exact: [f32; 4] = [grid(nx * k), grid(ny * k), grid((nx + s.flow.nodes[i].w) * k), grid((ny + s.flow.nodes[i].h) * k)]
+    let (x0, x1) = snap(exact[0], exact[2], u, 0)
+    let (y0, y1) = snap(exact[1], exact[3], u, 1)
+    let rest: [f32; 4] = [x0, y0, x1, y1]
+
+    let reacts: bool = s.flow.nodes[i].press != rune.NOTHING || e.hover.a > 0.0 || e.line_hover.a > 0.0
+    let smooth: bool = !(e.smooth is .Now)
+    let enters: bool = e.enter != rune.Enter.None
+    let arrives: bool = u.cascade > 0.0 && !enters
+    let tinted: bool = smooth || !(e.tint is .Now)
+    let st: u64 = if reacts || tinted || enters || arrives || e.cascade > 0.0 || e.scroll || e.sink != 1.0 { s.state(id) } else { 0 }
+
+    let away: [f32; 2] = u.away
+    let by: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    if smooth {
+        by = if e.glide.len() > 0 {
+            let g: u64 = s.state(rune.texts.hash(1, e.glide))
+            s.drift(g, [x0 - u.bed_at[0], y0 - u.bed_at[1], x1 - u.bed_at[0], y1 - u.bed_at[1]], e.smooth, true)
+        } else { s.drift(st, [x0 - u.drawn[0], y0 - u.drawn[1], x1 - u.drawn[0], y1 - u.drawn[1]], e.smooth, !kids) }
+    }
+    let shown: f32 = 1.0
+    let fresh: bool = (enters || arrives || e.cascade > 0.0) && s.states[st].born < 0.0
+    if fresh { s.states[st].born = s.now }
+    if arrives {
+        if fresh {
+            s.states[st].enter = rune.motion.still(0.0)
+            s.states[st].enter.go(1.0, rune.motion.ARRIVE, s.now)
+            s.states[st].enter.wait((u.born + ((std.num.min(u.nth, QUEUE) + 1).to_f32() * u.cascade).to_f64() - s.now).max(0.0))
+        }
+        shown = s.read(s.states[st].enter, 0.002)
+        away[1] += (1.0 - shown) * 10.0 * k
+    }
+    if enters {
+        if fresh {
+            s.states[st].enter = rune.motion.still(0.0)
+            s.states[st].enter.go(1.0, if e.enter == rune.Enter.Grow { rune.motion.POP } else { rune.motion.SETTLE }, s.now)
+        }
+        if s.states[st].gone {
+            s.states[st].gone = false
+            s.states[st].enter.go(1.0, rune.motion.SETTLE, s.now)
+        }
+        s.states[st].within = u.within
+        s.states[st].how = e.enter
+        s.states[st].stood = rest
+        shown = s.read(s.states[st].enter, 0.002)
+        if e.enter == rune.Enter.Rise { away[1] += (1.0 - shown) * 14.0 * k }
+    }
+    let r: [f32; 4] = [x0 + away[0] + by[0], y0 + away[1] + by[1] - u.scroll, x1 + away[0] + by[2], y1 + away[1] + by[3] - u.scroll]
+    s.drawn[i] = Drawn { at: r, cut: u.clip }
+    let radius: f32 = (e.radius * k).min((r[2] - r[0]).min(r[3] - r[1]) * 0.5)
+
+    if arrives && (r[3] < u.clip[1] || r[1] > u.clip[3]) { shown = 1.0 }
+    if shown < 1.0 { s.open(u.clip, u.round, [0.0, 0.0, 0.0], shown.max(0.0)) }
+    let drew: u64 = s.out.len()
+
+    let hover: f32 = 0.0
+    let press: f32 = 0.0
+    if reacts {
+        s.states[st].hover.go(if s.hands.over.contains(id) && !e.disabled { 1.0 } else { 0.0 }, if s.hands.over.contains(id) { rune.motion.Curve.Ease { duration: 0.12 } } else { rune.motion.Curve.Ease { duration: 0.22 } }, s.now)
+        s.states[st].press.go(if s.hands.held == id { 1.0 } else { 0.0 }, if s.hands.held == id { rune.motion.PRESS } else { rune.motion.SNAP }, s.now)
+        hover = s.read(s.states[st].hover, 0.002).max(0.0).min(1.0)
+        press = s.read(s.states[st].press, 0.002).max(0.0).min(1.0)
+    }
+    let lit: f32 = if reacts { hover } else { u.lit }
+
+    let leaf: bool = !(s.flow.nodes[i].leaf is .None)
+    let cuts: bool = e.scroll || e.clip
+    let layers: u64 = 0
+    let clip: [f32; 4] = u.clip
+    let round_by: f32 = u.round
+    let offset: f32 = 0.0
+    if e.scroll {
+        s.states[st].most = s.reach(i)
+        let most: f32 = s.states[st].most
+        if s.states[st].scroll.to > most { s.states[st].scroll = rune.motion.still(most) }
+        offset = s.read(s.states[st].scroll, 0.02).max(0.0).min(most)
+    }
+    if cuts {
+        clip = cut(r, u.clip)
+        round_by = if e.clip { radius } else { 0.0 }
+        let corner: bool = u.round > 0.0 && (clip[0] < u.clip[0] + u.round || clip[2] > u.clip[2] - u.round) && (clip[1] < u.clip[1] + u.round || clip[3] > u.clip[3] - u.round)
+        if kids && i > 0 && (corner || e.clip && radius > 0.0) {
+            if corner { s.open(u.clip, u.round, [0.0, 0.0, 0.0], 1.0) } else { s.open(clip, 0.0, [0.0, 0.0, 0.0], 1.0) }
+            layers += 1
+        }
+        if e.fade > 0.0 {
+            let (top, bottom): (f32, f32) = ((offset / FADE_IN).min(1.0), ((s.states[st].most - offset) / FADE_IN).min(1.0))
+            if top > 0.0 || bottom > 0.0 { s.open(clip, 0.0, [e.fade * k, top.max(0.0), bottom.max(0.0)], 1.0); layers += 1 }
+        }
+    }
+
+    let near: f32 = 3.0
+    let sight: bool = r[2] + near > u.clip[0] && r[0] - near < u.clip[2] && r[3] + near > u.clip[1] && r[1] - near < u.clip[3]
+    let mark: u64 = s.out.len()
+    if sight {
+        let (fill, line) = if tinted { s.tint(st, e.fill, e.line, if smooth { e.smooth } else { e.tint }) } else { (e.fill, e.line) }
+        if e.line_hover.a > 0.0 { line = line.mix(e.line_hover, lit) }
+        let inside: [f32; 4] = fill.premul(1.0)
+        if hover > 0.0 && e.hover.a > 0.0 { inside = over(e.hover.premul(hover), inside) }
+        if press > 0.0 && e.press.a > 0.0 { inside = over(e.press.premul(press), inside) }
+        let picture: bool = s.flow.nodes[i].leaf is .Picture { .. }
+        s.chrome(e, r, radius, clip, inside, if picture { rune.CLEAR } else { line })
+        if e.shine.a > 0.0 { s.light(r, radius, clip, [(r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5], (r[2] - r[0]).max(r[3] - r[1]) * 0.5, e.shine.premul(1.0)) }
+        if e.glow.a > 0.0 && !s.calm {
+            if s.hands.pointer is .Some(p) && s.hands.over.contains(id) { s.states[st].spot = [p.0 - r[0], p.1 - r[1]] }
+            if hover > 0.0 { s.light(r, radius, clip, [r[0] + s.states[st].spot[0], r[1] + s.states[st].spot[1]], HALO * k * (1.0 - 0.25 * press), e.glow.premul(hover * (1.0 + 0.6 * press).min(1.0 / e.glow.a))) }
+        }
+        if leaf { s.leaf(i, exact, r, [away[0] + by[0], away[1] + by[1] - u.scroll], clip, lit) }
+        if picture { s.chrome(El { edge: e.edge }, r, radius, clip, [0.0, 0.0, 0.0, 0.0], line) }
+        if round_by > 0.0 { for g in mark..s.out.len() { if s.out[g].fade[3] == 0.0 { s.out[g].fade[3] = round_by } } }
+    }
+    if kids && (sight || !cuts) {
+        let paints: bool = e.fill.a > 0.0 || e.hover.a > 0.0 || e.press.a > 0.0 || e.line.a > 0.0
+        let whole: bool = x0 == x0.floor() && x1 == x1.floor() && y0 == y0.floor() && y1 == y1.floor()
+        let inner: Under = Under { scroll: u.scroll + round(offset * k), away: [away[0] + by[0], away[1] + by[1]], exact, drawn: rest, frames: paints && whole, clip, round: round_by, lit, within: if enters { id } else { u.within }, born: if e.cascade > 0.0 { s.states[st].born } else { 0.0 }, cascade: e.cascade, bed: if e.bed { .Some(s.out.len()) } else if cuts { .None } else { u.bed }, bed_at: if e.bed { [x0, y0] } else { u.bed_at } }
+        let end: u64 = s.flow.nodes[i].end.to_u64()
+        loop (c: u64 = i + 1) {
+            if c >= end { break }
+            s.paint(c, inner)
+            inner.nth += 1
+            continue(s.flow.nodes[c].end.to_u64())
+        }
+    }
+    for _ in 0..layers { s.close() }
+    if u.bed is .Some(at) && e.glide.len() > 0 && s.out.len() > drew { try { s.out.insert_copy(at, s.out.pop()?)? } catch { std.NotFound { .. } => {} } }
+
+    if s.hands.shown && s.hands.focus == id && !leaf { s.halo(r, radius, u.clip, u.round) }
+    if e.sink != 1.0 {
+        s.states[st].sink.go(if s.hands.held == id { e.sink } else { 1.0 }, if s.hands.held == id { rune.motion.PRESS } else { rune.motion.POP }, s.now)
+        let size: f32 = s.read(s.states[st].sink, 0.0005)
+        if size != 1.0 { s.scale(drew, (r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5, size, u.clip) }
+    }
+    if enters {
+        if shown != 1.0 && e.enter == rune.Enter.Grow { s.scale(drew, (r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5, 0.94 + 0.06 * shown, u.clip) }
+        s.states[st].ghost.clear()
+        for g in drew..s.out.len() { s.states[st].ghost.push(s.out[g]) }
+    }
+    if shown < 1.0 { s.close() }
+}
+
+fn Scene.light(mut s: Scene, r: [f32; 4], radius: f32, clip: [f32; 4], at: [f32; 2], reach: f32, fill: [f32; 4]) {
+    s.out.push(Instance { rect: [r[0], r[1], r[2] - r[0], r[3] - r[1]], radii: [radius, radius, radius, radius], fill, params: [0.0, rune.GLOW, 0.0, 1.0], uv: [at[0], at[1], reach, 0.0], clip })
+}
+
+fn Scene.reach(s: Scene, i: u64) -> f32 {
+    let n: Node = s.flow.nodes[i]
+    let low: f32 = 0.0
+    loop (c: u64 = i + 1) {
+        if c >= n.end.to_u64() { break }
+        low = low.max(s.flow.nodes[c].y + s.flow.nodes[c].h + s.flow.nodes[c].el.mb - n.y)
+        continue(s.flow.nodes[c].end.to_u64())
+    }
+    (low + (if n.el.pb == rune.AUTO { n.el.py } else { n.el.pb }) - n.h).max(0.0)
+}
+
+fn Scene.halo(mut s: Scene, r: [f32; 4], radius: f32, clip: [f32; 4], round_by: f32) {
+    let w: f32 = thick(2.0, s.texts.scale)
+    let g: f32 = w * 2.0
+    let inside: bool = r[0] - g < clip[0] || r[2] + g > clip[2]
+    let q: f32 = if inside { (radius - w).max(w) } else { radius + g }
+    let x: f32 = if inside { r[0] + w } else { r[0] - g }
+    let y: f32 = if inside || r[1] - g < clip[1] { r[1] + w } else { r[1] - g }
+    let right: f32 = if inside { r[2] - w } else { r[2] + g }
+    let low: f32 = if inside || r[3] + g > clip[3] { r[3] - w } else { r[3] + g }
+    s.rings.push(Instance { rect: [x, y, right - x, low - y], radii: [q, q, q, q], border: s.hands.ring.premul(1.0), params: [w, rune.BOX, 0.0, 1.0], clip, fade: [0.0, 0.0, 0.0, round_by] })
+}
+
+fn Scene.chrome(mut s: Scene, e: El, r: [f32; 4], radius: f32, clip: [f32; 4], fill: [f32; 4], line: Color) {
+    let k: f32 = s.texts.scale
+    let (w, h) = (r[2] - r[0], r[3] - r[1])
+    if w <= 0.0 || h <= 0.0 { return }
+    let rect: [f32; 4] = [r[0], r[1], w, h]
+    let radii: [f32; 4] = [radius, radius, radius, radius]
+    if e.effect {
+        s.out.push(Instance { rect, fill: [0.0, 0.0, 0.0, 1.0], params: [0.0, rune.EFFECT, 0.0, 0.0], clip })
+    }
+    let edge: [f32; 4] = e.edge
+    let sides: [f32; 4] = [thick(edge[0], k), thick(edge[1], k), thick(edge[2], k), thick(edge[3], k)]
+    let most: f32 = sides[0].max(sides[1]).max(sides[2]).max(sides[3])
+    let border: [f32; 4] = if most > 0.0 { line.premul(1.0) } else { [0.0, 0.0, 0.0, 0.0] }
+    if border[3] <= 0.0005 { most = 0.0 }
+    if fill[3] <= 0.0005 && most == 0.0 { return }
+    let even: bool = sides[0] == sides[1] && sides[1] == sides[2] && sides[2] == sides[3]
+    s.out.push(Instance { rect, radii, fill, border: if most > 0.0 { border } else { [0.0, 0.0, 0.0, 0.0] }, params: [most, rune.BOX, 0.0, 1.0], uv: if even || most == 0.0 { [0.0, 0.0, 0.0, 0.0] } else { sides }, clip })
+}

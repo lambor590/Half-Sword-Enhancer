@@ -1,0 +1,43 @@
+namespace hse
+
+const HOME: Paths = Paths { root: "C:\\home\\hse" }
+
+fn write(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } { hse.files.save(path, std.bytes.of_str(text))? }
+
+test "a preset goes round as a code, a copy and a zip" {
+    provide { std.sys.MemFs, hse.vault.Keys, hse.sharecode.Rtl } {
+        let ini: str = "[Preset]\nversion = 2\ntype = weapon\nname = Flamberge\nid = aabb\n\n[Passport]\nweaponName = BP/Greatsword_C\nrigidity.enabled = 1\n${"material = Steel\n".repeat(300)}"
+        let code: str = hse.sharecode.encode("W", ini)
+        assert code.starts_with("HSE1-W-") && code.len() < ini.len() / 4
+        let a: Preset = HOME.import_code(" ${code[0..20]}\n ${code[20..code.len()]} ")?
+        assert a.name == "Flamberge" && a.id == "aabb" && a.fault == "" && a.detail == "Greatsword_C"
+        assert a.code()? == code
+
+        let b: Preset = a.twin()?
+        assert b.name == "Flamberge (Copy)" && b.id.len() == 32
+        let c: Preset = HOME.import_code(code)?
+        assert c.id != a.id && hse.files.name(c.path) == "Flamberge_2.ini"
+        let moved: str = b.rename("Con: a")?
+        assert hse.files.name(moved) == "Con_ a.ini"
+        assert Preset.read(.Weapon, moved, "").name == "Con: a"
+        assert (try { let _ = c.rename("Flamberge")?; false } catch { Trouble { why, .. } => why == .Taken })
+
+        export_presets(HOME.all_presets(), "C:\\out.zip")?
+        let other: Paths = Paths { root: "C:\\other" }
+        assert other.import_presets("C:\\out.zip")? == 3 && other.all_presets().len() == 3
+    }
+}
+
+test "bad codes and presets are told apart" {
+    provide { std.sys.MemFs, hse.vault.Keys, hse.sharecode.Rtl } {
+        for bad in ["", "HSE1-W-", "HSE1-X-AAAA", "HSE1-W-!!!!", "HSE1-W-AQEAAAAA", "HSE1-W-AAMAAABh"] {
+            assert (try { let _ = hse.sharecode.decode(bad)?; false } catch { Trouble { why, .. } => why == .BadCode })
+        }
+        let faults: [(str, str); 4] = [("[Preset]\nid=1", "Missing [Preset] version"), ("[Preset]\nversion=1\nid=1", "Unsupported preset version v1"), ("[Preset]\nversion=2\ntype=armor\nid=1", "Type mismatch (armor)"), ("[Preset]\nversion=2", "Missing preset ID")]
+        for (text, fault) in faults {
+            write("C:\\x.ini", text)?
+            assert Preset.read(.Weapon, "C:\\x.ini", "").fault == fault
+        }
+        assert headed("[preset]\nversion = 1\n[A]\nname = b\n", "n", "i", "npc") == "[Preset]\nversion = 1\ntype = npc\nname = n\nid = i\n[A]\nname = b\n"
+    }
+}

@@ -1,0 +1,141 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum ShortcutPlace { Desktop, StartMenu }
+
+@derive(Copy, Eq)
+pub enum Site { Discord, GitHub, Issues, Releases }
+
+@derive(Copy, Eq)
+pub enum WindowCall { Minimize, Maximize, Close }
+
+pub enum Msg {
+    Go { tab: Tab }
+    Window { call: WindowCall }
+    OpenAccount
+    TogglePalette
+    OpenShortcuts
+    CloseModal
+    PickHelp { keys: bool }
+    Give { order: Order }
+    Ask { what: Ask }
+    Sure { what: Ask }
+    Never { what: Ask }
+
+    PickEdition { edition: Edition }
+    PickChannel { channel: Channel }
+    PickOnLaunch { on: OnLaunch }
+    ToggleUpdates, ToggleTorch, ToggleCalm
+    PickArea { area: str }
+    ShowProfiles { on: bool }
+    ChooseFeature { at: str }
+    Flip { at: str }
+    RunFeature { at: str }
+    FlipKnob { knob: u64 }
+    Slide { knob: u64 }
+    StepKnob { knob: u64, up: bool }
+    EditKnob { knob: u64 }
+    Pick { knob: u64, value: f64 }
+    TurnLeaf { group: str }
+    Revert
+    Amend
+    DropAmends
+    UsePreset { preset: Preset, how: Use }
+    PickRing { package: str }
+    PickMode { free: bool }
+    OpenBout { path: str }
+    ShuffleBout
+    StartBout
+    KeepBout
+    OpenGameFolder, ForgetGameFolder, ChooseGameFolder, CopyGameFolder
+    RegisterLinks
+    AddShortcut { place: ShortcutPlace }
+    OpenDoctor
+
+    Do { deed: Deed }
+    Mend { fix: Fix }
+    CancelWork
+    SetVanilla { on: bool }
+    Read { tag: str }
+    InstallRelease { release: Release }
+    InstallKept { package: Package }
+    Refresh
+    Join
+    HoldTorch { wide: f32 }
+    SkipTorch
+    CloseCrashed
+    ReloadTextures
+
+    SignIn, CancelSignIn, ReopenBrowser, Reverify, DismissSignInError
+    UpdateLauncher, CancelLauncherUpdate, RestartToUpdate
+    Visit { site: Site }
+    Browse { url: str }
+    PokeCredit
+
+    Type { field: Field }
+    Blank { field: Field }
+    Paste { now: bool }
+    Pasted { text: str, now: bool }
+    ImportCode
+    Import { packs: bool, folder: bool }
+    Export { presets: Vec<Preset> }
+    ExportShown
+    PickKind { kind: Option<Kind> }
+    ChoosePreset { path: str }
+    ClearFilters
+    ChoosePack { id: str }
+    LiftPack { id: str, up: bool }
+    Unroll
+    Compare { target: str }
+    ShowTexture { target: str, path: str }
+    NextLoser, SwapWinner, HideTexture, SplitTexture
+    RefreshTextures
+    SaveProfile
+    UseProfile { profile: Profile }
+    OpenShelf { shelf: Shelf }
+    OpenCrash { dir: str }
+    Rescan
+    Shop { what: Errand }
+
+    TakeOffer { offer: Offer }
+    DropToast
+
+    Called { call: Call }
+
+    Looked { seen: Seen }
+    NotSaved { why: Trouble }
+    Published { end: std.Result<Feed, Trouble> }
+    Watched { pid: Option<u32>, crash: Option<Crash>, live: Option<Live> }
+    Changed { what: Chore, end: std.Result<(), Trouble>, seen: Seen }
+    Launched { edition: Edition, end: std.Result<(), Trouble> }
+    Working { id: u64, work: Work }
+    Installed { id: u64, edition: Edition, build: u64, end: std.Result<str, Trouble>, seen: Seen }
+    Updating { id: u64, progress: f32 }
+    Updated { id: u64, end: std.Result<(Version, str), Trouble> }
+    Renewed { end: std.Result<(), Trouble> }
+    GameEnded { ok: bool, crashed: bool, seen: Seen }
+    FolderPicked { place: Option<GamePlace> }
+    ShortcutMade { path: str }
+    LinksTaken { ok: bool }
+    SigningIn { id: u64, login: Login }
+    SignedIn { id: u64, end: std.Result<Account, Trouble> }
+    Met { asked: bool, end: std.Result<Account, Trouble> }
+    Enrolled { device: str }
+    NewestCame { branch: Branch, end: std.Result<hse.oath.SignedBuild, Trouble> }
+    PictureCame { slot: Slot, picture: Option<Picture> }
+    /// `all` is missing when the game's list is still the one with this `print`.
+    Featured { stamp: u64, live: bool, print: u32, all: Option<Vec<Feature>> }
+    Tuned { end: std.Result<(), Trouble> }
+    PresetRead { path: str, text: Option<str> }
+    PresetKept { end: std.Result<Preset, Trouble> }
+    Used { name: str, how: Use, end: std.Result<(), Trouble> }
+    Ringed { live: bool, all: Vec<Ring>, last: str }
+    BoutRead { text: Option<str> }
+    BoutStarted { name: str, end: std.Result<(), Trouble> }
+    Ran { name: str, end: std.Result<(), Trouble> }
+    TexturesReloaded { end: std.Result<str, Trouble> }
+    Shopped { haul: Haul }
+    Picked { then: Then, path: str }
+    Drew { slot: Slot, path: str, picture: Option<Picture> }
+    CrashGone
+}

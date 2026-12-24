@@ -1,0 +1,19 @@
+namespace hse
+
+test "changes to a preset are kept one at a time and can be undone" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    let p: Preset = Preset { kind: .Weapon, name: "Axe", id: "axe", path: "axe.ini", inside: "", size: 0 }
+    s.tab = .Armory
+    s.presets = .Some([p.clone()])
+    s.open_draft(mut fx)
+    assert fx.jobs[0] is .ReadPreset { .. }
+    s.preset_read(p.path, .Some("[Passport]\ntier = 4\n"))
+    let tier: Knob = Knob { section: "Passport", id: "tier", name: "Tier", grain: .Whole, value: 4.0 }
+    s.set_fact(tier, 5.0, mut fx)
+    s.set_fact(tier, 6.0, mut fx)
+    assert fx.jobs.len() == 2 && s.draft.changed()
+    s.preset_kept(.Ok(p.clone()), mut fx)
+    assert fx.jobs.len() == 3 && fx.jobs[2] is .KeepPreset { text, .. } && text == "[Passport]\ntier = 6\n"
+    s.revert_draft(mut fx)
+    assert !s.draft.changed()
+}

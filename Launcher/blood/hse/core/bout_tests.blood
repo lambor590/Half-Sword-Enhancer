@@ -1,0 +1,24 @@
+namespace hse
+
+fn a_foe(name: str) -> Preset { Preset { kind: .Npc, name: name.clone(), id: "id-$name", path: "", inside: "", size: 0 } }
+
+test "a fight changes only what is chosen" {
+    let b: Bout = Bout.usual()
+    b.text.push("[Links.Player.Copy.Health]\nhealth = 1,50\n")
+    let all: Vec<Preset> = [a_foe("Guard"), a_foe("Knight")]
+    b.turn(known(), b.knobs(known(), all)[0], 5.0, all)
+    assert b.foes() == 5 && b.knobs(known(), all).len() == 2
+    b.turn(known(), b.knobs(known(), all)[1], 2.0, all)
+    assert b.get("Links.NPC", "preset_id") == "id-Knight" && b.get("AutoSpawn", "enabled") == "1" && b.knobs(known(), all).len() == 3 && b.knobs(known(), all)[1].says() == "Knight"
+    assert b.knobs(known(), [])[1].says() == "Missing" && b.knobs(known(), all)[2].name == "How Many"
+    b.turn(known(), b.knobs(known(), all)[1], 0.0, all)
+    assert b.get("AutoSpawn", "enabled") == "0" && b.get("AutoSpawn", "npcCount") == "0" && b.text.contains("health = 1,50")
+    b.set_free(false)
+    assert b.foes() == 1 && b.knobs(known(), all)[0].name == "Fresh Start"
+}
+
+test "maps go by the names people know" {
+    let json: str = "{\"ok\":true,\"result\":{\"ready\":true,\"maps\":[{\"name\":\"Map Menu Startup\",\"package\":\"/Game/Maps/Menus/Map_Menu_Startup\",\"group\":\"Base Game\"},{\"name\":\"Castle\",\"package\":\"/Castle/Castle\",\"group\":\"Castle Pack\"},{\"name\":\"Map Arena LordsHall\",\"package\":\"/Game/Maps/Arenas/Map_Arena_LordsHall\",\"group\":\"Base Game\"}]}}"
+    let all: Vec<Ring> = try { read_rings(std.bytes.of_str(json))? } catch { _ => [] }
+    assert all.len() == 2 && all[0].name == "Lord's Hall" && all[1].group == "Castle Pack"
+}

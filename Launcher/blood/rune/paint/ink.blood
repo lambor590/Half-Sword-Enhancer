@@ -1,0 +1,98 @@
+namespace rune.ink
+
+const SIDE: u32 = 512
+const PAGES: u64 = 16
+
+@derive(Copy, Eq, Hash)
+struct Key { font: u32, glyph: u32, size: u32, phase: u32 }
+
+@derive(Copy)
+struct Slot { page: u32, x: u32, y: u32, w: u32, h: u32, left: i32, top: i32 }
+
+struct Shelf { y: u32, h: u32, x: u32 }
+
+struct Page { shelves: Vec<Shelf>, end: u32 }
+
+struct Fresh { slot: Slot, from: u64 }
+
+pub struct Ink {
+    pages: Vec<Page> = []
+    slots: std.Map<Key, Slot> = std.Map.new()
+    /// Glyphs the renderer lacks, and their coverage one after another.
+    fresh: Vec<Fresh> = []
+    texels: Vec<u8> = []
+    /// Room for one glyph.
+    room: Vec<u8> = std.Vec.zeroed_u8(65536)
+}
+
+pub fn Ink.new() -> Ink { Ink {} }
+
+fn Ink.place(mut k: Ink, w: u32, h: u32) -> (u32, u32, u32) {
+    loop {
+        if k.pages.len() > 0 {
+            let p: u64 = k.pages.len() - 1
+            for i in 0..k.pages[p].shelves.len() {
+                let (y, tall, x) = (k.pages[p].shelves[i].y, k.pages[p].shelves[i].h, k.pages[p].shelves[i].x)
+                if h <= tall && tall <= h + h / 4 + 2 && x + w <= SIDE {
+                    k.pages[p].shelves[i].x = x + w
+                    return (p.to_u32(), x, y)
+                }
+            }
+            let y: u32 = k.pages[p].end
+            if y + h <= SIDE {
+                k.pages[p].shelves.push(Shelf { y, h, x: w })
+                k.pages[p].end = y + h
+                return (p.to_u32(), 0, y)
+            }
+        }
+        k.pages.push(Page { shelves: [], end: 0 })
+    }
+}
+
+fn Ink.slot(mut k: Ink, key: Key, size: f32) -> Slot needs { rune.Win } {
+    if k.slots.lookup(key) is .Some(s) { return s }
+    let slot: Slot = Slot { page: 0, x: 0, y: 0, w: 0, h: 0, left: 0, top: 0 }
+    let at: [i32; 4] = [0, 0, 0, 0]
+    if rune.Win.rn_glyph(key.font, key.glyph, size, key.phase.to_f32() * 0.25, mut at, mut k.room) != 0 {
+        let (w, h): (u32, u32) = (at[2].to_u32(), at[3].to_u32())
+        let (page, x, y) = k.place(w, h)
+        slot = Slot { page, x, y, w, h, left: at[0], top: at[1] }
+        k.fresh.push(Fresh { slot, from: k.texels.len() })
+        for i in 0..(w * h).to_u64() { k.texels.push(k.room[i]) }
+    }
+    k.slots.insert(key, slot)
+    slot
+}
+
+pub fn Ink.full(k: Ink) -> bool { k.pages.len() > PAGES }
+
+pub fn Ink.send(mut k: Ink, gfx: u64) needs { rune.Win } {
+    if k.fresh.len() == 0 { return }
+    for f in k.fresh { let _ = rune.Win.rn_gfx_glyph(gfx, f.slot.page, f.slot.x, f.slot.y, f.slot.w, f.slot.h, k.texels[f.from..]) }
+    k.fresh = []
+    k.texels = []
+}
+
+/// What coverage is raised to so `fill`, premultiplied, weighs on its background as Chromium's text does there.
+pub fn exponent(fill: [f32; 4]) -> f32 {
+    let a: f32 = fill[3].max(0.000001)
+    let luma: f32 = ((0.2126 * fill[0] + 0.7152 * fill[1] + 0.0722 * fill[2]) / a).max(0.0).min(1.0)
+    let curve: [(f32, f32); 10] = [(0.0, 0.0), (22.5, 0.0), (48.0, 0.143), (80.0, 0.148), (92.0, 0.177), (112.0, 0.107), (127.5, 0.0), (128.5, 0.0), (144.0, 0.078), (173.5, 0.0)]
+    let at: f32 = luma * 255.0
+    let more: f32 = 0.0
+    for i in 1..10 {
+        let (x0, y0) = curve[i - 1]
+        let (x1, y1) = curve[i]
+        if at >= x0 && at < x1 { more = y0 + (y1 - y0) * (at - x0) / (x1 - x0) }
+    }
+    1.12 + (0.45 - 1.12) * luma + more
+}
+
+pub fn Ink.glyph(mut k: Ink, g: rune.layout.Glyph, x: f32, y: f32, fill: [f32; 4], power: f32, clip: [f32; 4], mut out: Vec<rune.Instance>) needs { rune.Win } {
+    let quarters: f32 = (((x * 256.0).round() / 256.0 + 0.125) * 4.0).floor()
+    let px: f32 = (quarters / 4.0).floor()
+    let phase: u32 = (quarters - px * 4.0).to_u32()
+    let s: Slot = k.slot(Key { font: g.font, glyph: g.id, size: g.size.to_bits(), phase }, g.size)
+    if s.w == 0 { return }
+    out.push(rune.Instance { rect: [px + s.left.to_f32(), (y + 0.5).floor() + s.top.to_f32(), s.w.to_f32(), s.h.to_f32()], fill, params: [0.0, rune.GLYPH, 0.0, power], uv: [s.x.to_f32(), (s.page * SIDE + s.y).to_f32(), 0.0, 0.0], clip })
+}

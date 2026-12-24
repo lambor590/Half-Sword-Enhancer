@@ -1,0 +1,11 @@
+namespace hse
+
+test "pictures come out premultiplied, shrunk, or not at all" {
+    provide { Desk } {
+        let png: Vec<u8> = std.enc.base64_decode_vec(std.bytes.of_str("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mP4z8AAQg0AD3oDfmqBMeEAAAAASUVORK5CYII="), .Standard)?
+        assert picture(png, 8) == .Some(Picture { w: 2, h: 1, pixels: [255, 0, 0, 255, 0, 0, 128, 128] })
+        let .Some(p) = picture(png, 1) else { assert false; return }
+        assert p == Picture { w: 1, h: 1, pixels: [128, 0, 64, 192] }
+        assert picture([1, 2, 3], 8) is .None
+    }
+}

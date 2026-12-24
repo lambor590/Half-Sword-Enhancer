@@ -1,0 +1,96 @@
+namespace hse.files
+
+pub fn parent(path: str) -> str { if std.path.parent_view_in(.Windows, path) is .Some(dir) { dir.to_owned() } else { "" } }
+pub fn name(path: str) -> str { if std.path.file_name_view_in(.Windows, path) is .Some(n) { n.to_owned() } else { path.clone() } }
+pub fn join(dir: str, inside: str) -> str { std.path.join_in(.Windows, dir, inside) }
+
+pub fn list(dir: str) -> Vec<std.sys.DirEntry> needs { std.sys.Fs } { try { std.sys.Fs.list(dir)? } catch { std.sys.IoError { .. } => [] } }
+pub fn stat(path: str) -> Option<std.sys.Stat> needs { std.sys.Fs } { try { .Some(std.sys.Fs.lstat(path)?) } catch { std.sys.IoError { .. } => .None } }
+pub fn is_dir(path: str) -> bool needs { std.sys.Fs } { if stat(path) is .Some(s) { s.kind is .Dir } else { false } }
+pub fn is_file(path: str) -> bool needs { std.sys.Fs } { if stat(path) is .Some(s) { s.kind is .File } else { false } }
+pub fn read(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } { try { .Some(std.sys.Fs.read(path)?) } catch { std.sys.IoError { .. } => .None } }
+pub fn read_text(path: str) -> Option<str> needs { std.sys.Fs } { if read(path) is .Some(bytes) { .Some(std.text.from_utf8_lossy(bytes)) } else { .None } }
+
+/// These do what they can: what is missing or in use stays as it is.
+pub fn remove(path: str) needs { std.sys.Fs } { try { std.sys.Fs.remove(path)? } catch { std.sys.IoError { .. } => {} } }
+pub fn remove_tree(path: str) needs { std.sys.Fs } { try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => {} } }
+pub fn remove_empty(dir: str) needs { std.sys.Fs } { if is_dir(dir) && list(dir).len() == 0 { remove_tree(dir) } }
+
+pub fn make_room(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dir: str = parent(path)
+    if dir.len() > 0 { std.sys.Fs.make_dir_all(dir)? }
+}
+
+/// Writes a file whole or not at all, making its folder.
+pub fn save(path: str, bytes: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    make_room(path)?
+    std.sys.Fs.write_durable(path, bytes, std.os.SyncMode.Stable)?
+}
+
+/// An antivirus holds a file that was just written while it looks at it.
+pub fn rename(from: str, to: str) needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    for _ in 0..20 {
+        try {
+            std.sys.Fs.rename(from, to)?
+            return
+        } catch { e => match hse.Trouble.of(e).why { .Denied | .Busy => {}, _ => fail e } }
+        std.time.sleep(std.time.millis(100))
+    }
+    std.sys.Fs.rename(from, to)?
+}
+
+pub fn copy_tree(from: str, to: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(to)?
+    for entry in std.sys.Fs.list(from)? {
+        let (a, b) = (join(from, entry.name), join(to, entry.name))
+        match entry.kind {
+            .Dir => copy_tree(a, b)?
+            .File => if !std.sys.Fs.exists(b)? { let _ = std.sys.Fs.copy_file(a, b)? }
+            .Symlink | .Other => {}
+        }
+    }
+}
+
+/// What `to` already has stays, and so does what it stands in the way of.
+pub fn merge(from: str, to: str) needs { std.sys.Fs } {
+    let .Some(it) = stat(from) else { return }
+    if it.kind is .Symlink { return }
+    if stat(to) is .Some(there) {
+        if !(it.kind is .Dir && there.kind is .Dir) { return }
+        for entry in list(from) { merge(join(from, entry.name), join(to, entry.name)) }
+        remove_empty(from)
+        return
+    }
+    try {
+        make_room(to)?
+        std.sys.Fs.rename(from, to)?
+    } catch { std.sys.IoError { .. } => carry(from, to, it.kind is .Dir) }
+}
+
+fn carry(from: str, to: str, dir: bool) needs { std.sys.Fs } {
+    try {
+        if dir { copy_tree(from, to)? } else { let _ = std.sys.Fs.copy_file(from, to)? }
+        if dir { std.sys.Fs.remove_tree(from)? } else { std.sys.Fs.remove(from)? }
+    } catch { std.sys.IoError { .. } => {} }
+}
+
+pub fn stem(path: str) -> str {
+    let n: str = name(path)
+    if hse.text.rfind(n, ".") is .Some(i) && i > 0 { n[0..i].clone() } else { n }
+}
+
+const UNSAFE: [u8; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*']
+const DEVICES: [str; 4] = ["con", "prn", "aux", "nul"]
+
+pub fn tidy(wanted: str, fallback: str) -> str {
+    let bytes: Vec<u8> = std.slice.to_vec(std.bytes.of_str(wanted.trim()))
+    for i in 0..bytes.len() { if bytes[i] < 32 || bytes[i] == 127 || hse.text.among(bytes[i], UNSAFE) { bytes[i] = '_' } }
+    let safe: str = std.text.from_utf8_lossy(bytes)
+    let end: u64 = safe.len()
+    while end > 0 && (safe.byte(end - 1) == '.' || safe.byte(end - 1) == ' ') { end -= 1 }
+    let name: str = safe[0..end].clone()
+    if name.len() == 0 { return fallback.clone() }
+    let first: str = std.text.split(name, ".")[0].trim().ascii_lower_str()
+    let port: bool = first.len() == 4 && (first.starts_with("com") || first.starts_with("lpt")) && first.byte(3) >= '1' && first.byte(3) <= '9'
+    if port || hse.text.among(first, DEVICES) { "${name}_" } else { name }
+}

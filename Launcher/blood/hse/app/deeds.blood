@@ -1,0 +1,537 @@
+namespace hse
+
+pub fn State.say(mut s: State, tone: Tone, title: str, detail: str) { s.post(tone, title, detail, .None) }
+
+fn State.offer(mut s: State, tone: Tone, title: str, detail: str, offer: Offer) { s.post(tone, title, detail, if offer == .Doctor && s.tab == .Doctor { .None } else { .Some(offer) }) }
+
+fn State.post(mut s: State, tone: Tone, title: str, detail: str, offer: Option<Offer>) {
+    let long: bool = tone == .Danger || offer == .Some(.Undo)
+    s.toast = .Some(Toast { title: title.clone(), detail: detail.clone(), tone, until: s.now + (if long { 10.5 } else { 5.5 }), offer })
+}
+
+fn State.search(s: State) -> Search { Search { folders: s.settings.folders.clone(), edition: s.settings.edition } }
+
+fn State.look(mut s: State, mut fx: Fx) {
+    s.looked_at = s.now
+    fx.jobs.push(.Look { at: s.search() })
+}
+
+fn State.ask_news(mut s: State, mut fx: Fx) {
+    if s.news == .Busy { return }
+    s.asked_at = s.now
+    s.news = .Busy
+    fx.jobs.push(.News)
+}
+
+fn State.recheck(mut s: State, mut fx: Fx) {
+    s.owed = true
+    s.ask_news(mut fx)
+    s.ask_newest(mut fx)
+}
+
+pub fn State.start(mut s: State, move kept: Option<Feed>, who: Option<Account>, o: Opened, mut fx: Fx) {
+    s.remember(who, mut fx)
+    s.call = Call.parse(o.link)
+    s.searching = true
+    if kept is .Some(f) { s.feed = f }
+    fx.jobs.push(.Greet { links: s.settings.links, installer: o.installer.clone() })
+    s.look(mut fx)
+    if s.settings.check_updates { s.ask_news(mut fx) }
+    if !s.settings.welcomed {
+        s.settings.welcomed = true
+        fx.save = true
+    }
+}
+
+fn State.saw(mut s: State, seen: Seen) {
+    s.settings.edition = seen.nearest(s.settings.edition)
+    s.games = seen.games.clone()
+    s.packages = seen.packages.clone()
+    s.links = seen.links
+    s.quarantine = seen.quarantine
+    s.strangers = seen.strangers
+    s.searching = false
+}
+
+fn State.published(mut s: State, move end: std.Result<Feed, Trouble>) {
+    let owed: bool = s.owed
+    s.owed = false
+    match end {
+        .Ok(feed) => {
+            s.feed = feed
+            s.feed.closed_tests.sort_by(|a, b| (hse.text.number(b.build) ?? 0).cmp(hse.text.number(a.build) ?? 0))
+            s.news = .Done
+            s.offer_update()
+            if !owed { return }
+            if s.compatibility().fit == .Broken { s.say(.Info, "No HSE update yet", "Play Vanilla meanwhile.") }
+            else { s.say(.Success, "Build supported", "") }
+        }
+        .Err(e) => {
+            s.news = .Failed { text: e.say() }
+            if owed { s.say(.Warning, "Update check failed", e.say()) }
+        }
+    }
+}
+
+fn State.renew(mut s: State, mut fx: Fx) {
+    match s.update.clone() {
+        .Available { release } => {
+            s.works += 1
+            s.update = .Downloading { version: release.version.clone(), progress: .Some(0.05) }
+            fx.jobs.push(.Update { id: s.works, release })
+            s.renewal = s.works
+        }
+        .Staged { version, file } => { if s.idle() { fx.jobs.push(.Renew { version, file }) } }
+        .Downloading { .. } => {}
+        .None => {
+            fx.jobs.push(.Open { what: "$GITHUB/releases" })
+            s.say(.Info, "Opened GitHub", "")
+        }
+    }
+}
+
+fn State.cancel_renewal(mut s: State, mut fx: Fx) {
+    if !(s.update is .Downloading { .. }) { return }
+    fx.stop = .Some((.Renewal, s.renewal))
+    s.update = .None
+    s.offer_update()
+    s.say(.Info, "Launcher update cancelled", "")
+}
+
+fn State.updated(mut s: State, id: u64, end: std.Result<(Version, str), Trouble>) {
+    if id != s.renewal || !(s.update is .Downloading { .. }) { return }
+    match end {
+        .Ok((version, file)) => {
+            s.update = .Staged { version: version.clone(), file: file.clone() }
+            s.say(.Success, "Launcher update ready", "Restart to switch to v${version.text()}.")
+        }
+        .Err(e) => {
+            s.update = .None
+            s.offer_update()
+            if e.why != .Cancelled { s.offer(.Danger, "Launcher update failed", e.say(), .Doctor) }
+        }
+    }
+}
+
+fn State.renewed(mut s: State, end: std.Result<(), Trouble>, mut fx: Fx) {
+    let .Err(e) = end else {
+        fx.quit = true
+        return
+    }
+    if e.why == .Unverified {
+        s.update = .None
+        s.offer(.Danger, "Update verification failed", "", .Doctor)
+    } else { s.offer(.Danger, "Launcher restart failed", e.say(), .Doctor) }
+}
+
+fn State.offer_update(mut s: State) {
+    let newer: Option<LauncherRelease> = if s.feed.launcher is .Some(r) && r.version > VERSION { .Some(r.clone()) } else { .None }
+    match s.update {
+        .Downloading { .. } => {}
+        .Staged { version, .. } => { if newer is .Some(r) && r.version > version { s.update = .Available { release: r } } }
+        _ => { s.update = if newer is .Some(r) { .Available { release: r } } else { .None } }
+    }
+}
+
+fn State.watch_pause(s: State) -> f64 {
+    if s.fight is .Some(_) || s.crash is .Some(_) { return if s.shown && s.awake { 2.5 } else { 5.0 } }
+    if s.now - s.launched_at < 30.0 { return 2.5 }
+    if !s.shown { 30.0 } else if !s.awake { 15.0 } else { 5.0 }
+}
+
+pub fn State.tick(mut s: State, held: bool, mut fx: Fx) {
+    if s.toast.clone() is .Some(t) {
+        // One that is being read stays a while longer.
+        if held { s.toast = .Some(Toast { title: t.title, detail: t.detail, tone: t.tone, offer: t.offer, until: t.until.max(s.now + (if t.tone == .Danger { 4.0 } else { 2.0 })) }) }
+        else if s.now >= t.until { s.toast = .None }
+    }
+    if s.undo is .Some((_, until)) && s.now >= until { s.undo = .None }
+    s.stock(mut fx)
+    if !s.watching && s.now >= s.watch_at {
+        s.watching = true
+        fx.jobs.push(.Watch { known: if s.fight is .Some(f) { .Some(f.pid) } else { .None } })
+    }
+}
+
+pub fn State.next(s: State) -> f64 {
+    let at: f64 = if s.watching { s.now + 60.0 } else { s.watch_at }
+    if s.wants_features() && !s.asking_features { at = at.min(s.features_at) }
+    if s.wants_rings() && !s.asking_rings { at = at.min(s.rings_at) }
+    if s.toast is .Some(t) { at.min(t.until) } else { at }
+}
+
+fn State.watch_now(mut s: State) { s.watch_at = s.now }
+
+fn State.watched(mut s: State, pid: Option<u32>, move crash: Option<Crash>, move live: Option<Live>, mut fx: Fx) {
+    s.watching = false
+    let fell: bool = s.crash is .None && crash is .Some(_)
+    let left: bool = s.fight is .Some(_) && pid is .None
+    let before: Option<Fight> = s.fight.clone()
+    let was: bool = s.live()
+    let now: Option<Live> = live
+    // A game that loads a map may miss one question.
+    if s.fight is .Some(f) && pid == .Some(f.pid) && now is .None && f.live is .Some(_) && !s.missed { s.missed = true; now = f.live.clone() } else { s.missed = false }
+    s.fight = if pid is .Some(p) { .Some(Fight { pid: p, live: now }) } else { .None }
+    fx.same = !fell && s.crash == crash && s.fight == before
+    s.crash = crash
+    s.watch_at = s.now + s.watch_pause()
+    if s.live() != was || left { s.reread_features(); s.rings_at = s.now }
+    if fell { s.offer(.Danger, "Half Sword crashed", "", .Doctor) }
+    if left && !s.busy() { s.look(mut fx) }
+}
+
+pub fn State.wake(mut s: State, awake: bool, mut fx: Fx) {
+    if awake == s.awake { return }
+    s.awake = awake
+    if !awake || s.busy() { return }
+    s.watch_now()
+    if s.now - s.looked_at >= 3.0 {
+        s.look(mut fx)
+        s.restock(mut fx)
+    }
+    if s.settings.check_updates && s.now - s.asked_at >= 300.0 {
+        s.ask_news(mut fx)
+        if s.settings.channel == .ClosedTest { s.ask_newest(mut fx) }
+    }
+}
+
+fn State.can_change(mut s: State) -> bool {
+    if s.changing { return false }
+    if s.fight is .Some(_) {
+        s.say(.Warning, "Close Half Sword first", "")
+        return false
+    }
+    true
+}
+
+fn State.idle(mut s: State) -> bool {
+    if s.busy() { s.say(.Warning, hse.parts.WAIT, "") }
+    !s.busy()
+}
+
+fn State.chore(mut s: State, move what: Chore, mut fx: Fx) {
+    let .Some(g) = s.game() else {
+        s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
+        return
+    }
+    s.changing = true
+    fx.jobs.push(.Chore { what, bin: g.place.bin, at: s.search() })
+}
+
+fn State.set_vanilla(mut s: State, on: bool, mut fx: Fx) {
+    if !s.idle() || !s.can_change() { return }
+    match s.health() {
+        .Some(.Ready) => { if on { s.chore(.Vanilla, mut fx) } }
+        .Some(.Vanilla) => { if !on { s.chore(.Enhance, mut fx) } }
+        .None => s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
+        _ => s.say(.Info, "Install HSE first", "")
+    }
+}
+
+fn State.forget_test(mut s: State, e: Edition, build: u64, mut fx: Fx) {
+    if s.settings.closed_test_builds[e.at()] == build { return }
+    s.settings.closed_test_builds[e.at()] = build
+    fx.save = true
+}
+
+fn State.changed(mut s: State, what: Chore, end: std.Result<(), Trouble>, seen: Seen, mut fx: Fx) {
+    s.changing = false
+    s.saw(seen)
+    let play: bool = s.play_after
+    s.play_after = false
+    if end is .Err(e) {
+        let title: str = match what { .Vanilla | .Enhance => "Switch failed", .Recover => "Recovery failed", .Uninstall => "Uninstall failed", .Kept { .. } => if e.why == .Unverified { "Cached build corrupted" } else { "Install failed" } }
+        s.offer(.Danger, title, e.say(), .Doctor)
+        return
+    }
+    match what {
+        .Vanilla => { if play { s.try_launch(mut fx) } else { s.say(.Success, "Switched to Vanilla", "") } }
+        .Enhance => s.say(.Success, "Switched to HSE", "")
+        .Recover => s.say(.Success, "Install recovered", "")
+        .Uninstall => {
+            s.forget_test(s.settings.edition, 0, mut fx)
+            s.say(.Info, "HSE uninstalled", "")
+        }
+        .Kept { package } => {
+            s.forget_test(s.settings.edition, 0, mut fx)
+            s.say(.Success, "Installed v${package.version.text()}", "")
+        }
+    }
+}
+
+pub fn State.install_blocked(s: State) -> Option<str> {
+    if s.settings.edition == .Demo { return .Some("The Demo is frozen at v0.5.2") }
+    if s.wrong_branch() { return .Some("Steam's in_development branch needs Closed Test") }
+    if s.branch() != .InDevelopment && s.compatibility().fit == .Broken { return .Some("HSE doesn't support this Half Sword build yet") }
+    .None
+}
+
+fn State.ground(mut s: State) -> Option<Found> {
+    if s.busy() || !s.can_change() { return .None }
+    if s.install_blocked() is .Some(why) {
+        s.say(.Warning, why, "")
+        return .None
+    }
+    let .Some(g) = s.game() else {
+        s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
+        return .None
+    }
+    if !g.writable {
+        s.offer(.Danger, "Can't write to the game folder", g.place.bin, .Doctor)
+        return .None
+    }
+    .Some(g)
+}
+
+pub fn State.install_kept(mut s: State, package: Package, mut fx: Fx) { if s.ground() is .Some(_) { s.chore(.Kept { package: package.clone() }, mut fx) } }
+
+pub fn State.install_release(mut s: State, r: Release, mut fx: Fx) {
+    let .Some(g) = s.ground() else { return }
+    if r.package is .None {
+        s.say(.Warning, "${r.tag} has no download", "")
+        return
+    }
+    let name: str = r.name()
+    let verb: str = "Installing"
+    if s.version() is .Some(have) && r.version is .Some(v) { verb = if v > have { "Updating to" } else if v < have { "Downgrading to" } else { "Reinstalling" } }
+    s.works += 1
+    s.work = .Some(Work { heading: "HSE $name", action: "$verb $name…", progress: .Some(0.05) })
+    fx.jobs.push(.Install { id: s.works, release: r.clone(), bin: g.place.bin, at: s.search() })
+}
+
+fn State.install_latest(mut s: State, mut fx: Fx) {
+    if s.settings.channel == .ClosedTest {
+        s.install_test(mut fx)
+        return
+    }
+    if s.feed.latest(s.settings.channel) is .Some(r) { s.install_release(r, mut fx) }
+    else if s.kept(s.settings.channel).len() > 0 { s.install_kept(s.kept(s.settings.channel)[0], mut fx) }
+    else { s.offer(.Warning, "No releases found", "Check your connection.", .Retry) }
+}
+
+fn State.installed(mut s: State, id: u64, e: Edition, build: u64, end: std.Result<str, Trouble>, seen: Seen, mut fx: Fx) {
+    let ours: bool = s.work is .Some(_) && id == s.works
+    if ours { s.work = .None }
+    if !s.busy() { s.saw(seen) }
+    if !ours { return }
+    match end {
+        .Ok(what) => {
+            s.forget_test(e, build, mut fx)
+            s.say(.Success, what, "Press Insert in-game to open the menu.")
+        }
+        .Err(t) => { if t.why != .Cancelled { s.offer(.Danger, "Install failed", t.say(), .Doctor) } }
+    }
+}
+
+fn State.cancel_work(mut s: State, mut fx: Fx) {
+    let .Some(w) = s.work else { return }
+    if w.installing { return }
+    fx.stop = .Some((.Work, s.works))
+    s.work = .None
+    s.say(.Info, "Download cancelled", "")
+}
+
+pub fn State.launch(mut s: State, mut fx: Fx) {
+    if !s.idle() { return }
+    if s.fight is .Some(_) {
+        s.say(.Info, "Half Sword is already running", "")
+        return
+    }
+    if s.game() is .None {
+        s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
+        s.go(.Settings)
+        return
+    }
+    fx.jobs.push(.Launch { edition: s.settings.edition, bout: s.prepared.clone() })
+}
+
+fn State.launched(mut s: State, e: Edition, end: std.Result<(), Trouble>, mut fx: Fx) {
+    if end is .Err(t) {
+        s.offer(.Danger, "Launch failed", t.say(), .Doctor)
+        return
+    }
+    s.launched_at = s.now
+    s.watch_now()
+    s.say(.Success, "Launching ${e.title()}", "")
+    match s.settings.on_launch {
+        .Close => fx.quit = true
+        .Tray => fx.acts.push(rune.HIDE)
+        .Stay => {}
+    }
+}
+
+pub fn State.try_launch(mut s: State, mut fx: Fx) {
+    if !s.idle() { return }
+    let r: Ready = s.ready()
+    if s.game() is .Some(_) && s.fight is .None && r.playable() {
+        s.launch(mut fx)
+        return
+    }
+    s.go(.Home)
+    fx.acts.push(rune.OPEN)
+    s.say(.Warning, r.headline, r.line)
+}
+
+fn State.answer(mut s: State, c: Call, mut fx: Fx) {
+    match c {
+        .Come => {}
+        .Open { tab } => s.go(tab)
+        .Import { code } => { s.go(.Armory); s.import_code(code, mut fx) }
+        .Play { edition, vanilla } => {
+            if edition is .Some(e) && e != s.settings.edition { s.pick_edition(e, mut fx) }
+            if vanilla && s.health() == .Some(.Ready) && s.fight is .None {
+                s.play_after = true
+                s.chore(.Vanilla, mut fx)
+            } else { s.try_launch(mut fx) }
+        }
+    }
+}
+
+fn State.end_game(mut s: State, mut fx: Fx) {
+    if s.fight is .Some(f) { fx.jobs.push(.EndGame { pids: [f.pid], crashed: false, at: s.search() }) } else { s.say(.Info, "Half Sword is already closed", "") }
+}
+
+fn State.end_crashed(mut s: State, mut fx: Fx) {
+    let pids: Vec<u32> = []
+    if s.crash is .Some(c) { pids.push(c.pid) }
+    if s.fight is .Some(f) && !pids.contains(f.pid) { pids.push(f.pid) }
+    fx.jobs.push(.EndGame { pids, crashed: true, at: s.search() })
+}
+
+fn State.game_ended(mut s: State, ok: bool, crashed: bool, seen: Seen, mut fx: Fx) {
+    if !s.busy() { s.saw(seen) }
+    s.watch_now()
+    if ok || crashed {
+        s.fight = .None
+        s.crash = .None
+    }
+    if crashed {
+        s.say(if ok { .Success } else { .Info }, if ok { "Half Sword closed" } else { "Half Sword is already closed" }, "")
+        s.do_errand(.Examine { copy: false, zip: false, told: false }, mut fx)
+    } else if ok { s.say(.Success, "Half Sword closed", "") }
+    else { s.say(.Danger, "Couldn't close Half Sword", "") }
+}
+
+fn State.folder_picked(mut s: State, place: Option<GamePlace>, mut fx: Fx) {
+    if !s.idle() { return }
+    let .Some(g) = place else {
+        s.offer(.Danger, "Half Sword not found there", "Choose the Half Sword folder.", .Doctor)
+        return
+    }
+    s.ask = .None
+    s.settings.folders[g.edition.at()] = g.bin.clone()
+    s.settings.edition = g.edition
+    fx.save = true
+    s.look(mut fx)
+    s.ask_news(mut fx)
+    s.say(.Success, "Found ${g.edition.title()}", g.bin)
+}
+
+fn State.forget_folder(mut s: State, mut fx: Fx) {
+    if !s.idle() { return }
+    let e: Edition = s.settings.edition
+    if s.settings.folders[e.at()].len() == 0 { return }
+    s.settings.folders[e.at()] = ""
+    fx.save = true
+    fx.focus = .Some(("settings-browse-folder", true))
+    s.look(mut fx)
+    if s.news != .Done { s.ask_news(mut fx) }
+    s.say(.Info, "Looking in Steam…", "")
+}
+
+fn State.pick_channel(mut s: State, c: Channel, mut fx: Fx) {
+    if s.busy() { return }
+    s.settings.channel = c
+    s.ask = .None
+    fx.save = true
+    if c == .ClosedTest { s.ask_newest(mut fx) }
+}
+
+fn State.pick_edition(mut s: State, e: Edition, mut fx: Fx) {
+    if s.busy() || s.settings.edition == e { return }
+    s.settings.edition = e
+    s.ask = .None
+    fx.save = true
+    s.look(mut fx)
+    s.watch_now()
+}
+
+fn State.do_deed(mut s: State, d: Deed, mut fx: Fx) {
+    match d {
+        .Install => {
+            s.install_latest(mut fx)
+            if s.tab == .Versions { fx.focus = .Some(("versions-refresh", true)) }
+        }
+        .Launch => s.launch(mut fx)
+        .GoVanilla => s.set_vanilla(true, mut fx)
+        .Retry => {
+            s.recheck(mut fx)
+            if s.tab == .Versions { s.focus_channel(mut fx) }
+        }
+        .SignIn => s.join(mut fx)
+        .Mend { fix } => {
+            if fix == .CloseGame {
+                s.go(.Home)
+                s.start_asking(.CloseGameHome, mut fx)
+            } else { s.mend(fix, mut fx) }
+        }
+    }
+}
+
+fn State.open_account(mut s: State, mut fx: Fx) {
+    s.go(.Settings)
+    fx.focus = .Some((match s.login { .In { .. } => "settings-discord-refresh", .Starting | .Browser { .. } | .Activating => "settings-discord-cancel", .Failed { .. } => "settings-discord-retry", .Out => "settings-discord-signin" }, true))
+}
+
+fn State.join(mut s: State, mut fx: Fx) {
+    if s.account() is .None { s.sign_in(mut fx) }
+    s.open_account(mut fx)
+}
+
+fn State.focus_channel(s: State, mut fx: Fx) { fx.focus = .Some((if s.busy() || s.settings.edition == .Demo { Tab.Versions.key() } else { "channel-btn-${s.settings.channel.folder()}" }, true)) }
+
+fn State.mend(mut s: State, f: Fix, mut fx: Fx) {
+    match f {
+        .UpdateLauncher | .RestartLauncher => s.renew(mut fx)
+        .Retry => s.recheck(mut fx)
+        .ChooseFolder => fx.jobs.push(.PickFolder { edition: s.settings.edition })
+        .CloseGame => s.end_game(mut fx)
+        .OpenDoctor => s.open_doctor(mut fx)
+        .Recover => { if s.idle() && s.can_change() { s.chore(.Recover, mut fx) } }
+        .ClosedTest => {
+            s.pick_channel(.ClosedTest, mut fx)
+            if !s.closed_test_open() {
+                s.go(.Versions)
+                fx.focus = .Some(("versions-ct-signin", true))
+            }
+        }
+    }
+}
+
+fn State.open_doctor(mut s: State, mut fx: Fx) {
+    s.go(.Doctor)
+    fx.focus = .Some((Tab.Doctor.key(), true))
+}
+
+fn State.take_offer(mut s: State, o: Offer, mut fx: Fx) {
+    s.toast = .None
+    match o {
+        .Doctor => s.open_doctor(mut fx)
+        .Retry => s.recheck(mut fx)
+        .Undo => s.undo_last(mut fx)
+    }
+}
+
+fn State.refresh(mut s: State, mut fx: Fx) {
+    s.look(mut fx)
+    s.ask_news(mut fx)
+    s.ask_newest(mut fx)
+    s.restock(mut fx)
+    s.say(.Info, "Refreshed", "")
+}
+
+pub fn State.guard(mut s: State) -> bool {
+    if !s.busy() && !(s.update is .Downloading { .. }) { return false }
+    s.say(.Warning, hse.parts.WAIT, "")
+    true
+}

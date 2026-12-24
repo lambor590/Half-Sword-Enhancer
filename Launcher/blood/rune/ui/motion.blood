@@ -1,0 +1,88 @@
+namespace rune.motion
+
+@derive(Copy)
+pub enum Curve {
+    Now
+    /// Seconds a swing would take undamped, and how much it overshoots.
+    Spring { duration: f32, bounce: f32 }
+    Glide { duration: f32 }
+    Ease { duration: f32 }
+}
+
+pub const SNAP: Curve = Curve.Spring { duration: 0.25, bounce: 0.0 }
+pub const PRESS: Curve = Curve.Spring { duration: 0.1, bounce: 0.0 }
+pub const POP: Curve = Curve.Spring { duration: 0.32, bounce: 0.28 }
+pub const SETTLE: Curve = Curve.Spring { duration: 0.3, bounce: 0.0 }
+pub const ARRIVE: Curve = Curve.Spring { duration: 0.42, bounce: 0.0 }
+pub const LEAVE: Curve = Curve.Spring { duration: 0.17, bounce: 0.0 }
+
+const TAU: f32 = 6.2831855
+
+@derive(Copy)
+pub struct Track { from: f32, pub to: f32, speed: f32, start: f64, curve: Curve }
+
+pub fn still(at: f32) -> Track { Track { from: at, to: at, speed: 0.0, start: 0.0, curve: Curve.Now } }
+
+/// `t` of the way (0 to 1) through a cubic from 0 to 1 that starts with `slope` and ends flat.
+fn hermite(t: f32, slope: f32) -> (f32, f32) {
+    let u: f32 = 1.0 - t
+    (slope * t * u * u + t * t * (3.0 - 2.0 * t), slope * u * (1.0 - 3.0 * t) + 6.0 * t * u)
+}
+
+pub fn Track.sample(k: Track, now: f64) -> (f32, f32) {
+    let t: f32 = (now - k.start).to_f32().max(0.0)
+    let go: f32 = k.to - k.from
+    match k.curve {
+        .Now => (k.to, 0.0)
+        .Spring { duration, bounce } => {
+            let w: f32 = TAU / duration
+            let z: f32 = 1.0 - bounce
+            let fall: f32 = std.f32.exp(0.0 - z * w * t)
+            let x: f32 = 0.0 - go
+            let push: f32 = k.speed + z * w * x
+            if bounce <= 0.0 { return (k.to + fall * (x + push * t), fall * (push - w * (x + push * t))) }
+            let wd: f32 = w * (1.0 - z * z).sqrt()
+            let (sin, cos) = std.f32.sin_cos(wd * t)
+            let at: f32 = x * cos + push / wd * sin
+            (k.to + fall * at, fall * (push * cos - x * wd * sin - z * w * at))
+        }
+        .Glide { duration } => k.along(t / duration, if go == 0.0 { 0.0 } else { k.speed * duration / go }, duration)
+        .Ease { duration } => k.along(t / duration, 1.7241, duration)
+    }
+}
+
+fn Track.along(k: Track, t: f32, slope: f32, duration: f32) -> (f32, f32) {
+    if t >= 1.0 { return (k.to, 0.0) }
+    let (y, v) = hermite(t, slope)
+    let go: f32 = k.to - k.from
+    (k.from + go * y, v * go / duration)
+}
+
+pub fn Track.at(k: Track, now: f64) -> f32 { k.sample(now).0 }
+
+pub fn Track.moving(k: Track, now: f64, close: f32) -> bool {
+    let (at, speed) = k.sample(now)
+    (at - k.to).abs() > close || speed.abs() > close * 10.0
+}
+
+pub fn Track.go(mut k: Track, to: f32, curve: Curve, now: f64) {
+    if k.to == to { return }
+    let (from, speed) = k.sample(now)
+    k = Track { from, to, speed, start: now, curve }
+}
+
+pub fn Track.wait(mut k: Track, seconds: f64) { k.start += seconds }
+
+pub fn Curve.paced(c: Curve, by: f32) -> Curve {
+    match c {
+        .Now => .Now
+        .Spring { duration, bounce } => .Spring { duration: duration * by, bounce }
+        .Glide { duration } => .Glide { duration: duration * by }
+        .Ease { duration } => .Ease { duration: duration * by }
+    }
+}
+
+pub fn Track.shift(mut k: Track, by: f32) {
+    k.from += by
+    k.to += by
+}

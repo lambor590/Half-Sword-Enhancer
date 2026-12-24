@@ -1,0 +1,96 @@
+namespace rune.texts
+
+struct Shaped { key: u64, shaped: rune.layout.Shaped }
+
+pub struct Texts {
+    pub fonts: rune.fonts.Fonts
+    pub scale: f32
+    shaped: Vec<Shaped> = []
+    by_text: std.Map<u64, u32> = std.Map.new()
+    pub laid: Vec<rune.layout.Layout> = []
+    by_width: std.Map<(u64, u32), u32> = std.Map.new()
+}
+
+const KEPT: u64 = 4096
+const PRIME: u64 = 0x100000001b3
+
+@overflow(wrap)
+pub fn mix(h: u64, v: u64) -> u64 {
+    let x: u64 = (h ^ v) * 0x9e3779b97f4a7c15
+    x ^ (x >> 29)
+}
+
+@overflow(wrap)
+pub fn hash(seed: u64, text: str) -> u64 {
+    let h: u64 = seed ^ 0xcbf29ce484222325
+    for b in std.bytes.of_str(text) { h = (h ^ b.to_u64()) * PRIME }
+    mix(h, text.len())
+}
+
+fn style_key(s: rune.layout.Style) -> u64 {
+    let family: u64 = match s.family { .Sans => 0, .Mono => 1, .Serif => 2 }
+    let flags: u64 = family | (if s.italic { 4 } else { 0 }) | (if s.tabular { 8 } else { 0 }) | (s.weight.to_u64() << 8)
+    mix(mix(flags, s.size.to_bits().to_u64()), s.line.to_bits().to_u64())
+}
+
+pub fn key(text: str, words: rune.Words) -> u64 {
+    let h: u64 = hash(style_key(words.style), text)
+    for m in words.marks {
+        let s: rune.layout.Span = m.at
+        let flags: u64 = (if s.mono { 1 } else { 0 }) | (if s.italic { 2 } else { 0 }) | (s.weight.to_u64() << 8)
+        h = mix(mix(mix(mix(h, s.start), s.end), flags), s.size.to_bits().to_u64())
+    }
+    let align: u64 = match words.align { .Start => 0, .Center => 1, .End => 2 }
+    if words.wrap { mix(h, align + 1) } else { h }
+}
+
+pub fn Texts.begin(mut t: Texts) {
+    if t.laid.len() >= KEPT { t.forget() }
+}
+
+pub fn Texts.forget(mut t: Texts) {
+    t.shaped.clear()
+    t.by_text.clear()
+    t.laid.clear()
+    t.by_width.clear()
+}
+
+pub fn Texts.lay(mut t: Texts, text: str, words: rune.Words, key: u64, width: Option<f32>) -> u32 needs { rune.Win } {
+    let at: (u64, u32) = (key, (width ?? -1.0).to_bits())
+    if t.by_width.lookup(at) is .Some(i) { return i }
+    let spans: Vec<rune.layout.Span> = []
+    for m in words.marks { spans.push(m.at) }
+    let made: rune.layout.Layout = t.make(text, words, spans, key, width)
+    let i: u32 = t.laid.len().to_u32()
+    t.laid.push(move made)
+    t.by_width.insert(at, i)
+    i
+}
+
+fn Texts.make(mut t: Texts, text: str, words: rune.Words, spans: [rune.layout.Span], key: u64, width: Option<f32>) -> rune.layout.Layout needs { rune.Win } {
+    if !words.wrap && width is .Some(w) {
+        let whole: u32 = t.lay(text, words, key, .None)
+        if t.laid[whole.to_u64()].lines[0].advance > w + 0.5 && rune.layout.elide(mut t.fonts, text, spans, words.style, t.scale, w) is .Some(cut) { return cut.layout }
+    }
+    let s: u64 = match t.by_text.lookup(key) {
+        .Some(i) => i.to_u64()
+        .None => {
+            t.shaped.push(Shaped { key, shaped: rune.layout.shape(mut t.fonts, text, spans, words.style, t.scale) })
+            t.by_text.insert(key, t.shaped.len().to_u32() - 1)
+            t.shaped.len() - 1
+        }
+    }
+    rune.layout.break_lines(t.shaped[s].shaped, if words.wrap { width } else { .None }, words.align)
+}
+
+/// The room a text `w` pixels wide takes, in whole 64ths.
+pub fn wide(w: f32) -> f32 { ((w - 0.001) * 64.0).ceil().max(0.0) / 64.0 }
+
+pub fn Texts.size(mut t: Texts, text: str, words: rune.Words, key: u64, width: Option<f32>) -> (f32, f32) needs { rune.Win } {
+    let wrap: Option<f32> = match width { .Some(w) => if words.wrap { .Some(w * t.scale + 0.00390625) } else { .None }, .None => .None }
+    let i: u32 = t.lay(text, words, key, wrap)
+    let l: rune.layout.Layout = t.laid[i.to_u64()]
+    let w: f32 = rune.texts.wide(l.width)
+    let h: f32 = (l.height.max(words.style.line * t.scale) * 64.0).round() / 64.0
+    (w / t.scale, h / t.scale)
+}

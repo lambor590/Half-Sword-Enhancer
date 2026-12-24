@@ -1,0 +1,74 @@
+namespace rune
+
+fn Scene.stop(s: Scene, laid: u32, at: u64) -> f32 {
+    for p in s.texts.laid[laid.to_u64()].stops { if p.0.to_u64() >= at { return p.1 } }
+    s.texts.laid[laid.to_u64()].full_width
+}
+
+fn Scene.field_text(mut s: Scene, text: str, words: Words) -> u32 needs { rune.Win } { s.texts.lay(text, words, rune.texts.key(text, words), .None) }
+
+fn Scene.byte_at(mut s: Scene, i: u64, x: f32) -> u64 needs { rune.Win } {
+    let words: Words = if s.flow.nodes[i].leaf is .Field { words, .. } { words } else { return 0 }
+    let l: u32 = s.field_text(s.hands.editor.text.clone(), words)
+    let to: f32 = x - s.drawn[i].at[0] - pad_left(s.flow.nodes[i].el) * s.texts.scale + s.hands.editor.slide
+    let best: (f32, u64) = (rune.FREE, 0)
+    for p in s.texts.laid[l.to_u64()].stops {
+        let far: f32 = (p.1 - to).abs()
+        if far < best.0 { best = (far, p.0.to_u64()) }
+    }
+    best.1
+}
+
+fn pad_left(e: El) -> f32 { if e.pl == rune.AUTO { e.px } else { e.pl } }
+
+fn Scene.grab_text(mut s: Scene, i: u64, x: f32, clicks: u32, extend: bool) needs { rune.Win } {
+    let at: u64 = s.byte_at(i, x)
+    s.hands.editor.grain = clicks
+    if extend { s.hands.editor.from = [s.hands.editor.anchor, s.hands.editor.anchor] } else {
+        let (a, b): (u64, u64) = if clicks >= 3 { (0, s.hands.editor.text.len()) } else if clicks == 2 { word_at(s.hands.editor.text, at) } else { (at, at) }
+        s.hands.editor.from = [a, b]
+    }
+    s.hands.editor.reach(at)
+}
+
+fn Scene.select(mut s: Scene, x: f32) needs { rune.Win } {
+    if s.node(s.hands.editor.id) is .Some(i) {
+        s.hands.editor.reach(s.byte_at(i, x))
+        s.hands.stale = true
+    }
+}
+
+fn Scene.field(mut s: Scene, i: u64, text: str, hint: str, words: Words, faint: Color, exact: [f32; 4], by: [f32; 2], clip: [f32; 4]) needs { rune.Win } {
+    let k: f32 = s.texts.scale
+    let e: El = s.flow.nodes[i].el
+    let live: bool = s.hands.editor.id == s.flow.nodes[i].id
+    let (left, right) = (exact[0] + pad_left(e) * k + by[0], exact[2] - (if e.pr == rune.AUTO { e.px } else { e.pr }) * k + by[0])
+    let high: f32 = words.style.line * k
+    let y: f32 = exact[1] + (if e.pt == rune.AUTO { e.py } else { e.pt }) * k + by[1]
+    if text.len() == 0 {
+        let l: u32 = s.texts.lay(hint, words, rune.texts.key(hint, words), .Some(right - left))
+        s.set(l, left, y, faint, [], clip)
+    }
+    let l: u32 = s.field_text(text.clone(), words)
+    let slide: f32 = 0.0
+    if live {
+        let (at, room) = (s.stop(l, s.hands.editor.caret), right - left)
+        let line: f32 = round(1.5 * k)
+        slide = s.hands.editor.slide.max(at + line - room).min(at).min((s.texts.laid[l.to_u64()].full_width + line - room).max(0.0)).max(0.0)
+        s.hands.editor.slide = slide
+    }
+    let inner: [f32; 4] = cut([left - 1.0, exact[1] + by[1], right + 1.0, exact[3] + by[1]], clip)
+    if live {
+        let (a, b) = s.hands.editor.range()
+        if a != b {
+            let (x0, x1) = (left - slide + s.stop(l, a), left - slide + s.stop(l, b))
+            s.out.push(Instance { rect: [round(x0), round(y), round(x1) - round(x0), round(high)], fill: words.color.premul(0.2), params: [0.0, rune.BOX, 0.0, 1.0], clip: inner })
+        } else if s.hands.awake {
+            let x: f32 = round(left - slide + s.stop(l, a))
+            let caret: [f32; 4] = [x, y + high * 0.1, round(1.5 * k), high * 0.8]
+            s.out.push(Instance { rect: caret, fill: words.color.premul(1.0), params: [0.0, rune.BOX, 0.0, 1.0], clip: inner })
+            s.hands.caret = .Some(caret)
+        }
+    }
+    s.set(l, round(left - slide), y, words.color, [], inner)
+}

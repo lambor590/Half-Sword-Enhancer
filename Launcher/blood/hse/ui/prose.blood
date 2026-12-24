@@ -1,0 +1,60 @@
+namespace hse.prose
+
+pub fn view(mut u: rune.Ui<hse.Msg>, blocks: std.Vec<hse.notes.Block>, badges: bool) {
+    if blocks.len() == 0 { u.text("No release notes provided for this version.", hse.parts.words(hse.theme.BODY, hse.theme.DIM)) }
+    for i in 0..blocks.len() {
+        match blocks[i] {
+            .Heading { level, text } => {
+                let (style, ink, over): (rune.layout.Style, rune.Color, f32) = match level {
+                    1 => (hse.theme.DIALOG, hse.theme.PARCHMENT, 10.0)
+                    2 => (hse.theme.SUBHEADING, hse.theme.BRASS, 8.0)
+                    _ => (hse.theme.BODY_BOLD, hse.theme.PARCHMENT, 6.0)
+                }
+                u.el(rune.El { col: true, wide: 1.0, pt: if i == 0 { 0.0 } else { over } }) { mut u => rich(mut u, text, style, ink) }
+            }
+            .Plain { text } => rich(mut u, text, hse.theme.BODY, hse.theme.PARCHMENT_DARK)
+            .Item { depth, number, text, experiment } => {
+                let listed: bool = number.len() > 0
+                u.el(rune.El { wide: 1.0, pl: depth.to_f32() * 16.0, gap: if listed { 8.0 } else { 10.0 }, align: .Start }) { mut u =>
+                    if listed { u.text_in(rune.El { w: 20.0, pt: 1.5 }, "$number.", hse.parts.words(hse.theme.MONO, hse.theme.OLD_BRASS)) }
+                    else { u.text_in(rune.El { w: 10.0 }, if depth == 0 { "•" } else { "◦" }, hse.parts.words(hse.theme.BODY, if experiment { hse.theme.BRASS } else { hse.theme.OLD_BRASS })) }
+                    u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 5.0 }) { mut u =>
+                        rich(mut u, text, hse.theme.BODY, hse.theme.PARCHMENT_DARK)
+                        if experiment && badges { u.el(rune.El {}) { mut u => hse.parts.experiment(mut u) } }
+                    }
+                }
+            }
+            .Experiment { text } => u.el(boxed(12.0, 8.0, hse.theme.BLACK.alpha(0.45), hse.theme.BRASS.alpha(0.45))) { mut u =>
+                u.el(rune.El {}) { mut u => hse.parts.experiment(mut u) }
+                if text.text.len() > 0 { rich(mut u, text, hse.theme.SECOND, hse.theme.PARCHMENT) }
+            }
+            .Quote { text } => {
+                let el: rune.El = boxed(12.0, 6.0, hse.theme.BLACK.alpha(0.45), hse.theme.LINE)
+                el.pr = 10.0
+                u.el(el) { mut u => rich(mut u, text, hse.theme.SECOND, hse.theme.PARCHMENT) }
+            }
+            .Code { lang, code } => u.el(boxed(12.0, 10.0, hse.theme.BLACK, hse.theme.LINE)) { mut u =>
+                if lang.len() > 0 { u.text(lang, hse.parts.words(hse.theme.MONO, hse.theme.DIM)) }
+                u.text(code, hse.parts.wrapped(hse.theme.MONO, hse.theme.PARCHMENT))
+            }
+            .Rule => u.bare(rune.El { wide: 1.0, h: 1.0, mt: 4.0, mb: 4.0, fill: hse.theme.LINE.alpha(0.55) })
+        }
+    }
+}
+
+fn boxed(px: f32, py: f32, fill: rune.Color, line: rune.Color) -> rune.El { rune.El { col: true, wide: 1.0, px, py, gap: 6.0, radius: 5.0, fill, edge: rune.ring(1.0), line } }
+
+fn rich(mut u: rune.Ui<hse.Msg>, t: hse.notes.Rich, style: rune.layout.Style, ink: rune.Color) {
+    let marks: std.Vec<rune.Mark> = []
+    for (start, end, how) in t.spans {
+        marks.push(match how {
+            .Bold => rune.Mark { at: rune.layout.Span { start, end, weight: 600 }, color: hse.theme.PARCHMENT }
+            .Italic => rune.Mark { at: rune.layout.Span { start, end, italic: true } }
+            .Both => rune.Mark { at: rune.layout.Span { start, end, weight: 600, italic: true }, color: hse.theme.PARCHMENT }
+            .Code => rune.Mark { at: rune.layout.Span { start, end, mono: true, size: (style.size - 1.0).max(10.5) }, color: hse.theme.BRASS, back: hse.theme.SURFACE }
+            .Strike => rune.Mark { at: rune.layout.Span { start, end }, color: hse.theme.DIM, strike: hse.theme.DIM }
+            .Link { url } => rune.Mark { at: rune.layout.Span { start, end }, color: hse.theme.BRASS, under: hse.theme.BRASS.alpha(0.45), link: url.clone() }
+        })
+    }
+    u.prose(t.text, rune.Words { style, color: ink, wrap: true, marks }, hse.theme.PARCHMENT, hse.theme.BRASS) { url => .Browse { url: url.clone() } }
+}

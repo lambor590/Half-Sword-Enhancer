@@ -1,0 +1,26 @@
+namespace hse
+
+const LISTED: str = "{\"ok\":true,\"result\":{\"features\":[{\"tab\":\"Player\",\"section\":\"Abilities\",\"group\":\"Movement\",\"id\":\"Jump\",\"name\":\"Jump\",\"kind\":\"state\",\"key_field\":\"key\",\"key\":-1,\"on\":true,\"kept\":true,\"params\":[{\"section\":\"Jump\",\"id\":\"force\",\"name\":\"Height\",\"type\":\"float\",\"value\":1000,\"min\":1000,\"max\":10000,\"choices\":[]}]},{\"id\":\"\",\"name\":\"Menu\",\"kind\":\"options\",\"key\":0,\"params\":[{\"section\":\"GUI\",\"id\":\"scale\",\"name\":\"Size\",\"type\":\"float\",\"value\":0,\"min\":0,\"max\":2,\"choices\":[{\"name\":\"Automatic\",\"value\":0},{\"name\":\"75%\",\"value\":0.75}]}]},{\"id\":\"New\",\"kind\":\"odd\",\"params\":[]}]}}"
+
+test "features come from the list, and their values from the settings file" {
+    let all: Vec<Feature> = try { read_features(std.bytes.of_str(LISTED))? } catch { _ => [] }
+    assert all.len() == 2 && all[0].on && all[0].key == 0 && all[1].knobs[0].says() == "Automatic"
+    as_kept(mut all, "[Jump]\nkey = 73\nenabled = false\nforce = 2500.000000\n[GUI]\nscale = 0.750000\nkey = 9\n")
+    assert !all[0].on && all[0].key == 73 && all[0].knobs[0].value == 2500.0 && all[1].knobs[0].says() == "75%" && all[1].key == 0
+}
+
+test "values are written as the mod writes them" {
+    let said: [(Grain, f64, str); 4] = [(.Switch, 1.0, "true"), (.Whole, -3.0, "-3"), (.Real, 1.35, "1.350000"), (.Real, -0.05, "-0.050000")]
+    for (grain, value, text) in said { assert Tune { section: "A", field: "b", grain, value }.text() == text }
+    assert with_value("[A]\nb = 1\n[C]\nb = 2\n", "a", "b", "true") == "[A]\nb = true\n[C]\nb = 2\n"
+    assert plain(1.5) == "1.5" && plain(100.0) == "100" && plain(-0.001) == "0" && plain(0.35) == "0.35"
+}
+
+test "a slider covers its range in round steps" {
+    let k: Knob = Knob { section: "A", id: "b", name: "B", grain: .Real, value: 1.0, least: 1.0, most: 100.0 }
+    assert k.part() == 0.0 && k.along(1.0) == 100.0 && (k.along(0.5) - 10.0).abs() < 0.6
+    let speed: Knob = Knob { section: "A", id: "b", name: "B", grain: .Real, value: 0.0, least: -90.0, most: 90.0 }
+    assert speed.part() == 0.5 && speed.along(0.503) == 1.0 && speed.along(0.0) == -90.0
+    let any: Knob = Knob { section: "A", id: "b", name: "B", grain: .Whole, value: 1.0 }
+    assert any.fit(1234.4) == 1234.0 && !any.limited()
+}

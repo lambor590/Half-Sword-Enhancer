@@ -1,0 +1,103 @@
+namespace hse
+
+@derive(Eq)
+pub struct Search { pub folders: [str; 2], pub edition: Edition }
+
+pub enum Job {
+    Look { at: Search }
+    Save { settings: Settings }
+    News
+    Watch { known: Option<u32> }
+    Chore { what: Chore, bin: str, at: Search }
+    /// `bout` is the fight to start with, if any.
+    Launch { edition: Edition, bout: str }
+    Install { id: u64, release: Release, bin: str, at: Search }
+    Update { id: u64, release: LauncherRelease }
+    Renew { version: Version, file: str }
+    EndGame { pids: Vec<u32>, crashed: bool, at: Search }
+    PickFolder { edition: Edition }
+    Shortcut { place: ShortcutPlace }
+    TakeLinks
+    Greet { links: bool, installer: str }
+    Open { what: str }
+    SignIn { id: u64 }
+    Meet { account: Account, asked: bool }
+    KeepAccount { account: Account }
+    Forget { session: str }
+    Newest { branch: Branch }
+    InstallTest { id: u64, known: Option<hse.oath.SignedBuild>, branch: Branch, bin: str, at: Search }
+    Portrait { from: str, wide: u32, kept: bool }
+    ReloadTextures
+    Features { live: bool, stamp: u64, known: u32 }
+    Tune { live: bool, it: Tune }
+    RunFeature { id: str, name: str }
+    Rings { live: bool, last: bool }
+    StartBout { bout: Bout, name: str }
+    ReadBout { path: str }
+    ReadPreset { path: str }
+    KeepPreset { path: str, text: str }
+    UsePreset { preset: Preset, how: Use }
+    Shop { what: Errand, live: bool, case: hse.doctor.Case }
+    PickFile { ask: Picking, then: Then }
+    Draw { slot: Slot, path: str }
+    OpenCrash { dir: str }
+}
+
+@derive(Eq)
+pub enum Chore { Vanilla, Enhance, Recover, Uninstall, Kept { package: Package } }
+
+linear struct Lanes {
+    disk: std.sync.Sink<Job>
+    shop: std.sync.Sink<Job>
+    web: std.sync.Sink<Job>
+    loads: std.sync.Sink<Job>
+    game: std.sync.Sink<Job>
+    player: std.sync.Sink<Job>
+    door: std.sync.Sink<Job>
+}
+
+pub struct Stops { pub works: std.sync.Atomic<u64>, pub renewals: std.sync.Atomic<u64>, pub logins: std.sync.Atomic<u64> }
+
+fn Lanes.add(l: Lanes, move j: Job) {
+    match j {
+        .News | .Meet { .. } | .Newest { .. } | .Portrait { .. } | .Forget { .. } => { let _ = l.web.send(move j) }
+        .Install { .. } | .InstallTest { .. } | .Update { .. } => { let _ = l.loads.send(move j) }
+        .Watch { .. } | .ReloadTextures | .Features { .. } | .Tune { .. } | .RunFeature { .. } | .Rings { .. } | .StartBout { .. } | .UsePreset { .. } => { let _ = l.game.send(move j) }
+        .Shop { .. } | .Draw { .. } | .ReadPreset { .. } | .KeepPreset { .. } => { let _ = l.shop.send(move j) }
+        .PickFolder { .. } | .PickFile { .. } => { let _ = l.player.send(move j) }
+        .SignIn { .. } => { let _ = l.door.send(move j) }
+        _ => { let _ = l.disk.send(move j) }
+    }
+}
+
+fn Lanes.close(move l: Lanes) {
+    let Lanes { disk, shop, web, loads, game, player, door } = l
+    disk.close()
+    shop.close()
+    web.close()
+    loads.close()
+    game.close()
+    player.close()
+    door.close()
+    std.sync.Sink.release(move disk)
+    std.sync.Sink.release(move shop)
+    std.sync.Sink.release(move web)
+    std.sync.Sink.release(move loads)
+    std.sync.Sink.release(move game)
+    std.sync.Sink.release(move player)
+    std.sync.Sink.release(move door)
+}
+
+@derive(Eq)
+pub struct Seen {
+    /// Per edition, as `EDITIONS` has them.
+    pub games: [Option<Found>; 2] = [.None, .None]
+    /// Stable and Experimental.
+    pub packages: [Vec<Package>; 2] = [[], []]
+    pub links: bool = false
+    pub quarantine: bool = false
+    pub strangers: bool = false
+}
+
+@derive(Eq)
+pub struct Base { pub paths: Paths, pub exe: str, pub window: u64, pub owner: u64, pub web: hse.http.Web, pub origin: str }

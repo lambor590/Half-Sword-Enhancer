@@ -1,0 +1,61 @@
+namespace hse.oath
+
+test "a device is kept as the mod reads it" {
+    let d: Device = Device { id: std.Vec.filled(16, 0x11u8), certificate: [1, 2, 3, 4], issuer: [5, 6, 7, 8, 9], generation: 7, token: std.Vec.filled(32, 0x22u8) }
+    let bytes: Vec<u8> = d.bytes() ?? []
+    assert bytes.len() == 8 + 2 + 16 + 4 + 4 + 4 + 5 + 8 + 32 + 1
+    assert Device.read(bytes) == .Some(d.clone())
+    d.pending = .Some(Pending { request: "{\"build_id\":42}", rotation: std.Vec.filled(16, 0x33u8), proof: std.Vec.filled(32, 0x44u8), until: 1800000000, build: 42, variant: 99, release: true })
+    let more: Vec<u8> = d.bytes() ?? []
+    assert Device.read(more) == .Some(d.clone())
+    more.push(0)
+    assert Device.read(more) is .None
+    assert Device.read(bytes[0..bytes.len() - 1]) is .None
+}
+
+fn certify(role: u8) -> Vec<u8> {
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    w.push_bytes(std.bytes.of_str("HSECT\0\0\0"))
+    w.push_u16_le(4)
+    w.push_u16_le(5)
+    w.push_u32_le(114)
+    w.push_bytes(std.Vec.filled(16, 0xaau8))
+    w.push_u8(role)
+    w.push_u8(4)
+    w.push_bytes(std.Vec.filled(64, 0x31u8))
+    w.push_u64_le(1784570600)
+    w.push_u64_le(1784580600)
+    w.push_bytes(uuid(ROOT.id) ?? [])
+    w.push_bytes(std.Vec.filled(64, 0x55u8))
+    std.bytes.Writer.into_vec(move w)
+}
+
+fn agree(said: [u8], signature: [u8], key: [u8]) -> bool {
+    (signature[0] == 0x55 && key[0] == 0xa2 && said.len() == 27 + 4 + 114) || (signature[0] == 0x66 && key[0] == 0x31 && said.len() == 24 + 4 + 2)
+}
+
+fn vouched(role: u8, now: i64, sig: u8) -> bool {
+    let end: std.Result<(), hse.Trouble> = try { .Ok(vouch(ROOT, certify(role), std.bytes.of_str("{}"), std.Vec.filled(64, sig), now, agree)?) } catch { e => .Err(e) }
+    end is .Ok(_)
+}
+
+test "a build has to be signed by who the root vouches for" {
+    assert vouched(1, 1784570700, 0x66)
+    assert !vouched(2, 1784570700, 0x66)
+    assert !vouched(1, 1784570500, 0x66)
+    assert !vouched(1, 1784590600, 0x66)
+    assert !vouched(1, 1784570700, 0x67)
+}
+
+fn allowed(home: str, to: str) -> bool { try { at_origin(home, to)?.len() > 0 } catch { hse.Trouble { .. } => false } }
+
+test "the release token goes nowhere else" {
+    let home: str = "https://api.halfswordenhancer.com"
+    assert allowed(home, "/releases/42/module") && allowed(home, "$home/releases/42/module")
+    for bad in ["https://evil.invalid/x", "//evil.invalid/x", "$home.evil.invalid/x", "http://api.halfswordenhancer.com/x"] { assert !allowed(home, bad) }
+}
+
+test "ids read both ways" {
+    assert uuid_text(uuid("2661b8b3-da0f-4701-a575-da5bb1303599") ?? []) == "2661b8b3-da0f-4701-a575-da5bb1303599"
+    assert uuid("2661b8b3") is .None
+}

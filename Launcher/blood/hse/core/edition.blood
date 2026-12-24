@@ -1,0 +1,38 @@
+namespace hse
+
+@derive(Copy, Eq, Hash)
+pub enum Edition { Full, Demo }
+
+pub const EDITIONS: [Edition; 2] = [Edition.Full, Edition.Demo]
+pub const GAME_EXE: str = "HalfSwordUE5-Win64-Shipping.exe"
+const IN_DEVELOPMENT: str = "in_development"
+
+pub fn Edition.id(e: Edition) -> str { match e { .Full => "fullgame", .Demo => "demo" } }
+pub fn Edition.of_id(id: str) -> Option<Edition> { match id { "fullgame" => .Some(.Full), "demo" => .Some(.Demo), _ => .None } }
+
+pub fn Edition.title(e: Edition) -> str { match e { .Full => "Half Sword", .Demo => "Half Sword Demo" } }
+pub fn Edition.short(e: Edition) -> str { match e { .Full => "Full Game", .Demo => "Demo" } }
+pub fn Edition.slug(e: Edition) -> str { match e { .Full => "full", .Demo => "demo" } }
+pub fn Edition.app(e: Edition) -> str { match e { .Full => "2397300", .Demo => "2642680" } }
+pub fn Edition.folder(e: Edition) -> str { e.title() }
+pub fn Edition.other(e: Edition) -> Edition { match e { .Full => .Demo, .Demo => .Full } }
+
+@derive(Copy, Eq)
+pub enum Branch { Stable, InDevelopment }
+
+pub fn Branch.of_beta(key: str) -> Branch { if key.trim().eq_ignore_ascii_case(IN_DEVELOPMENT) { .InDevelopment } else { .Stable } }
+pub fn Branch.closed_test(b: Branch) -> str { match b { .Stable => "closed-test", .InDevelopment => "closed-test-in-development" } }
+pub fn Branch.badge(b: Branch) -> Option<str> { match b { .Stable => .None, .InDevelopment => .Some(IN_DEVELOPMENT) } }
+
+@derive(Eq)
+pub struct SteamBuild { pub app: str, pub build: str, pub updated: Option<u64> = .None, pub flags: Option<u32> = .None, pub beta: str = "" }
+
+@derive(Eq)
+pub struct GamePlace {
+    pub edition: Edition
+    pub bin: str
+    pub steam: Option<SteamBuild> = .None
+    pub custom: bool = false
+}
+
+pub fn GamePlace.branch(g: GamePlace) -> Branch { if g.steam is .Some(s) { Branch.of_beta(s.beta) } else { .Stable } }

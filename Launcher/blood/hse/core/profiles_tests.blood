@@ -1,0 +1,32 @@
+namespace hse
+
+test "keys change without touching the rest" {
+    let ini: str = "[Keybinds]\ntoggle_gui_key = 45\n; mine\nslow_motion_key = 45\n\n[Other]\nx=1\nzoom_fov_key = 300"
+    let b: Vec<Bind> = binds(ini)
+    assert b.len() == 3 && b[1].name == "Slow Motion" && b[2].name == "Zoom FOV" && b[2].vk == 0
+    assert shared_keys(b) == [45] && key_name(45) == "Insert" && key_name(0x71) == "F2" && key_name(0xe8) == "VK 0xE8"
+    let to: str = with_value(ini, "Keybinds", "slow_motion_key", "113")
+    assert to.contains("; mine\nslow_motion_key = 113\n") && shared_keys(binds(to)).len() == 0
+    assert with_value("[A]\na=1", "Keybinds", "k_key", "5") == "[A]\na=1\n\n[Keybinds]\nk_key = 5\n"
+    assert binds(with_usual_binds(ini))[1].vk == 0
+}
+
+test "settings and saves come back" {
+    provide { std.sys.MemFs, std.sys.Clock.Live } {
+        write(HOME.mod_config(), "[Keybinds]\ntoggle_gui_key = 45\n")?
+        assert HOME.save_profile("Combat")? == "Combat"
+        assert HOME.kit().applied == "Combat" && !HOME.kit().before
+        write(HOME.mod_config(), "other")?
+        HOME.use_profile(HOME.kit().profiles[0])?
+        assert HOME.kit().applied == "Combat" && HOME.go_back()?
+        assert hse.files.read_text(HOME.mod_config()) == .Some("other")
+
+        let save: str = "${HOME.saves()}\\Progress.sav"
+        write(save, "first")?
+        let b: Backup = HOME.back_up("Before Boss")?
+        write(save, "broken")?
+        assert HOME.restore(b)? == 1 && hse.files.read_text(save) == .Some("first")
+        let kept: Vec<Backup> = HOME.kit().backups
+        assert kept.len() == 2 && (kept[0].label == "Before Boss" || kept[1].label == "Before Boss") && kept[0].files == ["Progress.sav"]
+    }
+}

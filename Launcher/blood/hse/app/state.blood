@@ -1,0 +1,292 @@
+namespace hse
+
+pub const VERSION: Version = Version { major: 1, minor: 0, patch: 0 }
+
+@derive(Copy, Eq)
+pub enum Tab { Home, Fight, Features, Armory, Textures, Saves, Versions, Doctor, Settings }
+
+pub const TABS: [Tab; 9] = [Tab.Home, Tab.Fight, Tab.Features, Tab.Armory, Tab.Textures, Tab.Saves, Tab.Versions, Tab.Doctor, Tab.Settings]
+pub fn Tab.title(t: Tab) -> str { match t { .Home => "Home", .Fight => "Fight", .Features => "Features", .Armory => "Armory", .Textures => "Textures", .Saves => "Saves", .Versions => "Versions", .Doctor => "Doctor", .Settings => "Settings" } }
+pub fn Tab.key(t: Tab) -> str { "nav-${t.title().ascii_lower_str()}" }
+
+@derive(Eq)
+pub struct Found { pub place: GamePlace, pub health: Health, pub way: Way, pub version: Option<Version> = .None, pub package: Option<Package> = .None, pub writable: bool = true }
+
+@derive(Eq)
+pub enum Login { Out, Starting, Browser { url: str }, Activating, In { account: Account }, Failed { text: str } }
+
+@derive(Copy, Eq)
+pub enum Tone { Info, Success, Warning, Danger }
+
+@derive(Copy, Eq)
+pub enum Offer { Doctor, Retry, Undo }
+pub fn Offer.title(o: Offer) -> str { match o { .Doctor => "Open Doctor", .Retry => "Retry", .Undo => "Undo (Ctrl+Z)" } }
+
+@derive(Eq)
+pub struct Toast { pub title: str, pub detail: str, pub tone: Tone, pub until: f64, pub offer: Option<Offer> = .None }
+
+@derive(Eq)
+pub enum Ask {
+    CloseGameHome, CloseGameDoctor, Uninstall, SignOut
+    DeletePreset { preset: Preset }
+    Rename { preset: Preset }
+    DropPack { id: str }
+    OverwriteProfile
+    DeleteProfile { profile: Profile }
+    Restore { backup: Backup }
+    DeleteBackup { backup: Backup }
+    Rebind { feature: str }
+    Unbind { feature: str }
+    ResetBinds
+    OldRelease { release: Release, key: str }
+    OldKept { package: Package, key: str }
+}
+
+pub fn Ask.key(a: Ask) -> str {
+    match a {
+        .CloseGameHome => "play-close"
+        .CloseGameDoctor => "doctor-check-4-fix"
+        .Uninstall => "versions-uninstall"
+        .SignOut => "settings-discord-signout"
+        .DeletePreset { .. } => "preset-inspector-del"
+        .Rename { .. } => "preset-inspector-rename"
+        .DropPack { id } => "pack-del-$id"
+        .OverwriteProfile => "profile-save-btn"
+        .DeleteProfile { profile } => "cfg-del-${profile.name}"
+        .Restore { backup } => "save-restore-${hse.files.name(backup.path)}"
+        .DeleteBackup { backup } => "save-del-${hse.files.name(backup.path)}"
+        .Rebind { .. } => "feature-key"
+        .Unbind { .. } => "feature-unbind"
+        .ResetBinds => "kb-reset-defaults"
+        .OldRelease { key, .. } => key.clone()
+        .OldKept { key, .. } => key.clone()
+    }
+}
+
+@derive(Eq)
+pub enum Modal { Palette, Help { keys: bool } }
+
+@derive(Eq)
+pub enum LauncherUpdate { None, Available { release: LauncherRelease }, Downloading { version: Version, progress: Option<f32> }, Staged { version: Version, file: str } }
+
+pub struct State {
+    pub paths: Paths
+    pub settings: Settings = Settings {}
+    pub tab: Tab = Tab.Home
+    /// Per edition, as `EDITIONS` has them.
+    pub games: [Option<Found>; 2] = [.None, .None]
+    pub login: Login = Login.Out
+    pub toast: Option<Toast> = .None
+    /// The torch shows: on Home, and while it fades as another page comes.
+    pub hearth: bool = true
+    pub ask: Option<Ask> = .None
+    pub update: LauncherUpdate = LauncherUpdate.None
+    pub links: bool = false
+    pub maximized: bool = false
+    pub now: f64 = 0.0
+    pub shown: bool = true
+    pub awake: bool = true
+    pub torch: Torch = Torch {}
+
+    pub feed: Feed = Feed {}
+    pub news: Load = Load.Idle
+    pub signed: Option<hse.oath.SignedBuild> = .None
+    pub signed_news: Load = Load.Idle
+    pub searching: bool = false
+    pub work: Option<Work> = .None
+    pub fight: Option<Fight> = .None
+    pub crash: Option<Crash> = .None
+    /// Stable and Experimental packages on this PC.
+    pub packages: [Vec<Package>; 2] = [[], []]
+    pub quarantine: bool = false
+    pub strangers: bool = false
+
+    call: Option<Call> = .None
+    pub works: u64 = 0
+    renewal: u64 = 0
+    knocks: u64 = 0
+    before: Option<Account> = .None
+    pub scale: f32 = 1.0
+    pub pictures: [Option<Picture>; 4] = [.None, .None, .None, .None]
+    pub fresh: [bool; 4] = [false, false, false, false]
+    changing: bool = false
+    play_after: bool = false
+    owed: bool = false
+    watching: bool = false
+    missed: bool = false
+    pub watch_at: f64 = 0.0
+    launched_at: f64 = -60.0
+    looked_at: f64 = 0.0
+    asked_at: f64 = 0.0
+
+    pub modal: Option<Modal> = .None
+    pub texts: [str; 10] = ["", "", "", "", "", "", "", "", "", ""]
+    pub pointed: u64 = 0
+    pub dropping: bool = false
+    pub undo: Option<(Undo, f64)> = .None
+
+    pub presets: Option<Vec<Preset>> = .None
+    /// What the mod says each kind of preset holds.
+    pub known: Vec<Fact> = []
+    pub packs: Option<Wardrobe> = .None
+    pub kit: Option<Kit> = .None
+    pub report: Option<hse.doctor.Report> = .None
+    stocked: [bool; 4] = [false, false, false, false]
+
+    pub features: Vec<Feature> = []
+    /// The running mod lists them, and takes changes at once.
+    pub wired: bool = false
+    /// The one chosen, and the option of it whose value is being typed.
+    pub feature: str = ""
+    pub knob: Option<u64> = .None
+    /// The part of the mod's menu they are from; all of it when empty.
+    pub area: str = ""
+    pub profiling: bool = false
+    asking_features: bool = false
+    features_at: f64 = 0.0
+    tunes: Vec<Tune> = []
+    tuning: bool = false
+    stamp: u64 = 0
+    print: u32 = 0
+
+    pub draft: Draft = Draft {}
+    /// What is about to change in the saves.
+    pub amends: Vec<(Knob, f64)> = []
+    /// The part of it that is unfolded.
+    pub leaf: str = ""
+    opening: str = ""
+    keeping: bool = false
+    unkept: bool = false
+
+    pub bout: Bout = Bout.usual()
+    pub rings: Vec<Ring> = []
+    asking_rings: bool = false
+    rings_at: f64 = 0.0
+    prepared: str = ""
+
+    /// The version chosen in Versions, by its tag.
+    pub picked: str = ""
+    pub page: Option<Page> = .None
+    pub kind: Option<Kind> = .None
+    pub preset: str = ""
+    pub pack: str = ""
+    pub unrolled: bool = false
+    pub wanted: Wanted = Wanted.Auto
+    pub split: f32 = 0.54
+    drawn: [str; 4] = ["", "", "", ""]
+    pub drawing: [bool; 4] = [false, false, false, false]
+}
+
+@derive(Eq)
+pub enum Load { Idle, Busy, Done, Failed { text: str } }
+
+@derive(Eq)
+pub struct Work {
+    pub detail: str = ""
+    pub progress: Option<f32> = .None
+    pub installing: bool = false
+    pub heading: str = ""
+    pub action: str = ""
+}
+
+@derive(Eq)
+pub struct Fight { pub pid: u32, pub live: Option<Live> = .None }
+@derive(Eq)
+pub struct Live { pub map: str = "", pub title: str = "", pub mode: str = "", pub enemies: Option<u64> = .None, pub minutes: u64 = 0, pub build: str = "", pub files: u32 = 0, pub applied: u32 = 0 }
+@derive(Eq)
+pub struct Crash { pub pid: u32, pub title: str }
+
+pub fn State.game(s: State) -> Option<Found> { s.games[s.settings.edition.at()].clone() }
+pub fn State.health(s: State) -> Option<Health> { if s.game() is .Some(g) { .Some(g.health) } else { .None } }
+pub fn State.vanilla(s: State) -> bool { s.health() == .Some(.Vanilla) }
+/// The one of the release it came from, if known: the mod itself doesn't tell one experimental build from another.
+pub fn State.version(s: State) -> Option<Version> {
+    let .Some(g) = s.game() else { return .None }
+    let .Some(v) = g.version else { return .None }
+    let build: str = if g.package is .Some(p) { p.build.clone() } else { s.settings.experimental_build.clone() }
+    for r in s.feed.releases { if build.len() > 0 && r.build == build && r.version is .Some(full) && (g.package is .Some(_) || full.leads_to(v)) { return .Some(full.clone()) } }
+    .Some(v.clone())
+}
+pub fn State.branch(s: State) -> Branch { if s.settings.edition == .Full && s.game() is .Some(g) { g.place.branch() } else { .Stable } }
+pub fn State.build(s: State) -> str { if s.game() is .Some(g) && g.place.steam is .Some(b) { b.build.clone() } else { "" } }
+/// The preview branch of the game only works with closed test builds.
+pub fn State.wrong_branch(s: State) -> bool { s.branch() == .InDevelopment && s.settings.channel != .ClosedTest }
+pub fn State.shows_editions(s: State) -> bool { s.settings.edition == .Demo || (s.games[0] is .Some(_) && s.games[1] is .Some(_)) }
+
+pub fn State.busy(s: State) -> bool { s.work is .Some(_) }
+/// What is being played: its mode, its enemies and for how long.
+pub fn Live.line(l: Live) -> str {
+    let out: Vec<str> = []
+    if l.mode.len() > 0 { out.push(if l.mode == "Progression" { "Campaign" } else { l.mode.clone() }) }
+    if l.enemies is .Some(n) { out.push(hse.text.plural(n, "enemy", "enemies")) }
+    if l.minutes >= 60 { out.push("${l.minutes / 60} h ${l.minutes % 60} min") } else if l.minutes > 0 { out.push("${l.minutes} min") }
+    std.text.join(out, " · ")
+}
+
+pub fn State.map(s: State) -> str { if s.fight is .Some(f) && f.live is .Some(l) { l.map.trim() } else { "" } }
+
+pub fn State.torch_on(s: State) -> bool { s.settings.torch && !s.settings.calm }
+pub fn State.shadowed(s: State) -> bool {
+    if s.torch.lit < 0.999 && s.torch_on() { return true }
+    if s.modal is .Some(_) || (s.toast is .Some(t) && t.tone == .Danger) { return false }
+    if !s.torch_on() { return s.torch.out }
+    s.torch.dim(s.now) > 0.001 || s.torch.phase(s.now) < 0.999
+}
+pub fn State.asks(s: State, a: Ask) -> bool { if s.ask is .Some(now) { now == a } else { false } }
+pub fn State.closed_test_open(s: State) -> bool { if s.login is .In { account } { account.closed_test != .None } else { false } }
+
+pub fn State.compatibility(s: State) -> Compatibility {
+    if s.news == .Done || s.feed.support[s.settings.edition.at()] is .Some(_) { return s.feed.compatibility(s.settings.edition, s.build()) }
+    Compatibility {}
+}
+
+pub fn State.newer(s: State) -> Option<Release> {
+    if s.settings.edition == .Demo || s.game() is .None { return .None }
+    let .Some(r) = s.feed.latest(s.settings.channel) else { return .None }
+    let .Some(have) = s.version() else { return .Some(r) }
+    let .Some(v) = r.version else { return .None }
+    let stable: bool = s.game() is .Some(g) && g.package is .Some(p) && p.channel == .Stable
+    // Any other experimental build of the same version is an older one.
+    let early: bool = r.channel == .Experimental && have.pre.len() == 0 && !stable && v.leads_to(have)
+    if v > have || early { .Some(r) } else { .None }
+}
+
+pub fn State.kept(s: State, c: Channel) -> Vec<Package> { match c { .Stable => s.packages[0].clone(), .Experimental => s.packages[1].clone(), .ClosedTest => [] } }
+
+pub fn State.test_installed(s: State) -> u64 { if s.health() is .Some(.Ready | .Vanilla) { s.settings.closed_test_builds[s.settings.edition.at()] } else { 0 } }
+pub fn State.signed_build(s: State) -> Option<u64> { if s.signed is .Some(b) && b.branch == s.branch() { .Some(b.build) } else { .None } }
+
+pub fn State.newest_test(s: State) -> u64 {
+    if s.signed_build() is .Some(b) { return b }
+    let told: u64 = s.feed.closed_test(s.branch())
+    if told > 0 { return told }
+    if s.branch() == .Stable && s.feed.closed_tests.len() > 0 { hse.text.number(s.feed.closed_tests[0].build) ?? 0 } else { 0 }
+}
+
+pub fn State.newest_test_day(s: State) -> str {
+    let newest: u64 = s.newest_test()
+    for r in s.feed.closed_tests { if r.build == "$newest" && r.date.len() > 0 { return r.date.clone() } }
+    let day: str = build_day(newest)
+    if day.len() > 0 { return day }
+    if s.feed.closed_tests.len() > 0 { s.feed.closed_tests[0].date.clone() } else { "" }
+}
+
+pub fn State.latest(s: State) -> str {
+    if s.settings.channel == .ClosedTest {
+        let b: u64 = s.signed_build() ?? s.feed.closed_test(s.branch())
+        return if b > 0 { "Build #$b" } else { "Closed Test" }
+    }
+    if s.feed.latest(s.settings.channel) is .Some(r) && r.version is .Some(v) { return v.text() }
+    let kept: Vec<Package> = s.kept(s.settings.channel)
+    if kept.len() > 0 { kept[0].version.text() } else { "latest" }
+}
+
+pub fn role_title(slug: str) -> str {
+    let out: str = ""
+    for part in std.text.split(std.text.replace(slug.trim(), "_", "-"), "-") {
+        if part.len() == 0 { continue }
+        if out.len() > 0 { out.push(" ") }
+        out.push(hse.text.titled(part))
+    }
+    out
+}

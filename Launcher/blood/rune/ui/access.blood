@@ -1,0 +1,131 @@
+namespace rune
+
+/// An element as a screen reader is told of it, as `win/rune_win.h` lays it out.
+@derive(Copy)
+@repr(C)
+pub struct Told { id: u64, parent: i32, role: u32, flags: u32, at: [f32; 4], name: u32, name_len: u32, value: u32, value_len: u32, help: u32, help_len: u32, spare: u32 }
+
+const CAN_FOCUS: u32 = 1
+const IS_OFF: u32 = 2
+const CAN_CHECK: u32 = 4
+const IS_CHECKED: u32 = 8
+const UNSEEN: u32 = 16
+const CAN_PRESS: u32 = 32
+
+const TO_PRESS: i32 = 1
+const TO_FOCUS: i32 = 2
+const TO_REVEAL: i32 = 3
+const TO_TYPE: i32 = 4
+
+const NO_PARENT: i32 = -1
+
+fn Scene.role(s: Scene, i: u64) -> Role {
+    let n: Node = s.flow.nodes[i]
+    if n.el.quiet { return .None }
+    if s.is_field(i) { return .Input }
+    if n.el.role != rune.Role.None { return n.el.role }
+    if n.press != rune.NOTHING { return .Button }
+    if n.leaf is .Text { text, .. } { return match text { "" | "|" | "·" | "•" | "◦" => .None, _ => .Text } }
+    .None
+}
+
+/// As `win/access_win.c` numbers them.
+fn number(r: Role) -> u32 { match r { .None => 0, .Button => 1, .Tab => 2, .Tabs => 3, .Radio => 4, .Radios => 5, .Switch => 6, .Status => 7, .Heading => 8, .List => 9, .Item => 10, .Options => 11, .Option => 12, .Dialog => 13, .Slider => 14, .Input => 15, .Link => 16, .Text => 17 } }
+
+fn speaks(r: Role) -> bool { match r { .Button | .Tab | .Radio | .Switch | .Status | .Item | .Option | .Slider | .Input | .Link => true, _ => false } }
+
+fn Scene.named(s: Scene, i: u64, r: Role) -> str {
+    let n: Node = s.flow.nodes[i]
+    if n.el.label.len() > 0 { return n.el.label.clone() }
+    if n.leaf is .Text { text, .. } { return text.clone() }
+    let name: str = ""
+    if !speaks(r) { return name }
+    loop (c: u64 = i + 1) {
+        if c >= n.end.to_u64() { break }
+        if s.flow.nodes[c].press != rune.NOTHING { continue(s.flow.nodes[c].end.to_u64()) }
+        if s.flow.nodes[c].leaf is .Text { text, .. } && text.len() > 0 {
+            if name.len() > 0 { name.push(" ") }
+            name.push(text)
+        }
+        continue(c + 1)
+    }
+    name
+}
+
+fn note(mut all: Vec<u16>, text: str) -> (u32, u32) {
+    let at: u32 = all.len().to_u32()
+    for u in std.utf16.utf8_to_utf16(text) { all.push(u) }
+    (at, all.len().to_u32() - at)
+}
+
+fn Scene.told(s: Scene) -> (Vec<Told>, Vec<u16>) {
+    let all: Vec<Told> = []
+    let words: Vec<u16> = []
+    let (from, to) = s.within()
+    let places: Vec<i32> = std.Vec.filled(s.flow.nodes.len(), NO_PARENT)
+    let spoken: Vec<bool> = std.Vec.filled(s.flow.nodes.len(), false)
+    for i in 0..std.num.min(s.flow.nodes.len(), s.drawn.len()) {
+        let n: Node = s.flow.nodes[i]
+        let up: u64 = n.parent.to_u64()
+        let r: Role = s.role(i)
+        places[i] = places[up]
+        spoken[i] = spoken[up]
+        if r == .None || r == .Text && spoken[up] || (i < from || i >= to) && r != .Status && !spoken[up] { continue }
+        spoken[i] = spoken[up] || speaks(r)
+        let name: str = s.named(i, r)
+        let (name_at, name_len) = note(mut words, name)
+        let (value, value_len) = if n.leaf is .Field { text, .. } { note(mut words, text) } else { (0u32, 0u32) }
+        let (help, help_len) = if n.el.help != name { note(mut words, n.el.help) } else { (0u32, 0u32) }
+        let flags: u32 = 0
+        if takes_focus(s, i) { flags = flags | CAN_FOCUS }
+        if n.el.disabled { flags = flags | IS_OFF }
+        if n.el.checked is .Some(on) { flags = flags | CAN_CHECK | (if on { IS_CHECKED } else { 0 }) }
+        if n.press != rune.NOTHING && r != .Slider { flags = flags | CAN_PRESS }
+        let seen: [f32; 4] = cut(s.drawn[i].at, s.drawn[i].cut)
+        if seen[2] <= seen[0] || seen[3] <= seen[1] { flags = flags | UNSEEN }
+        all.push(Told { id: n.id, parent: places[up], role: number(r), flags, at: s.drawn[i].at, name: name_at, name_len, value, value_len, help, help_len, spare: 0 })
+        places[i] = all.len().to_i32() - 1
+    }
+    (all, words)
+}
+
+fn Scene.tell(s: Scene) needs { rune.Win } {
+    if rune.Win.rn_access_on() == 0 { return }
+    let (all, words) = s.told()
+    rune.Win.rn_access(all, words, s.hands.focus)
+}
+
+fn Scene.asked(mut s: Scene, verb: i32, id: u64) -> u32 needs { rune.Win } {
+    s.hands.stale = true
+    let .Some(i) = s.node(id) else { return rune.NOTHING }
+    let (from, to) = s.within()
+    if (i < from || i >= to) && s.up(i, |s, i| s.flow.nodes[i].el.role == rune.Role.Status) is .None { return rune.NOTHING }
+    match verb {
+        TO_PRESS => {
+            if s.flow.nodes[i].el.disabled { return rune.NOTHING }
+            if takes_focus(s, i) { s.look(i) }
+            s.hands.dragged = false
+            return s.flow.nodes[i].press
+        }
+        TO_FOCUS => { if takes_focus(s, i) { s.look(i) } }
+        TO_REVEAL => s.hands.reveal = id
+        TO_TYPE => {
+            if !s.is_field(i) || !takes_focus(s, i) { return rune.NOTHING }
+            s.look(i)
+            return s.write(s.dictated(), .None)
+        }
+        _ => {}
+    }
+    rune.NOTHING
+}
+
+fn Scene.dictated(s: Scene) -> str needs { rune.Win } {
+    let units: Vec<u16> = std.Vec.filled(4096, 0u16)
+    let n: u64 = rune.Win.rn_access_typed(mut units).to_u64()
+    if n > units.len() {
+        units = std.Vec.filled(n, 0u16)
+        n = std.num.min(rune.Win.rn_access_typed(mut units).to_u64(), n)
+    }
+    for i in 0..n { if units[i] < 32 { units[i] = 32 } }
+    std.utf16.utf16_to_utf8_lossy(units[0..n])
+}

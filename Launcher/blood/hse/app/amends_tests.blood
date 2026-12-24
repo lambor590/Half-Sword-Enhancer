@@ -1,0 +1,19 @@
+namespace hse
+
+test "changes to a save wait, and go when the game changed it first" {
+    let s: State = a_state()
+    let money: Knob = Knob { section: "a.sav", id: "Funds", name: "Money", grain: .Whole, value: 10.0 }
+    s.kit = .Some(Kit { ledger: [("Campaign", money.clone())] })
+    s.amend(money, 20.0)
+    s.amend(money, 30.0)
+    assert s.amends.len() == 1 && s.ledger()[0].1.value == 30.0
+    s.check_amends()
+    assert s.amends.len() == 1
+    s.amend(money, 10.0)
+    assert s.amends.len() == 0
+    s.amend(money, 20.0)
+    money.value = 15.0
+    s.kit = .Some(Kit { ledger: [("Campaign", money)] })
+    s.check_amends()
+    assert s.amends.len() == 0
+}

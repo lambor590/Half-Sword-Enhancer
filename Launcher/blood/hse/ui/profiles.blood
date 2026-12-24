@@ -1,0 +1,51 @@
+namespace hse.profiles
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let .Some(k) = s.kit else { return }
+    u.el(rune.El { key: "profiles-scroll", col: true, wide: 1.0, max_w: 620.0, grow: 1.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 14.0 }) { mut u => profiles(mut u, s, k, s.fight is .Some(_)) }
+}
+
+pub fn nothing(mut u: rune.Ui<hse.Msg>, text: str) { u.el(hse.parts.sheet(14.0)) { mut u => u.text(text, hse.parts.wrapped(hse.theme.SECOND, hse.theme.DIM)) } }
+
+pub fn table(mut u: rune.Ui<hse.Msg>, label: str, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(hse.parts.board(label), body)
+}
+
+pub fn closed_field(mut u: rune.Ui<hse.Msg>, text: str) {
+    u.el(rune.El { grow: 1.0, min_w: 0.0, h: 32.0, px: 10.0, radius: 5.0, align: .Center, fill: hse.theme.BLACK, edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u => u.text_in(rune.El { min_w: 0.0 }, text, hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) }
+}
+
+fn profiles(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
+    u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+        if k.config { hse.parts.input(mut u, s, rune.El { grow: 1.0, min_w: 0.0 }, hse.parts.Input { field: .Profile, label: "New profile name", hint: "Save current settings as…" }) { _ => } } else { closed_field(mut u, "Play with HSE once first") }
+        let (name, again): (str, bool) = (s.text(.Profile), s.profile_named(s.text(.Profile)))
+        let b: hse.parts.Button = hse.parts.Button { key: "profile-save-btn", label: if again { "Overwrite" } else { "Save" }, icon: hse.icons.SAVE, h: 32.0, off: !k.config || name.trim().len() == 0, why: if k.config { "Name it first" } else { "" } }
+        if again && s.asks(.OverwriteProfile) { hse.parts.answers_tall(mut u, .OverwriteProfile, "Overwrite", "", 32.0) }
+        else if again { hse.parts.surface(mut u, b, .Ask { what: .OverwriteProfile }) }
+        else { hse.parts.surface(mut u, b, .SaveProfile) }
+    }
+    if k.profiles.len() == 0 { nothing(mut u, "No profiles yet") } else {
+        table(mut u, "Config profiles") { mut u =>
+            for i in 0..k.profiles.len() { profile(mut u, s, k.profiles[i], k.profiles[i].name == k.applied, i + 1 == k.profiles.len(), playing) }
+        }
+    }
+    if k.before {
+        u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+            u.spacer()
+            let b: hse.parts.Button = hse.parts.Button { key: "cfg-restore-bak", label: "Restore previous", off: playing, why: "Close Half Sword first" }
+            if playing { hse.parts.surface(mut u, b, .Shop { what: .GoBack }) } else { hse.parts.link(mut u, b, hse.theme.BRASS, .Shop { what: .GoBack }) }
+        }
+    }
+}
+
+fn profile(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Profile, applied: bool, last: bool, playing: bool) {
+    let el: rune.El = hse.parts.plain_row("cfg-profile-${p.name}", last)
+    el.label = p.name.clone()
+    let ask: hse.Ask = .DeleteProfile { profile: p.clone() }
+    u.el(el) { mut u =>
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, p.name, hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+        if applied && !s.asks(ask) { u.text("In use", hse.parts.words(hse.theme.LABEL, hse.theme.SUCCESS)) }
+        if !applied && !s.asks(ask) { hse.parts.surface(mut u, hse.parts.Button { key: "cfg-apply-${p.name}", label: "Apply", off: playing, why: "Close Half Sword first" }, .UseProfile { profile: p.clone() }) }
+        hse.parts.ask_icon(mut u, s, ask.clone(), "Delete ${p.name}", "Delete", hse.icons.TRASH)
+    }
+}

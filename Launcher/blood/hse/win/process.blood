@@ -1,0 +1,126 @@
+namespace hse.process
+
+pub fn find(exe: str) -> Option<u32> needs { hse.Os } {
+    let list: u64 = hse.Os.CreateToolhelp32Snapshot(2, 0)
+    if list == hse.NO_FILE { return .None }
+    defer { let _ = hse.Os.CloseHandle(list) }
+    let want: Vec<u16> = std.utf16.utf8_to_utf16(exe)
+    // PROCESSENTRY32W: its size, then its number at 2, then its name from 11 on, two units each.
+    let entry: Vec<u32> = std.Vec.filled(142, 0u32)
+    entry[0] = 568
+    let more: bool = hse.Os.Process32FirstW(list, mut entry) != 0
+    while more {
+        if named(entry, want) { return .Some(entry[2]) }
+        more = hse.Os.Process32NextW(list, mut entry) != 0
+    }
+    .None
+}
+
+fn low(u: u32) -> u32 { if u >= 65 && u <= 90 { u + 32 } else { u } }
+
+fn named(entry: [u32], want: [u16]) -> bool {
+    for i in 0..want.len() + 1 {
+        let has: u32 = (entry[11 + i / 2] >> ((i & 1) * 16).to_u32()) & 0xffff
+        let needs_it: u32 = if i < want.len() { want[i].to_u32() } else { 0 }
+        if low(has) != low(needs_it) { return false }
+    }
+    true
+}
+
+pub fn own() -> str needs { hse.Os } {
+    let path: Vec<u16> = std.Vec.filled(4096, 0u16)
+    let _ = hse.Os.GetModuleFileNameW(0, mut path, 4096)
+    hse.narrow(path)
+}
+
+const TERMINATE: u32 = 0x0001
+const SYNCHRONIZE: u32 = 0x100000
+
+pub fn lives(pid: u32, ms: u32) -> bool needs { hse.Os } {
+    let p: u64 = hse.Os.OpenProcess(SYNCHRONIZE, 0, pid)
+    if p == 0 { return false }
+    let there: bool = hse.Os.WaitForSingleObject(p, ms) != 0
+    let _ = hse.Os.CloseHandle(p)
+    there
+}
+
+pub fn end(pid: u32) -> bool needs { hse.Os } {
+    let p: u64 = hse.Os.OpenProcess(TERMINATE, 0, pid)
+    if p == 0 { return false }
+    let done: bool = hse.Os.TerminateProcess(p, 1) != 0
+    let _ = hse.Os.CloseHandle(p)
+    done
+}
+
+pub fn crash(game: Option<u32>) -> Option<hse.Crash> needs { hse.Os } {
+    let units: Vec<u16> = std.Vec.filled(256, 0u16)
+    let at: u64 = 0
+    // Windows may come and go meanwhile, so it doesn't go round for ever.
+    for _ in 0..4096 {
+        at = hse.Os.FindWindowExW(0, at, 0, 0)
+        if at == 0 { return .None }
+        if hse.Os.IsWindowVisible(at) == 0 { continue }
+        let n: i32 = hse.Os.GetWindowTextW(at, mut units, 256)
+        if n < 11 { continue }
+        let title: str = hse.narrow(units)
+        let ours: bool = hse.text.has_fold(title, "halfswordue5")
+        if !hse.text.has_fold(title, "fatal error") && !hse.text.has_fold(title, "lowlevelfatalerror") && !hse.text.has_fold(title, "ue-halfswordue5") { continue }
+        let pid: u32 = 0
+        let _ = hse.Os.GetWindowThreadProcessId(at, mut pid)
+        if ours || game is .None || (if game is .Some(g) { g == pid } else { false }) { return .Some(hse.Crash { pid, title }) }
+    }
+    .None
+}
+
+pub fn open(what: str, args: str, dir: str, hidden: bool) -> bool needs { hse.Os } {
+    hse.Os.ShellExecuteW(0, 0, hse.wide(what), hse.wide(args), hse.wide(dir), if hidden { 0 } else { 1 }) > 32
+}
+
+pub fn calm() -> bool needs { hse.Os } {
+    let on: i32 = 1
+    hse.Os.SystemParametersInfoW(0x1042, 0, mut on, 0) != 0 && on == 0
+}
+
+pub fn local_time(epoch: u64) -> str needs { hse.Os } {
+    if epoch == 0 || epoch > 100_000_000_000 { return "" }
+    let ticks: u64 = (epoch + 11_644_473_600) * 10_000_000
+    let utc: [u16; 8] = [0; 8]
+    let here: [u16; 8] = [0; 8]
+    if hse.Os.FileTimeToSystemTime([(ticks & 0xffffffff).to_u32(), (ticks >> 32).to_u32()], mut utc) == 0 { return "" }
+    if hse.Os.SystemTimeToTzSpecificLocalTime(0, utc, mut here) == 0 { return "" }
+    "${here[0]}-${two(here[1])}-${two(here[3])} ${two(here[4])}:${two(here[5])}"
+}
+
+fn two(n: u16) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+pub fn version(path: str) -> Option<(hse.Version, str)> needs { hse.Os } {
+    let name: Vec<u16> = hse.wide(path)
+    let zero: u32 = 0
+    let size: u32 = hse.Os.GetFileVersionInfoSizeW(name, mut zero)
+    if size < 92 { return .None }
+    let data: Vec<u8> = std.Vec.zeroed_u8(size.to_u64())
+    if hse.Os.GetFileVersionInfoW(name, 0, size, mut data) == 0 { return .None }
+    hse.process.parts(data)
+}
+
+fn word(b: [u8], at: u64) -> u32 { b[at].to_u32() | (b[at + 1].to_u32() << 8) }
+
+/// Reads a `VS_VERSIONINFO` block, whose fixed part starts at 40.
+fn parts(b: [u8]) -> Option<(hse.Version, str)> {
+    if b.len() < 92 || word(b, 40) != 0x04bd || word(b, 42) != 0xfeef { return .None }
+    let v: hse.Version = hse.Version { major: word(b, 50).to_u16(), minor: word(b, 48).to_u16(), patch: word(b, 54).to_u16() }
+    let key: Vec<u16> = hse.wide("ProductName")
+    let at: u64 = 92
+    while at + key.len() * 2 < b.len() {
+        let same: u64 = 0
+        while same < key.len() && word(b, at + same * 2) == key[same].to_u32() { same += 1 }
+        if same == key.len() {
+            let from: u64 = (at + key.len() * 2 + 3) / 4 * 4
+            let units: Vec<u16> = []
+            while from + 1 < b.len() && word(b, from) != 0 { units.push(word(b, from).to_u16()); from += 2 }
+            return .Some((v, std.utf16.utf16_to_utf8_lossy(units)))
+        }
+        at += 2
+    }
+    .Some((v, ""))
+}

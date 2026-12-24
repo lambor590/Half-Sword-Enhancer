@@ -1,0 +1,82 @@
+namespace hse
+
+/// The chosen preset as it is being changed. Each change is kept at once.
+@derive(Eq)
+pub struct Draft {
+    pub path: str = ""
+    /// How it was when it was chosen.
+    was: str = ""
+    text: str = ""
+    pub facts: Vec<(str, Knob)> = []
+}
+
+pub fn Draft.changed(d: Draft) -> bool { d.text != d.was }
+
+@derive(Copy, Eq)
+pub enum Use { Equip, Spawn }
+fn Use.how(u: Use) -> str { match u { .Equip => "equip", .Spawn => "spawn" } }
+
+pub fn Kind.uses(k: Kind) -> Vec<Use> { match k { .Weapon | .Armor => [.Equip, .Spawn], .Loadout | .Player => [.Equip], .Npc | .Item => [.Spawn], .Scenario => [] } }
+
+fn State.open_draft(mut s: State, mut fx: Fx) {
+    if s.tab != .Armory || s.keeping || s.unkept { return }
+    let .Some(p) = s.chosen_preset() else { return }
+    if p.path == s.opening || p.kind == .Scenario { return }
+    s.opening = p.path.clone()
+    fx.jobs.push(.ReadPreset { path: p.path.clone() })
+}
+
+fn State.preset_read(mut s: State, path: str, text: Option<str>) {
+    if path != s.opening { return }
+    let now: str = (text ?? "").clone()
+    let was: str = if s.draft.path == path && s.draft.changed() { s.draft.was.clone() } else { now.clone() }
+    s.draft = Draft { path: path.clone(), was, text: move now }
+    s.lay_out()
+}
+
+fn State.lay_out(mut s: State) {
+    s.draft.facts = []
+    let .Some(all) = s.presets else { return }
+    for p in all { if p.path == s.draft.path && p.fault.len() == 0 { s.draft.facts = facts(s.known, p.kind, s.draft.text, all) } }
+}
+
+fn State.set_fact(mut s: State, k: Knob, value: f64, mut fx: Fx) {
+    let .Some(all) = s.presets else { return }
+    for p in all { if p.path == s.draft.path { s.draft.text = with_fact(s.known, p.kind, s.draft.text, k, value, all) } }
+    s.lay_out()
+    s.keep_draft(mut fx)
+}
+
+fn State.revert_draft(mut s: State, mut fx: Fx) {
+    s.knob = .None
+    s.draft.text = s.draft.was.clone()
+    s.lay_out()
+    s.keep_draft(mut fx)
+}
+
+fn State.keep_draft(mut s: State, mut fx: Fx) {
+    s.unkept = s.keeping
+    if s.keeping { return }
+    s.keeping = true
+    fx.jobs.push(.KeepPreset { path: s.draft.path.clone(), text: s.draft.text.clone() })
+}
+
+fn State.preset_kept(mut s: State, end: std.Result<Preset, Trouble>, mut fx: Fx) {
+    s.keeping = false
+    match end {
+        .Ok(now) => {
+            let all: Vec<Preset> = (s.presets ?? []).clone()
+            for i in 0..all.len() { if all[i].path == now.path { all[i].detail = now.detail.clone(); all[i].size = now.size } }
+            s.presets = .Some(move all)
+         }
+        .Err(e) => { s.unkept = false; s.opening = ""; s.say(.Warning, "Not saved", e.say()); return }
+    }
+    if s.unkept { s.keep_draft(mut fx) }
+}
+
+fn State.used(mut s: State, name: str, use_: Use, end: std.Result<(), Trouble>) {
+    match end {
+        .Ok(_) => s.say(.Success, if use_ == .Equip { "$name equipped" } else { "$name spawned" }, "")
+        .Err(e) => { if e.text == "Unknown IPC method" { s.say(.Warning, "Update HSE first", "") } else { s.say(.Warning, "Couldn't use $name", e.say()) } }
+    }
+}

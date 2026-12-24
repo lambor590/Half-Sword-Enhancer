@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("All", "Launcher", "Mod", "Proxy")]
+    [ValidateSet("All", "Mod", "Proxy")]
     [string]$Project = "All",
 
     [ValidateSet("Release", "Release Experimental", "Debug")]
@@ -18,11 +18,6 @@ $repoRoot = Split-Path -Parent $scriptDir
 Set-Location $repoRoot
 
 $ProjectSpecs = @{
-    Launcher = @{
-        Name = "Launcher"
-        IncludeDirs = @("Launcher/include", "ext")
-        Defines = @("NOMINMAX", "WIN32_LEAN_AND_MEAN", "_CONSOLE")
-    }
     Mod = @{
         Name = "Mod"
         IncludeDirs = @("Mod/include", "Mod/include/imgui", "Mod/ext", "Mod/SDK", "ext")
@@ -129,7 +124,6 @@ function Get-ProjectForFile {
         $normalized = $normalized.Substring($clangRepoRoot.Length + 1)
     }
 
-    if ($normalized -like "Launcher/*") { return "Launcher" }
     if ($normalized -like "Mod/*") { return "Mod" }
     if ($normalized -like "Proxy/*") { return "Proxy" }
 
@@ -255,7 +249,7 @@ Import-VisualStudioEnvironment
 Write-Host "Running clang-tidy analysis..."
 Write-Host ""
 
-$projectNames = if ($Project -eq "All") { @("Launcher", "Mod", "Proxy") } else { @($Project) }
+$projectNames = if ($Project -eq "All") { @("Mod", "Proxy") } else { @($Project) }
 $totalIssues = 0
 foreach ($projectName in $projectNames) {
     $spec = $ProjectSpecs[$projectName]

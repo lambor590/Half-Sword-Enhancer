@@ -1,0 +1,78 @@
+namespace hse.grain
+
+pub const NOISE: u64 = 256
+const NOISE_CELLS: u64 = 64
+pub const WOOD_W: u64 = 512
+pub const WOOD_H: u64 = 256
+
+struct Noise { w: u64, h: u64, slopes: Vec<[f32; 2]> }
+
+fn noise(w: u64, h: u64, seed: f32) -> Noise {
+    let slopes: Vec<[f32; 2]> = []
+    for y in 0..h {
+        for x in 0..w {
+            let (fx, fy) = (x.to_f32() + seed * 37.0, y.to_f32() + seed * 19.0)
+            let (a, b, c) = ((fx * 0.1031).fract(), (fy * 0.1030).fract(), (fx * 0.0973).fract())
+            let d: f32 = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33)
+            a += d
+            b += d
+            c += d
+            slopes.push([((a + b) * c).fract() * 2.0 - 1.0, ((a + c) * b).fract() * 2.0 - 1.0])
+        }
+    }
+    Noise { w, h, slopes }
+}
+
+fn Noise.at(n: Noise, x: f32, y: f32) -> [f32; 3] {
+    let (ix, iy) = (x.floor(), y.floor())
+    let (fx, fy) = (x - ix, y - iy)
+    let ux: f32 = fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0)
+    let uy: f32 = fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0)
+    let (w, h) = (n.w.to_i64(), n.h.to_i64())
+    let x0: u64 = ((ix.to_i64() % w + w) % w).to_u64()
+    let y0: u64 = ((iy.to_i64() % h + h) % h).to_u64()
+    let x1: u64 = if x0 + 1 == n.w { 0 } else { x0 + 1 }
+    let y1: u64 = if y0 + 1 == n.h { 0 } else { y0 + 1 }
+    let (a, b) = (n.slopes[y0 * n.w + x0], n.slopes[y0 * n.w + x1])
+    let (c, d) = (n.slopes[y1 * n.w + x0], n.slopes[y1 * n.w + x1])
+    let na: f32 = a[0] * fx + a[1] * fy
+    let nb: f32 = b[0] * (fx - 1.0) + b[1] * fy
+    let nc: f32 = c[0] * fx + c[1] * (fy - 1.0)
+    let nd: f32 = d[0] * (fx - 1.0) + d[1] * (fy - 1.0)
+    let (k1, k2, k3) = (nb - na, nc - na, na - nb - nc + nd)
+    let sx: f32 = (a[0] + (b[0] - a[0]) * ux) * (1.0 - uy) + (c[0] + (d[0] - c[0]) * ux) * uy
+    let sy: f32 = (a[1] + (b[1] - a[1]) * ux) * (1.0 - uy) + (c[1] + (d[1] - c[1]) * ux) * uy
+    let dx: f32 = 30.0 * fx * fx * (fx - 1.0) * (fx - 1.0)
+    let dy: f32 = 30.0 * fy * fy * (fy - 1.0) * (fy - 1.0)
+    [0.5 + 0.5 * (na + k1 * ux + k2 * uy + k3 * ux * uy), 0.5 * (sx + dx * (k1 + k3 * uy)), 0.5 * (sy + dy * (k2 + k3 * ux))]
+}
+
+fn byte(x: f32) -> u8 { (x.max(0.0).min(1.0) * 255.0 + 0.5).to_u8() }
+
+pub fn smoke() -> Vec<u8> {
+    let n: Noise = noise(NOISE_CELLS, NOISE_CELLS, 0.0)
+    let step: f32 = NOISE_CELLS.to_f32() / NOISE.to_f32()
+    let out: Vec<u8> = std.Vec.with_capacity(NOISE * NOISE)
+    for y in 0..NOISE { for x in 0..NOISE { out.push(byte(n.at((x.to_f32() + 0.5) * step, (y.to_f32() + 0.5) * step)[0])) } }
+    out
+}
+
+pub fn wood() -> Vec<u8> {
+    let (warps, broad, fine) = (noise(4, 5, 0.0), noise(7, 24, 17.0), noise(20, 69, 53.0))
+    let (w, h) = (WOOD_W.to_f32(), WOOD_H.to_f32())
+    let out: Vec<u8> = std.Vec.with_capacity(WOOD_W * WOOD_H * 4)
+    for row in 0..WOOD_H {
+        let y: f32 = row.to_f32() + 0.5
+        for col in 0..WOOD_W {
+            let x: f32 = col.to_f32() + 0.5
+            let warp: f32 = (warps.at(x * 4.0 / w, y * 5.0 / h)[0] - 0.5) * 16.0
+            let a: [f32; 3] = broad.at(x * 7.0 / w, (y + warp) * 24.0 / h)
+            let b: [f32; 3] = fine.at(x * 20.0 / w, (y + warp * 0.6) * 69.0 / h)
+            let nx: f32 = 0.0 - (a[1] * 7.0 / w * 0.64 + b[1] * 20.0 / w * 0.36) * 3.1
+            let ny: f32 = 0.0 - (a[2] * 24.0 / h * 0.64 + b[2] * 69.0 / h * 0.36) * 3.1
+            let flat: f32 = 1.0 / (nx * nx + ny * ny + 1.0).sqrt()
+            for v in [a[0] * 0.64 + b[0] * 0.36, nx * flat * 0.5 + 0.5, ny * flat * 0.5 + 0.5, flat] { out.push(byte(v)) }
+        }
+    }
+    out
+}

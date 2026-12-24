@@ -1,0 +1,211 @@
+namespace hse.doctor
+
+@derive(Copy, Eq)
+pub enum Weight { Low, Medium, High }
+
+@derive(Eq)
+pub struct Stranger { pub file: str, pub weight: Weight, pub why: str }
+
+const KNOWN: [Stranger; 6] = [
+    Stranger { file: "dxgi.dll", weight: Weight.Medium, why: "ReShade, Special K, or an overlay, may crash the game" },
+    Stranger { file: "d3d11.dll", weight: Weight.Medium, why: "DirectX 11 wrapper, may crash the game" },
+    Stranger { file: "d3d12.dll", weight: Weight.High, why: "DirectX 12 hook, often crashes the game" },
+    Stranger { file: "dwmapi.dll", weight: Weight.Medium, why: "UE4SS or another proxy" },
+    Stranger { file: "version.dll", weight: Weight.Low, why: "DLL loader" },
+    Stranger { file: "dinput8.dll", weight: Weight.Low, why: "input hook" },
+]
+
+pub fn quarantined(bin: str) -> bool needs { std.sys.Fs } { hse.files.is_file(hse.files.join(bin, hse.PROXY)) && !hse.files.is_file(hse.files.join(bin, hse.MOD)) }
+
+pub fn strangers(bin: str) -> std.Vec<Stranger> needs { std.sys.Fs } {
+    let out: std.Vec<Stranger> = std.Vec.new()
+    if quarantined(bin) { out.push(Stranger { file: hse.MOD, weight: .High, why: "missing, probably quarantined by antivirus" }) }
+    for s in KNOWN { if hse.files.is_file(hse.files.join(bin, s.file)) { out.push(s.clone()) } }
+    out
+}
+
+@derive(Copy, Eq)
+pub enum Cause { Graphics, Memory, Access, Enhancer, Ue4ss, Files, Unknown }
+
+pub fn Cause.title(c: Cause) -> str {
+    match c {
+        .Graphics => "GPU Driver / DX12 Device Hang"
+        .Memory => "Out of Video Memory (VRAM)"
+        .Access => "Memory Access Violation"
+        .Enhancer => "HSE crash"
+        .Ue4ss => "UE4SS Bridge / Lua Mod"
+        .Files => "Corrupted game files"
+        .Unknown => "Unreal Engine 5 Exception"
+    }
+}
+
+pub fn Cause.advice(c: Cause, vanilla: bool) -> str {
+    match c {
+        .Graphics => "Update your GPU drivers or lower the graphics settings."
+        .Memory => "Turn off 4K packs in Textures."
+        .Access => if vanilla { "See if it also crashes in Vanilla." } else { "Send the report on Discord." }
+        .Enhancer => "Send the report on Discord."
+        .Ue4ss => "Turn off extra Lua mods."
+        .Files => "Verify the game files in Steam."
+        .Unknown => if vanilla { "See if it also crashes in Vanilla." } else { "Send the report on Discord." }
+    }
+}
+
+const SIGNS: [(str, Cause); 12] = [
+    ("dxgi_error_device_removed", Cause.Graphics), ("dxgi_error_device_hung", Cause.Graphics), ("d3d12", Cause.Graphics),
+    ("out of video memory", Cause.Memory), ("out_of_memory", Cause.Memory), ("vram", Cause.Memory),
+    ("hsenhancer", Cause.Enhancer), ("ue4ss", Cause.Ue4ss), (".pak", Cause.Files), ("corrupt", Cause.Files),
+    ("access_violation", Cause.Access), ("0xc0000005", Cause.Access),
+]
+
+fn cause_of(said: str) -> Cause {
+    let low: str = said.ascii_lower_str()
+    for (sign, c) in SIGNS { if low.contains(sign) { return c } }
+    .Unknown
+}
+
+@derive(Eq)
+pub struct Fall { pub folder: str, pub path: str, pub at: u64, pub when: str = "", pub cause: Cause, pub said: str }
+
+@derive(Eq)
+pub struct Woes { pub file: str, pub lines: std.Vec<str> }
+
+@derive(Eq)
+pub struct Report { pub quarantined: bool = false, pub strangers: std.Vec<Stranger> = [], pub falls: std.Vec<Fall> = [], pub logs: std.Vec<Woes> = [], pub text: str = "" }
+
+const HOMES: [str; 4] = ["\\users\\", "/users/", "/home/", "\\documents and settings\\"]
+
+pub fn nameless(text: str) -> str {
+    let low: std.Vec<u8> = std.slice.to_vec(std.bytes.of_str(text.ascii_lower_str()))
+    let from: [u8] = std.bytes.of_str(text)
+    let out: std.Vec<u8> = []
+    let i: u64 = 0
+    while i < from.len() {
+        let home: u64 = 0
+        if from[i] == '\\' || from[i] == '/' {
+            for h in HOMES { if i + h.len() <= low.len() && std.bytes.eq(low[i..i + h.len()], std.bytes.of_str(h)) { home = h.len() } }
+        }
+        if home == 0 {
+            out.push(from[i])
+            i += 1
+            continue
+        }
+        let end: u64 = i + home
+        // JSON writes each bar twice.
+        while end < from.len() && (from[end] == '\\' || from[end] == '/') { end += 1 }
+        out.push_bytes(from[i..end])
+        let name: u64 = end
+        while end < from.len() && !hse.text.among(from[end], NAME_ENDS) { end += 1 }
+        if end > name { out.push_bytes(std.bytes.of_str("<USER>")) }
+        i = end
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+const NAME_ENDS: [u8; 10] = ['\\', '/', '"', '\'', '<', '>', '|', '*', '\r', '\n']
+
+fn tag(xml: str, name: str) -> str {
+    let .Some((_, after)) = hse.text.cut(xml, "<$name>") else { return "" }
+    let .Some((inside, _)) = hse.text.cut(after, "</$name>") else { return "" }
+    inside.replace("&lt;", "<").replace("&gt;", ">").replace("&#x0D;", "").replace("&#x0A;", "\n").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&").trim()
+}
+
+const SHOWN: u64 = 5
+
+pub fn falls(crashes: str) -> std.Vec<Fall> needs { std.sys.Fs } {
+    let out: std.Vec<Fall> = []
+    for e in hse.files.list(crashes) {
+        let path: str = hse.files.join(crashes, e.name)
+        if e.kind is .Dir && hse.files.stat(path) is .Some(s) { out.push(Fall { folder: e.name.clone(), path, at: std.num.max(s.modified.ns / 1000000000, 0).to_u64(), cause: .Unknown, said: "" }) }
+    }
+    out.sort_by(|a, b| b.at.cmp(a.at))
+    out.truncate(SHOWN)
+    for i in 0..out.len() {
+        let xml: str = hse.files.read_text(hse.files.join(out[i].path, "CrashContext.runtime-xml")) ?? ""
+        let said: str = tag(xml, "ErrorMessage")
+        out[i].cause = cause_of("$said\n${tag(xml, "PCallStack")}")
+        out[i].said = if said.len() > 0 { nameless(said) } else { "CrashContext.runtime-xml not found or unreadable" }
+    }
+    out
+}
+
+fn logs(p: hse.Paths) -> std.Vec<(str, str)> needs { std.sys.Fs } {
+    let out: std.Vec<(str, str)> = []
+    for dir in [p.at("logs"), p.root.clone()] {
+        for e in hse.files.list(dir) {
+            let there: bool = false
+            for (name, _) in out { if name.eq_ignore_ascii_case(e.name) { there = true } }
+            if e.kind is .File && hse.text.ends_fold(e.name, ".log") && !there { out.push((e.name.clone(), hse.files.join(dir, e.name))) }
+        }
+    }
+    out
+}
+
+fn tail(path: str, most: u64) -> str needs { std.sys.Fs } {
+    let .Some(it) = hse.files.stat(path) else { return "" }
+    try {
+        let fd: std.os.Fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?
+        defer std.sys.Fs.close_quiet(move fd)
+        let n: u64 = std.num.min(it.len, most)
+        let text: str = std.text.from_utf8_lossy(std.sys.Fs.read_exact_at(fd, it.len - n, n)?)
+        if n < it.len && hse.text.cut(text, "\n") is .Some((_, rest)) { rest } else { text }
+    } catch { std.sys.IoError { .. } => "" }
+}
+
+fn woes(p: hse.Paths) -> std.Vec<Woes> needs { std.sys.Fs } {
+    let out: std.Vec<Woes> = []
+    for (file, path) in logs(p) {
+        let lines: std.Vec<str> = []
+        for line in std.text.lines(tail(path, 524_288)) {
+            let low: str = line.ascii_lower_str()
+            if low.contains("error") || low.contains("fatal") || low.contains("exception") || low.contains("crash") { lines.push(nameless(line.trim())) }
+        }
+        let skip: u64 = if lines.len() > 8 { lines.len() - 8 } else { 0 }
+        if lines.len() > 0 { out.push(Woes { file: file.clone(), lines: std.slice.to_vec(lines[skip..lines.len()]) }) }
+    }
+    out
+}
+
+pub struct Case { pub edition: hse.Edition, pub channel: hse.Channel, pub game: std.Option<hse.Found>, pub links: bool, pub presets: u64, pub packs: u64 }
+
+pub fn examine(p: hse.Paths, c: Case) -> Report needs { std.sys.Fs } {
+    let r: Report = Report { falls: falls(p.crashes()), logs: woes(p) }
+    if c.game is .Some(g) {
+        r.quarantined = quarantined(g.place.bin)
+        r.strangers = strangers(g.place.bin)
+    }
+    r.text = c.text(r)
+    r
+}
+
+fn Case.text(c: Case, r: Report) -> str {
+    let (build, version, loader, health, writable, path): (str, str, str, str, bool, str) = ("Unknown", "Not installed", "None", "Unknown", false, "")
+    if c.game is .Some(g) {
+        if g.place.steam is .Some(s) { build = s.build.clone() }
+        if g.version is .Some(v) { version = v.text() }
+        loader = g.way.title()
+        health = match g.health { .Ready => "Healthy", .Missing => "Not Installed", .Vanilla => "Disabled (Vanilla)", .Interrupted => "Interrupted Transaction", .BothWays | .Foreign => "Conflict" }
+        writable = g.writable
+        path = "\nPath:      ${nameless(g.place.bin)}"
+    }
+    let out: str = "```text\n=== Half Sword Enhancer Diagnostic Report ===\nLauncher:  v${hse.VERSION.text()} (Blood)\nEdition:   ${c.edition.title()}\nSteam ID:  $build\nHSE Mod:   $version (${c.channel.title()})\nLoader:    $loader | Health: $health | Writable: $writable$path\nWorkshop:  ${c.presets} presets | ${c.packs} active override packs | hse://=${c.links}\n"
+    if r.strangers.len() > 0 { out.push("\n-- DLL / Loader Findings --\n") }
+    for s in r.strangers { out.push("[${match s.weight { .High => "High", .Medium => "Medium", .Low => "Low" }}] ${s.file}: ${s.why}\n") }
+    if r.falls.len() > 0 { out.push("\n-- Recent UE5 Crashes --\n") }
+    for i in 0..std.num.min(r.falls.len(), 3) { out.push("* ${r.falls[i].folder} -> ${r.falls[i].cause.title()}\n  Error: ${r.falls[i].said}\n") }
+    if r.logs.len() > 0 { out.push("\n-- Recent HSE Log Errors --\n") }
+    for l in r.logs {
+        out.push("[${l.file}]\n")
+        for i in 0..std.num.min(l.lines.len(), 4) { out.push("  ${l.lines[i]}\n") }
+    }
+    out.push("```")
+    out
+}
+
+pub fn export(p: hse.Paths, r: Report) -> str needs { std.sys.Fs, std.sys.Clock } fails { hse.Trouble } {
+    let files: Vec<(str, Vec<u8>)> = [("diagnostic-report.md", std.slice.to_vec(std.bytes.of_str(r.text)))]
+    for (file, path) in logs(p) { files.push(("logs/$file", std.slice.to_vec(std.bytes.of_str(nameless(tail(path, 2_097_152)))))) }
+    let to: str = hse.files.join(p.diagnostics(), "hse-diagnostics-${std.sys.Clock.wall().ns / 1000000000}.zip")
+    try { hse.files.save(to, hse.zip.pack(files))? } catch { e => fail hse.Trouble.of(e) }
+    to
+}
