@@ -23,6 +23,8 @@ test "compatibility tells good, untested and broken builds apart" {
     let f: Feed = feed("{\"compatibility\":{\"editions\":{\"full\":{\"supported_builds\":[\"1001\",\"1002\"],\"broken_builds\":[\"1003\"],\"notice\":null}}}}")?
     for (build, fit) in [("1002", Fit.Good), ("1003", Fit.Broken), ("1004", Fit.Untested), ("", Fit.Unknown)] { assert f.compatibility(.Full, build).fit == fit }
     assert f.compatibility(.Demo, "7").fit == .Good
+    let blank: Feed = feed("{\"compatibility\":{\"editions\":{\"full\":{\"supported_builds\":[],\"broken_builds\":[\"1003\"]}}}}")?
+    assert blank.compatibility(.Full, "1004").fit == .Good && blank.compatibility(.Full, "1003").fit == .Broken
 }
 
 test "closed test builds carry their day and whether they landed" {
