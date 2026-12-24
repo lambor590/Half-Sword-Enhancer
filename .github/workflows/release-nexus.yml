@@ -44,10 +44,10 @@ jobs:
           mkdir -p release_files
           gh release download "$RELEASE_TAG" \
             --repo "${{ github.repository }}" \
-            --pattern HSEnhancer.zip \
+            --pattern HSEnhancer-Mod.zip \
             --dir release_files
 
-          test -s release_files/HSEnhancer.zip
+          test -s release_files/HSEnhancer-Mod.zip
           echo "NEXUS_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
       - name: Publish to Nexus Mods
@@ -55,7 +55,7 @@ jobs:
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
           file_id: 408
-          filename: release_files/HSEnhancer.zip
+          filename: release_files/HSEnhancer-Mod.zip
           version: ${{ env.NEXUS_VERSION }}
           display_name: Half Sword Enhancer - Release
           description: Stable version of Half Sword Enhancer. Recommended for most users.

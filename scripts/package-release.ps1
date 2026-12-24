@@ -20,76 +20,47 @@ if ($Sequence -eq 0) {
     throw "Package sequence must be greater than zero"
 }
 
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repositoryRoot = Split-Path -Parent $scriptDirectory
+$repositoryRoot = Split-Path -Parent $PSScriptRoot
 $outputDirectory = Join-Path $repositoryRoot "release_files"
 $bundleDirectory = Join-Path $outputDirectory "bundle"
-$manualDirectory = Join-Path $bundleDirectory "Manual Install"
-$archivePath = Join-Path $outputDirectory "HSEnhancer.zip"
-$launcherSource = if ($Channel -eq "experimental") {
-    Join-Path $repositoryRoot "bin/HSEnhancerLauncherExperimental.exe"
-} else {
-    Join-Path $repositoryRoot "bin/HSEnhancerLauncher.exe"
-}
+$archivePath = Join-Path $outputDirectory "HSEnhancer-Mod.zip"
+$modFiles = @("HSEnhancer.dll", "winmm.dll", "main.dll")
+$documentFiles = @("README.txt", "Linux-Guide.md")
 
-$sourceFiles = @(
-    $launcherSource
-    (Join-Path $repositoryRoot "bin/HSEnhancer.dll")
-    (Join-Path $repositoryRoot "bin/winmm.dll")
-    (Join-Path $repositoryRoot "bin/main.dll")
-    (Join-Path $repositoryRoot "README.txt")
-    (Join-Path $repositoryRoot "Linux-Guide.md")
-)
-foreach ($sourceFile in $sourceFiles) {
+$modSources = @($modFiles | ForEach-Object { Join-Path $repositoryRoot "bin/$_" })
+$documentSources = @($documentFiles | ForEach-Object { Join-Path $repositoryRoot $_ })
+foreach ($sourceFile in $modSources + $documentSources) {
     if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) {
         throw "Required package file not found: $sourceFile"
     }
 }
 
-if (Test-Path -LiteralPath $bundleDirectory) {
-    Remove-Item -LiteralPath $bundleDirectory -Recurse -Force
-}
-if (Test-Path -LiteralPath $archivePath) {
-    Remove-Item -LiteralPath $archivePath -Force
+foreach ($stalePath in $bundleDirectory, $archivePath) {
+    if (Test-Path -LiteralPath $stalePath) {
+        Remove-Item -LiteralPath $stalePath -Recurse -Force
+    }
 }
 
-New-Item -ItemType Directory -Force -Path $manualDirectory | Out-Null
-Copy-Item -LiteralPath $launcherSource -Destination (Join-Path $bundleDirectory "HSEnhancerLauncher.exe")
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "bin/HSEnhancer.dll") -Destination $manualDirectory
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "bin/winmm.dll") -Destination $manualDirectory
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "bin/main.dll") -Destination $manualDirectory
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "README.txt") -Destination $bundleDirectory
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "Linux-Guide.md") -Destination $bundleDirectory
+New-Item -ItemType Directory -Force -Path $bundleDirectory | Out-Null
+Copy-Item -LiteralPath $modSources -Destination $bundleDirectory
+Copy-Item -LiteralPath $documentSources -Destination $bundleDirectory
 
-$hashes = [ordered]@{
-    "HSEnhancerLauncher.exe" = (
-        Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $bundleDirectory "HSEnhancerLauncher.exe")
-    ).Hash.ToLowerInvariant()
-    "HSEnhancer.dll" = (
-        Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $manualDirectory "HSEnhancer.dll")
-    ).Hash.ToLowerInvariant()
-    "winmm.dll" = (
-        Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $manualDirectory "winmm.dll")
-    ).Hash.ToLowerInvariant()
-    "main.dll" = (
-        Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $manualDirectory "main.dll")
-    ).Hash.ToLowerInvariant()
+function Get-Sha256([string]$Path) {
+    return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLowerInvariant()
 }
 
 $manifest = @(
     "[Package]"
-    "format=1"
+    "format=2"
     "channel=$Channel"
     "version=$Version"
     "build=$BuildId"
     "sequence=$Sequence"
     ""
     "[Files]"
+    $modFiles | ForEach-Object { "$_=$(Get-Sha256 (Join-Path $bundleDirectory $_))" }
 )
-foreach ($entry in $hashes.GetEnumerator()) {
-    $manifest += "$($entry.Key)=$($entry.Value)"
-}
-$manifest | Set-Content -LiteralPath (Join-Path $manualDirectory "package.ini") -Encoding utf8NoBOM
+$manifest | Set-Content -LiteralPath (Join-Path $bundleDirectory "package.ini") -Encoding utf8NoBOM
 
 Compress-Archive -Path (Join-Path $bundleDirectory "*") -DestinationPath $archivePath -CompressionLevel Optimal
 Remove-Item -LiteralPath $bundleDirectory -Recurse -Force
