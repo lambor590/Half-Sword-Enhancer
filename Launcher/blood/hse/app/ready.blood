@@ -224,6 +224,7 @@ fn State.readiness(s: State) -> Ready {
         if s.news == .Busy || (testing && s.signed_news == .Busy) { return Ready { checks, light: 5.5, phase: .Checking, headline: "HSE", action: "Checking…", on: false, deed: .Retry } }
         let failed: bool = s.news is .Failed { .. } || (testing && s.signed_news is .Failed { .. })
         if failed { return Ready { checks, light: 5.5, phase: .Offer, headline: "Offline", action: "Retry", deed: .Retry } }
+        if (if testing { s.signed_news } else { s.news }) == .Done { return Ready { checks, light: 5.5, phase: .Offer, headline: "HSE", line: "No release yet", action: PLAY, note: "Vanilla" } }
         return Ready { checks, light: 5.5, phase: .Offer, headline: "HSE", action: "Check for releases", deed: .Retry }
     }
     let have: u64 = s.test_installed()

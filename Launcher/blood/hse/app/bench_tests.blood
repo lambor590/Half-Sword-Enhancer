@@ -143,6 +143,17 @@ test "the button does what is needed to play" {
     assert s.tab == .Home && s.asks(.CloseGameHome) && fx.jobs.len() == 1
 }
 
+test "without a release to install the game is played as it is" {
+    let s: State = a_state()
+    s.feed.releases = [Release { tag: "v0.5.3", title: "", channel: .Stable }]
+    s.games[0] = .Some(Found { place: GamePlace { edition: .Full, bin: "C:\\g", steam: .None }, health: .Missing, way: .Direct, writable: true })
+    assert s.ready().deed == .Retry
+    s.news = .Done
+    assert s.ready().action == PLAY && s.ready().note == "Vanilla" && s.ready().deed == .Launch && s.ready().playable()
+    s.feed.releases[0].package = .Some(Download { url: "", size: 1 })
+    assert s.ready().deed == .Install
+}
+
 test "a session tells how it is played and for how long" {
     assert Live { mode: "Free Mode", enemies: .Some(1), minutes: 75 }.line() == "Free Mode · 1 enemy · 1 h 15 min" && Live {}.line() == ""
 }
