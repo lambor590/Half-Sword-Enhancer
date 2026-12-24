@@ -31,7 +31,7 @@ struct NPCPresetData : PresetDataBase {
         const char* classPath;
     };
 
-    static constexpr const char* K_PRESETS_SUBDIR = "npc_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/npcs";
     static constexpr const char* K_PRESET_KIND = "npc";
     inline static constexpr std::array<TypeInfo, 6> K_TYPES{{
         {"Regular", "/Game/Character/Blueprints/Willie_BP.Willie_BP_C"},

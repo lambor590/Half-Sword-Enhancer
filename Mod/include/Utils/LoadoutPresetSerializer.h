@@ -12,7 +12,7 @@
 #include "../../ext/SimpleIni.h"
 
 struct LoadoutPresetData : PresetDataBase {
-    static constexpr const char* K_PRESETS_SUBDIR = "loadout_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/loadouts";
     static constexpr const char* K_PRESET_KIND = "loadout";
     static constexpr std::size_t K_WEAPON_SLOT_COUNT = 7;
     static constexpr std::size_t K_ARMOR_SLOT_COUNT = 17;

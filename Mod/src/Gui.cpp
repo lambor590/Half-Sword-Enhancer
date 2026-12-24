@@ -263,7 +263,12 @@ void Gui::Setup() {
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
-    static const std::string INI_PATH = (ConfigManager::GetAppDataPath() / "imgui.ini").string();
+    static const std::string INI_PATH = [] {
+        const auto path = ConfigManager::GetAppDataPath() / "config" / "imgui.ini";
+        std::error_code ec;
+        std::filesystem::create_directories(path.parent_path(), ec);
+        return path.string();
+    }();
     io.IniFilename = INI_PATH.c_str();
 
     DefaultStyle::ApplyGlobalStyle();

@@ -2,19 +2,117 @@
 #include <ShlObj.h>
 #include <KnownFolders.h>
 
+#include <array>
 #include <fstream>
 #include <string>
+#include <string_view>
 
 #include "ConfigManager.h"
+
+namespace {
+    void MoveOrMergeEntry(const std::filesystem::path& source, const std::filesystem::path& dest) {
+        std::error_code ec;
+        if (std::filesystem::is_symlink(source, ec) || ec) return;
+        if (const auto parent = dest.parent_path(); !parent.empty()) {
+            std::filesystem::create_directories(parent, ec);
+            if (ec) return;
+        }
+
+        if (!std::filesystem::exists(dest, ec) && !ec) {
+            std::filesystem::rename(source, dest, ec);
+            if (!ec) return;
+            ec.clear();
+            if (std::filesystem::is_directory(source, ec) && !ec) {
+                std::filesystem::copy(source, dest, std::filesystem::copy_options::recursive, ec);
+                if (!ec) std::filesystem::remove_all(source, ec);
+            } else {
+                std::filesystem::copy_file(source, dest, ec);
+                if (!ec) std::filesystem::remove(source, ec);
+            }
+            return;
+        }
+
+        if (std::filesystem::is_directory(source, ec) && !ec && std::filesystem::is_directory(dest, ec) && !ec) {
+            for (const auto& child : std::filesystem::directory_iterator(source, ec)) {
+                if (ec) break;
+                MoveOrMergeEntry(child.path(), dest / child.path().filename());
+            }
+            std::filesystem::remove(source, ec);
+        }
+    }
+
+    struct LegacyMapping {
+        std::string_view from;
+        std::string_view to;
+    };
+
+    void MigrateFlatEntries(const std::filesystem::path& sourceRoot, const std::filesystem::path& targetRoot) {
+        static constexpr std::array<LegacyMapping, 15> FLAT_MAPPINGS = {{
+            {"config.ini", "config/mod.ini"},
+            {"imgui.ini", "config/imgui.ini"},
+            {"launcher.toml", "config/launcher.toml"},
+            {"account.toml", "auth/account.toml"},
+            {"config_profiles", "config/profiles"},
+            {"weapon_presets", "presets/weapons"},
+            {"armor_presets", "presets/armor"},
+            {"loadout_presets", "presets/loadouts"},
+            {"npc_presets", "presets/npcs"},
+            {"player_presets", "presets/players"},
+            {"item_spawn_presets", "presets/items"},
+            {"map_scenario_presets", "presets/scenarios"},
+            {"asset_overrides", "overrides/active"},
+            {"override_packs", "overrides/packs"},
+            {"save_backups", "backups"},
+        }};
+        std::error_code ec;
+        for (const auto& mapping : FLAT_MAPPINGS) {
+            const auto src = sourceRoot / mapping.from;
+            if (std::filesystem::exists(src, ec) && !ec) {
+                MoveOrMergeEntry(src, targetRoot / mapping.to);
+            }
+            ec.clear();
+        }
+    }
+
+    void MigrateLegacyLayout(const std::filesystem::path& target) {
+        // Reorganize any flat files already in %LOCALAPPDATA%\Half Sword Enhancer first.
+        MigrateFlatEntries(target, target);
+
+        PWSTR roamingPath = nullptr;
+        if (FAILED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &roamingPath)) || !roamingPath) return;
+        const std::filesystem::path legacy = std::filesystem::path(roamingPath) / "Half Sword Enhancer";
+        CoTaskMemFree(roamingPath);
+
+        std::error_code ec;
+        if (!std::filesystem::is_directory(legacy, ec) || ec || std::filesystem::is_symlink(legacy, ec) || ec) return;
+        if (std::filesystem::equivalent(legacy, target, ec) && !ec) return;
+
+        MigrateFlatEntries(legacy, target);
+        const auto legacyDiagnostics = legacy / "diagnostics";
+        if (std::filesystem::exists(legacyDiagnostics, ec) && !ec) {
+            MoveOrMergeEntry(legacyDiagnostics, target / "diagnostics");
+        }
+        ec.clear();
+        if (std::filesystem::is_empty(legacy, ec) && !ec) {
+            std::filesystem::remove(legacy, ec);
+        }
+    }
+} // namespace
 
 const std::filesystem::path& ConfigManager::GetAppDataPath() {
     static const std::filesystem::path CACHED = [] {
         PWSTR appDataPath = nullptr;
         std::filesystem::path result;
-        if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appDataPath))) {
+        if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &appDataPath))) {
             result = std::filesystem::path(appDataPath) / "Half Sword Enhancer";
             CoTaskMemFree(appDataPath);
             std::filesystem::create_directories(result);
+            try {
+                MigrateLegacyLayout(result);
+            } catch (const std::exception& error) {
+                // The log lives in this folder, so it can't be written yet.
+                OutputDebugStringA(error.what());
+            }
         } else {
             result = std::filesystem::current_path();
         }
@@ -28,7 +126,7 @@ ConfigManager& ConfigManager::Get() {
     return manager;
 }
 
-ConfigManager::ConfigManager() : configPath(GetAppDataPath() / "config.ini") {
+ConfigManager::ConfigManager() : configPath(GetAppDataPath() / "config" / "mod.ini") {
     ini.SetUnicode();
     std::error_code error;
     if (std::filesystem::is_regular_file(configPath, error) && !error) {

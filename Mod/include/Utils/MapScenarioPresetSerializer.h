@@ -10,7 +10,7 @@
 #include "Utils/PlayerPresetSerializer.h"
 
 struct MapScenarioPresetData : PresetDataBase {
-    static constexpr const char* K_PRESETS_SUBDIR = "map_scenario_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/scenarios";
     static constexpr const char* K_PRESET_KIND = "map_scenario";
 
     struct PreLoadOptions {

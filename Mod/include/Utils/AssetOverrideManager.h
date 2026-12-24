@@ -67,7 +67,7 @@ private:
     void StoreStats(Stats next) const;
     void SortTexturesForLookup();
 
-    static constexpr std::string_view ROOT_FOLDER = "asset_overrides";
+    static constexpr std::string_view ROOT_FOLDER = "overrides/active";
     static constexpr size_t TEXTURE_NOT_FOUND = static_cast<size_t>(-1);
 
     struct FileEntry {

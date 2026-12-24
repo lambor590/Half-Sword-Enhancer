@@ -65,7 +65,9 @@ private:
         static FILE* const LOG_FILE = [] {
             FILE* file = nullptr;
             try {
-                const auto path = ConfigManager::GetAppDataPath() / "logs.log";
+                const auto path = ConfigManager::GetAppDataPath() / "logs" / "mod.log";
+                std::error_code ec;
+                std::filesystem::create_directories(path.parent_path(), ec);
                 fopen_s(&file, path.string().c_str(), "w");
             } catch (...) {}
             return file;

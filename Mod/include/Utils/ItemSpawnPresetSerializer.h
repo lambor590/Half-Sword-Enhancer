@@ -19,7 +19,7 @@ enum class ItemSpawnPresetSource : uint8_t {
 };
 
 struct ItemSpawnPresetData : PresetDataBase {
-    static constexpr const char* K_PRESETS_SUBDIR = "item_spawn_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/items";
     static constexpr const char* K_PRESET_KIND = "item_spawn";
 
     struct SpawnOptions {
