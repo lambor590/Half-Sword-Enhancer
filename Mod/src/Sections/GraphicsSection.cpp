@@ -9,6 +9,36 @@
 
 GraphicsSection::GraphicsSection(ModContext& ctx) : Section(ctx, SECTION) {
     settings = LoadSettingsFromConfig();
+    static constexpr auto LEVELS = [] {
+        std::array<OptionChoice, QUALITY_LEVELS.size()> choices{};
+        for (size_t index = 0; index < choices.size(); ++index)
+            choices[index] = {QUALITY_LEVELS[index], static_cast<double>(index)};
+        return choices;
+    }();
+    const auto changed = [this] {
+        SaveSettings();
+        ApplySettings();
+    };
+    for (size_t index = 0; index < SETTING_INFO.size(); ++index) {
+        const bool scale = index == 0;
+        const auto& info = SETTING_INFO[index];
+        options.push_back({
+            .group = "Graphics",
+            .configSection = GRAPHICS_CONFIG_SECTION,
+            .param = KeybindParam(
+                info.configKey, info.label, &(settings.*info.member), scale ? 1 : 0,
+                scale ? 400 : static_cast<int>(LEVELS.size()) - 1, scale ? "100 = native resolution" : ""
+            ),
+            .onChanged = changed,
+            .choices = scale ? std::span<const OptionChoice>{} : LEVELS,
+        });
+    }
+    options.push_back({
+        .group = "Graphics",
+        .configSection = GRAPHICS_CONFIG_SECTION,
+        .param = KeybindParam("apply_on_startup", "Use Every Time", &settings.applyOnStartup),
+        .onChanged = changed,
+    });
 }
 
 void GraphicsSection::Render() {

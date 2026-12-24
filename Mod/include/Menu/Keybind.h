@@ -96,6 +96,10 @@ struct KeybindEntry : KeybindDefinition {
 
     // Initialize once in final storage: runtime callbacks retain this entry's address.
     void Init(KeybindDefinition definition);
+    void Invoke(bool notify = false);
+    void SetKey(int key);
+    // Saves parameters written through their pointers and puts them to work.
+    void CommitParams();
     void Render(bool highlight = false, bool scrollIntoView = false, float cellWidth = 0.0f);
 };
 

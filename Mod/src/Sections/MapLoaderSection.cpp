@@ -135,19 +135,27 @@ void MapLoaderSection::RebuildFilter(MapRegistry& reg) {
 }
 
 void MapLoaderSection::LoadMap(std::string_view packageName, ResultTarget target) {
-    const auto generation = BeginAction(target);
-    auto scenario = BuildScenarioPreset(std::string(packageName));
-    const bool queued = GameHook::QueueAction(
-        [this, scenario = std::move(scenario), target, generation](const RuntimeContextSnapshot& runtime) {
-            if (!IsActionCurrent(target, generation)) return;
+    Start(BuildScenarioPreset(std::string(packageName)), target);
+}
 
-            std::string error;
-            if (RunScenarioImpl(runtime, scenario, target, generation, error)) return;
-            FinishAutoSpawnAttempt(
-                generation, error.empty() ? "The scenario could not be started." : std::move(error)
-            );
-        }
-    );
+std::string MapLoaderSection::Start(MapScenarioPresetData scenario) {
+    auto* instance = runtimeInstance.load(std::memory_order_acquire);
+    if (!instance) return "The menu isn't ready";
+    if (const auto valid = scenario.ValidateForSave(); !valid) return valid.error;
+    instance->Start(std::move(scenario), ResultTarget::SelectedMap);
+    return {};
+}
+
+void MapLoaderSection::Start(MapScenarioPresetData scenario, ResultTarget target) {
+    const auto generation = BeginAction(target);
+    const bool queued = GameHook::QueueAction([this, scenario = std::move(scenario), target,
+                                               generation](const RuntimeContextSnapshot& runtime) {
+        if (!IsActionCurrent(target, generation)) return;
+
+        std::string error;
+        if (RunScenarioImpl(runtime, scenario, target, generation, error)) return;
+        FinishAutoSpawnAttempt(generation, error.empty() ? "The scenario could not be started." : std::move(error));
+    });
     if (!queued) SetActionError(target, generation, "Could not open the selected map");
 }
 
@@ -221,6 +229,14 @@ bool MapLoaderSection::RunScenarioImpl(
     gi->Free_Mode_Carnage = options.carnage;
     gi->Free_Mode_Foes_Amount = options.foesAmount;
     gi->Free_Mode_Tier = static_cast<SDK::Enum_Ranks>(options.foeTier);
+    if (options.freeMode) {
+        // The game's own free mode menu sets these; without them no spawner accepts the fight.
+        gi->Current_Game_Mode_Enum = SDK::Enum_GameMode::NewEnumerator1;
+        gi->Current_Combat_Mode = SDK::Enum_CombatEvent_Modes::NewEnumerator1;
+        gi->Current_Lose_Condition = SDK::Enum_CombatEvent_LoseConditions::NewEnumerator0;
+        gi->Free_Mode_Brawling = options.gear == MapScenarioPresetData::Gear::Brawling;
+        gi->Free_Mode_Blossfechten = options.gear == MapScenarioPresetData::Gear::Blossfechten;
+    }
     gi->Combatants_Amount = options.combatantsAmount;
     gi->Current_Opponent_TIer_to_Spawn = static_cast<SDK::Enum_Ranks>(options.opponentTier);
 
@@ -580,6 +596,12 @@ void MapLoaderSection::RenderPreLoadOptions() {
     GuiUtils::HelpTooltip("Choose how many enemies appear in Free Mode (0-7).");
     GuiUtils::RenderFreeTierCombo("Enemy Tier", optFoeTier);
     GuiUtils::HelpTooltip("Choose the strength of Free Mode enemies.");
+    constexpr auto& GEAR = MapScenarioPresetData::K_GEAR_NAMES;
+    constexpr int GEAR_COUNT = static_cast<int>(GEAR.size());
+    int gear = static_cast<int>(optGear);
+    ImGui::SetNextItemWidth(GuiUtils::CalcComboWidth(GEAR.data(), GEAR_COUNT));
+    if (ImGui::Combo("Gear", &gear, GEAR.data(), GEAR_COUNT)) optGear = static_cast<MapScenarioPresetData::Gear>(gear);
+    GuiUtils::HelpTooltip("Choose what everyone wears in Free Mode.");
     if (!optFreeMode) ImGui::EndDisabled();
 
     ImGui::SeparatorText("Combat");
@@ -700,6 +722,7 @@ MapScenarioPresetData MapLoaderSection::BuildScenarioPreset(std::string packageN
         .carnage = optCarnage,
         .foesAmount = optFoesAmount,
         .foeTier = optFoeTier,
+        .gear = optGear,
         .combatantsAmount = optCombatantsAmount,
         .opponentTier = optOpponentTier,
     };
@@ -721,6 +744,7 @@ PresetApplyDisposition MapLoaderSection::ApplyScenarioPreset(MapScenarioPresetDa
     optCarnage = data.preLoad.carnage;
     optFoesAmount = data.preLoad.foesAmount;
     optFoeTier = data.preLoad.foeTier;
+    optGear = data.preLoad.gear;
     optCombatantsAmount = data.preLoad.combatantsAmount;
     optOpponentTier = data.preLoad.opponentTier;
     optAutoSpawn = data.autoSpawn.enabled;

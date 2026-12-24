@@ -4,6 +4,7 @@
 #include "Render/Renderer.h"
 #include "MemoryUtils.h"
 #include "Gui.h"
+#include "Utils/LauncherRemote.h"
 
 using namespace Microsoft::WRL;
 
@@ -334,6 +335,7 @@ void Renderer::OnPresent(IDXGISwapChain* pThis, UINT flags) noexcept {
 
         if (!state.imguiRendererReady) [[unlikely]]
             return;
+        LauncherRemote::Pump();
         if (!Gui::NeedsRendering()) [[likely]]
             return;
 

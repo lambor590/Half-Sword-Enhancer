@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <string>
 #include <string_view>
@@ -41,6 +42,11 @@ struct NPCPresetData : PresetDataBase {
         {"Falcon Boss", "/Game/Character/Blueprints/Unique/Willie_BP_FalconBoss.Willie_BP_FalconBoss_C"},
         {"Grim Reaper", "/Game/Character/Blueprints/Unique/Willie_BP_GrimReaper.Willie_BP_GrimReaper_C"},
     }};
+    inline static constexpr auto K_TYPE_NAMES = [] {
+        std::array<const char*, K_TYPES.size()> names{};
+        std::ranges::transform(K_TYPES, names.begin(), &TypeInfo::displayName);
+        return names;
+    }();
     inline static constexpr std::array<const char*, 7> K_NATIONALITY_NAMES{
         "English", "French", "German", "Italian", "Spanish", "Slavic", "Nordic",
     };

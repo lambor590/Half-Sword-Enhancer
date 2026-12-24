@@ -84,22 +84,31 @@ PresetOperationResult MapScenarioPresetData::ValidateForSave(
 std::array<PresetFieldDescriptor, 11> MapScenarioPresetData::GetPresetFields(MapScenarioPresetData& data) {
     return {
         PresetField::String("Map", "packageName", &data.packageName),
-        PresetField::Bool("PreLoad", "freshStart", &data.preLoad.freshStart),
-        PresetField::Bool("PreLoad", "tutorial", &data.preLoad.tutorial),
         PresetField::Bool("PreLoad", "freeMode", &data.preLoad.freeMode),
-        PresetField::Bool("PreLoad", "carnage", &data.preLoad.carnage),
-        PresetField::Int("PreLoad", "foesAmount", &data.preLoad.foesAmount),
-        PresetField::Int("PreLoad", "foeTier", &data.preLoad.foeTier),
-        PresetField::Int("PreLoad", "combatantsAmount", &data.preLoad.combatantsAmount),
-        PresetField::Int("PreLoad", "opponentTier", &data.preLoad.opponentTier),
+        PresetField::Int("PreLoad", "foesAmount", &data.preLoad.foesAmount)
+            .Shown("", "Enemies", 0, 7)
+            .When(K_IN_FREE_MODE),
+        PresetField::Int("PreLoad", "foeTier", &data.preLoad.foeTier).Shown("", "Tier", 0, 8).When(K_IN_FREE_MODE),
+        PresetField::Bool("PreLoad", "carnage", &data.preLoad.carnage).Shown("", "Carnage").When(K_IN_FREE_MODE),
+        PresetField::Int("PreLoad", "combatantsAmount", &data.preLoad.combatantsAmount)
+            .Shown("", "Fighters", 0, 7)
+            .When(K_IN_CAMPAIGN),
+        PresetField::Int("PreLoad", "opponentTier", &data.preLoad.opponentTier)
+            .Shown("", "Tier", 0, 8)
+            .When(K_IN_CAMPAIGN),
+        PresetField::Bool("PreLoad", "freshStart", &data.preLoad.freshStart)
+            .Shown("", "Fresh Start")
+            .When(K_IN_CAMPAIGN),
+        PresetField::Bool("PreLoad", "tutorial", &data.preLoad.tutorial).Shown("", "Tutorial").When(K_IN_CAMPAIGN),
         PresetField::Bool("AutoSpawn", "enabled", &data.autoSpawn.enabled),
-        PresetField::Int("AutoSpawn", "npcCount", &data.autoSpawn.npcCount),
+        PresetField::Int("AutoSpawn", "npcCount", &data.autoSpawn.npcCount).Shown("", "How Many", 1, 10),
     };
 }
 
 void MapScenarioPresetData::SerializeCustom(
     const MapScenarioPresetData& data, CSimpleIniA& ini, std::string_view sectionPrefix
 ) {
+    ini.SetLongValue(PresetSectionName(sectionPrefix, "PreLoad").c_str(), "gear", static_cast<long>(data.preLoad.gear));
     SerializePresetLink(data.autoSpawn.playerPreset, ini, PresetSectionName(sectionPrefix, "Links.Player"));
     SerializePresetLink(data.autoSpawn.loadoutPreset, ini, PresetSectionName(sectionPrefix, "Links.Loadout"));
     SerializePresetLink(data.autoSpawn.npcPreset, ini, PresetSectionName(sectionPrefix, "Links.NPC"));
@@ -108,6 +117,13 @@ void MapScenarioPresetData::SerializeCustom(
 PresetOperationResult MapScenarioPresetData::DeserializeCustom(
     MapScenarioPresetData& data, const CSimpleIniA& ini, std::string_view sectionPrefix
 ) {
+    // Scenarios saved before this option have no gear.
+    if (const char* raw = ini.GetValue(PresetSectionName(sectionPrefix, "PreLoad").c_str(), "gear", nullptr)) {
+        int gear = 0;
+        if (!PresetUtils::TryParseInt(raw, gear) || gear < 0 || gear > static_cast<int>(Gear::Blossfechten))
+            return {.error = "Preset has an invalid value"};
+        data.preLoad.gear = static_cast<Gear>(gear);
+    }
     if (auto result = DeserializeLink(
             data.autoSpawn.playerPreset, ini, PresetSectionName(sectionPrefix, "Links.Player"), "Starting player"
         );
@@ -215,17 +231,18 @@ PresetOperationResult ItemSpawnPresetData::ValidateForSave(
 std::array<PresetFieldDescriptor, 16> ItemSpawnPresetData::GetPresetFields(ItemSpawnPresetData& data) {
     return {
         PresetField::String("Item", "classPath", &data.classPath),
-        PresetField::Int("Item", "tier", &data.tier),
+        PresetField::Int("Item", "tier", &data.tier).Shown("Item", "Tier", 0, 8).When(K_IS_NOT_A_PRESET),
         PresetField::Int("Item", "weaponSpecificType", &data.weaponSpecificType),
         PresetField::Int("Item", "customizableWeapon", &data.customizableWeapon),
         PresetField::Int("Item", "armorSlotIndex", &data.armorSlotIndex),
         PresetField::Int("ModularArmor", "module1", &data.modularArmorModules[0]),
         PresetField::Int("ModularArmor", "module2", &data.modularArmorModules[1]),
         PresetField::Int("ModularArmor", "module3", &data.modularArmorModules[2]),
-        PresetField::Double("Spawn", "distanceForward", &data.spawn.distanceForward),
-        PresetField::Double("Spawn", "distanceUp", &data.spawn.distanceUp),
-        PresetField::Double("Spawn", "scale", &data.spawn.scale),
-        PresetField::Bool("Spawn", "snapToGround", &data.spawn.snapToGround),
+        PresetField::Double("Spawn", "distanceForward", &data.spawn.distanceForward)
+            .Shown("Placement", "Distance", 50.0, 300.0),
+        PresetField::Double("Spawn", "distanceUp", &data.spawn.distanceUp).Shown("Placement", "Height", 0.0, 200.0),
+        PresetField::Double("Spawn", "scale", &data.spawn.scale).Shown("Placement", "Size", 0.1, 5.0),
+        PresetField::Bool("Spawn", "snapToGround", &data.spawn.snapToGround).Shown("Placement", "Place on Ground"),
         PresetField::Double("ArmorGeneration", "moduleChance", &data.armorGeneration.moduleChance),
         PresetField::Bool("ArmorGeneration", "forceMetalMaterial", &data.armorGeneration.forceMetalMaterial),
         PresetField::Int("ArmorGeneration", "steelType", &data.armorGeneration.steelType),

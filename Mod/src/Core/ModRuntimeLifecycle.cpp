@@ -20,6 +20,7 @@
 #include "Utils/DiscordPresence.h"
 #include "Utils/EquipmentApplication.h"
 #include "Utils/FreeCameraManager.h"
+#include "Utils/LauncherIpcBridge.h"
 #include "Utils/UpdateChecker.h"
 
 namespace {
@@ -39,7 +40,10 @@ namespace {
         if (startedStep >= StartedStep::Renderer) renderer.Cleanup();
         if (!ConfigManager::Get().Flush()) logger.Log("Deferred configuration could not be flushed during shutdown");
 
-        if (startedStep >= StartedStep::RuntimeSubsystems) AIDirector::Get().PrepareForRuntimeShutdown();
+        if (startedStep >= StartedStep::RuntimeSubsystems) {
+            LauncherIpcBridge::Stop();
+            AIDirector::Get().PrepareForRuntimeShutdown();
+        }
 
         if (startedStep >= StartedStep::AssetOverrides &&
             !GameHook::Get().ExecuteOnGameThreadAndWait([](const RuntimeContextSnapshot& runtime) {
@@ -109,6 +113,7 @@ namespace {
 
             FreeCameraManager::Get().OnRuntimeStart();
             DiscordPresence::Start();
+            LauncherIpcBridge::Start();
             if (!ContinueStartup(StartedStep::RuntimeSubsystems)) return;
         } catch (...) {
             FailStartup("startup exception");

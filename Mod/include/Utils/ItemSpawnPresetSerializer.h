@@ -22,6 +22,11 @@ struct ItemSpawnPresetData : PresetDataBase {
     static constexpr const char* K_PRESETS_SUBDIR = "presets/items";
     static constexpr const char* K_PRESET_KIND = "item_spawn";
 
+    /// The sources come in this order: those that take a tier, then those that take a saved preset.
+    static constexpr PresetFieldCondition K_IS_NOT_A_PRESET{
+        "Item", "source", 0.0, static_cast<double>(ItemSpawnPresetSource::RandomArmor)
+    };
+
     struct SpawnOptions {
         double distanceForward = 150.0;
         double distanceUp = 50.0;

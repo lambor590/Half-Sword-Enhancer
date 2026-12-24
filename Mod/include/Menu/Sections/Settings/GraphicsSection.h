@@ -1,8 +1,10 @@
 #pragma once
 
 #include <array>
+#include <vector>
 
 #include "Menu/Section.h"
+#include "Menu/SectionOption.h"
 
 class GraphicsSection : public Section {
 public:
@@ -53,4 +55,8 @@ public:
     explicit GraphicsSection(ModContext& ctx);
     void Render() override;
     static void ApplyOnStartup();
+    std::span<const SectionOption> GetOptions() const noexcept override { return options; }
+
+private:
+    std::vector<SectionOption> options;
 };

@@ -26,6 +26,12 @@ public:
         if (!selectedSection) selectedSection = sectionVec.back().get();
     }
 
+    template <typename Visit> void ForEachSection(Visit&& visit) {
+        for (size_t tab = 0; tab < TAB_COUNT; ++tab)
+            for (auto& section : sections[tab])
+                visit(TAB_LABELS[tab], *section);
+    }
+
     void LoadNavigationState();
     void RenderMenu();
 

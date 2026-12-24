@@ -1,9 +1,12 @@
 #pragma once
 
+#include <span>
+
 #include "Core/ModContext.h"
 #include "Menu/MenuTab.h"
 
 class KeybindList;
+struct SectionOption;
 
 struct SectionDefinition {
     MenuTab tab;
@@ -39,6 +42,8 @@ public:
     virtual void Render() = 0;
     virtual void OnOpen() {}
     virtual KeybindList* GetSearchKeybinds() noexcept { return nullptr; }
+    virtual std::span<const SectionOption> GetOptions() const noexcept { return {}; }
+    virtual bool HasMenuKeys() const noexcept { return false; }
 
     MenuTab GetTab() const noexcept { return sectionDefinition->tab; }
     const char* GetName() const noexcept { return sectionDefinition->name; }

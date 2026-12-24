@@ -26,6 +26,7 @@
 #include "NotificationManager.h"
 #include "Version.h"
 #include "Utils/GameBuildInfo.h"
+#include "Utils/LauncherRemote.h"
 #include "Utils/UpdateChecker.h"
 
 #include <imgui/imgui_internal.h>
@@ -297,6 +298,8 @@ void Gui::Setup() {
         menu.AddSection<AssetOverridesSection>(ctx);
         menu.LoadNavigationState();
         menuBuilt = true;
+        LauncherRemote::SaveCatalog();
+        LauncherRemote::ExpectFight();
     }
     if (rehydratingRuntime) {
         KeybindRuntime::OnRuntimeStart();

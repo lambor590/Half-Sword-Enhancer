@@ -28,6 +28,8 @@ public:
     };
     static void OnRuntimeStart();
     static void OnRuntimeShutdown() noexcept;
+    // Render thread. Empty once the map change is on its way, else the reason it is not.
+    [[nodiscard]] static std::string Start(MapScenarioPresetData scenario);
 
 private:
     static std::atomic<MapLoaderSection*> runtimeInstance;
@@ -55,6 +57,7 @@ private:
     bool optCarnage = false;
     int optFoesAmount = 3;
     int optFoeTier = 0;
+    MapScenarioPresetData::Gear optGear = MapScenarioPresetData::Gear::Full;
     int optCombatantsAmount = 3;
     int optOpponentTier = 0;
 
@@ -108,6 +111,7 @@ private:
     void StartAutoSpawnSubscription();
     void RebuildFilter(MapRegistry& reg);
     void LoadMap(std::string_view packageName, ResultTarget target);
+    void Start(MapScenarioPresetData scenario, ResultTarget target);
     [[nodiscard]] bool RunScenarioImpl(
         const RuntimeContextSnapshot& runtime, const MapScenarioPresetData& scenario, ResultTarget target,
         std::uint64_t generation, std::string& error

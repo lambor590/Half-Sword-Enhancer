@@ -316,11 +316,11 @@ namespace {
     }
 }
 
-DiscordPresence::Activity DiscordPresence::Describe(const RuntimeContextSnapshot& runtime) {
-    Activity activity{"Playing Half Sword", "Join the HSE community", sessionStart};
-    if (!runtime.world || !runtime.world->OwningGameInstance) return activity;
+DiscordPresence::Session DiscordPresence::Observe(const RuntimeContextSnapshot& runtime) {
+    Session session;
+    if (!runtime.world || !runtime.world->OwningGameInstance) return session;
     auto* settingsClass = SDK::UGI_Settings_C::StaticClass();
-    if (!settingsClass || !runtime.world->OwningGameInstance->IsA(settingsClass)) return activity;
+    if (!settingsClass || !runtime.world->OwningGameInstance->IsA(settingsClass)) return session;
     auto* settings = static_cast<SDK::UGI_Settings_C*>(runtime.world->OwningGameInstance);
     static std::unordered_map<std::string, std::string> maps;
     static std::vector<std::string> modes;
@@ -332,19 +332,28 @@ DiscordPresence::Activity DiscordPresence::Describe(const RuntimeContextSnapshot
     }
     const auto modeIndex = static_cast<std::size_t>(settings->Current_Play_Mode);
     const auto map = maps.find(runtime.world->GetName());
-    if (modeIndex < modes.size() && !modes[modeIndex].empty()) {
-        activity.details = "Playing " + modes[modeIndex];
-        if (map != maps.end()) activity.details += " in " + map->second;
-    }
+    if (modeIndex < modes.size()) session.mode = modes[modeIndex];
+    if (map != maps.end()) session.map = map->second;
+    if (map != maps.end() && settings->Free_Mode_Activated) session.mode = "Free Mode";
 
     auto* authority = runtime.world->AuthorityGameMode;
     auto* modeClass = SDK::ABP_HalfSwordGameMode_C::StaticClass();
     auto* mode = authority && modeClass && authority->IsA(modeClass)
         ? static_cast<SDK::ABP_HalfSwordGameMode_C*>(authority) : nullptr;
 
-    if (map != maps.end() && mode && mode->Enemy_Count >= 0) {
-        activity.state = std::to_string(mode->Enemy_Count) + (mode->Enemy_Count == 1 ? " enemy remaining" : " enemies remaining");
+    if (map != maps.end() && mode) session.enemies = mode->Enemy_Count;
+    return session;
+}
+
+DiscordPresence::Activity DiscordPresence::Describe(const RuntimeContextSnapshot& runtime) {
+    Activity activity{"Playing Half Sword", "Join the HSE community", sessionStart};
+    const auto session = Observe(runtime);
+    if (!session.mode.empty()) {
+        activity.details = "Playing " + session.mode;
+        if (!session.map.empty()) activity.details += " in " + session.map;
     }
+    if (session.enemies >= 0)
+        activity.state = std::to_string(session.enemies) + (session.enemies == 1 ? " enemy remaining" : " enemies remaining");
     return activity;
 }
 

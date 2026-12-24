@@ -1,8 +1,10 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "Menu/Section.h"
+#include "Menu/SectionOption.h"
 #include "Utils/FreeCameraManager.h"
 
 class GuiSection : public Section {
@@ -49,11 +51,18 @@ private:
     int unbindKey = 0;
     std::string shortcutError;
     ScreenOverlaySettings screenOverlays;
+    std::vector<SectionOption> options;
 
     [[nodiscard]] bool RenderKeybind(const char* label, const char* tooltip, int& key, bool menuShortcut);
     void RenderScreenOverlaySettings();
+    void ListOptions();
+    void ApplyTooltips() const;
+    void ApplyConsole() const;
+    void ApplyScreenOverlays() const;
 
 public:
     explicit GuiSection(ModContext& ctx);
     void Render() override;
+    std::span<const SectionOption> GetOptions() const noexcept override { return options; }
+    [[nodiscard]] bool HasMenuKeys() const noexcept override { return true; }
 };
