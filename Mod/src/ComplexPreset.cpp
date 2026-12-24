@@ -52,6 +52,8 @@ namespace {
 PresetOperationResult MapScenarioPresetData::ValidateForSave() const {
     if (packageName.empty()) return {.error = "Choose a map"};
     if (auto validation = ValidateSerializedText(packageName, "Map"); !validation) return validation;
+    // The engine closes the game when it is asked to travel to a file path.
+    if (packageName.contains(':')) return {.error = "Map path must look like /Game/Maps/..."};
     if (auto validation = ValidateRange(preLoad.foesAmount, 0, 7, "Enemy count"); !validation) return validation;
     if (auto validation = ValidateRange(preLoad.foeTier, 0, 8, "Enemy tier"); !validation) return validation;
     if (auto validation = ValidateRange(preLoad.combatantsAmount, 0, 7, "Ally count"); !validation) return validation;
