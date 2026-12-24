@@ -327,13 +327,17 @@ namespace {
         QueuePossessionCameraActivation(activation);
     }
 
-    // The game tags every worn armor mesh with the display name of its slot ("Head 2"), which an update can rename,
-    // so the names are read from the slot enum. Modular helmets use the first of these slots and the older one-piece
-    // helmets the second.
+    // The game tags every worn armor mesh with its slot: some versions with the enumerator's own name, others with its
+    // display name ("Head 2"), which an update can rename, so that one is read from the slot enum. Modular helmets use
+    // the first of these slots and the older one-piece helmets the second.
     [[nodiscard]] std::vector<SDK::FName> HelmetSlotTags() {
         std::vector<SDK::FName> tags;
         auto* slots = SDK::UObject::FindObjectFast<SDK::UEnum>("ArmorSlots_Enum", SDK::EClassCastFlags::Enum);
         if (!slots || !EngineMemory::freeBuffer) return tags;
+        tags = {
+            SDK::BasicFilesImplUtils::StringToName(L"ArmorSlots_Enum::NewEnumerator14"),
+            SDK::BasicFilesImplUtils::StringToName(L"ArmorSlots_Enum::NewEnumerator0"),
+        };
         for (const auto slot : {SDK::EArmorSlots_Enum::NewEnumerator14, SDK::EArmorSlots_Enum::NewEnumerator0}) {
             auto name =
                 SDK::UKismetNodeHelperLibrary::GetEnumeratorUserFriendlyName(slots, static_cast<SDK::uint8>(slot));
