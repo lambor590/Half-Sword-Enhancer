@@ -136,6 +136,7 @@ test "the button does what is needed to play" {
     let (s, fx): (State, Fx) = (a_state(), Fx {})
     s.news = .Done
     assert s.ready().on && s.ready().deed == .Mend { fix: .ChooseFolder }
+    for i in [2u64, 4, 5] { assert s.checks()[i].says == "No game" && s.checks()[i].fix is .None }
     s.do_deed(s.ready().deed, mut fx)
     assert fx.jobs.len() == 1 && fx.jobs[0] is .PickFolder { .. }
     s.tab = .Armory

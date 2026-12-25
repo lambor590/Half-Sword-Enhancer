@@ -72,8 +72,12 @@ fn State.game_check(s: State) -> Check {
     Check { name: "Half Sword", says: "Not found", status: .Blocking, fix: .Some(.ChooseFolder) }
 }
 
+/// What depends on a game when there is none, and none is to come.
+fn State.gameless(s: State, move name: str) -> Check { if s.searching { Check { name, says: "Waiting…", status: .Waiting } } else { Check { name, says: "No game", status: .Muted } } }
+
 fn State.build_check(s: State) -> Check {
     let name: str = "Game build"
+    if s.game() is .None { return s.gameless(move name) }
     if s.vanilla() { return Check { name, says: "Skipped", status: .Skipped } }
     if s.wrong_branch() { return Check { name, says: "in_development branch", status: .Blocking, fix: .Some(.ClosedTest) } }
     let build: str = s.build()
@@ -84,7 +88,7 @@ fn State.build_check(s: State) -> Check {
         .Untested => Check { name, says: "Newer than tested", tip: c.detail, status: .Warning }
         .Broken => Check { name, says: build, tip: c.detail, status: .Blocking, fix: .Some(.Retry) }
         .Unknown => {
-            if s.news == .Busy && s.game() is .Some(_) { Check { name, says: "Checking…", status: .Working } }
+            if s.news == .Busy { Check { name, says: "Checking…", status: .Working } }
             else if s.news == .Idle && !s.settings.check_updates { Check { name, says: "Not checked", status: .Muted, fix: .Some(.Retry) } }
             else { Check { name, says: "Check failed", tip: c.detail, status: .Muted, fix: if s.news is .Failed { .. } { .Some(.Retry) } else { .None } } }
         }
@@ -101,7 +105,7 @@ fn State.fight_check(s: State) -> Check {
 
 fn State.folder_check(s: State) -> Check {
     let name: str = "Game folder"
-    let .Some(g) = s.game() else { return Check { name, says: "Waiting…", status: .Waiting } }
+    let .Some(g) = s.game() else { return s.gameless(move name) }
     if !g.writable { return Check { name, says: "Write access denied", status: .Blocking, fix: .Some(.OpenDoctor) } }
     match g.health {
         .BothWays => { return Check { name, says: "Mod loader conflict", status: .Blocking, fix: .Some(.OpenDoctor) } }
@@ -121,6 +125,7 @@ fn State.mod_check(s: State) -> Check {
         let says: str = if w.installing { "Installing…" } else if w.progress is .Some(p) { "${percent(p)}%" } else { "In progress…" }
         return Check { name, says, status: .Working }
     }
+    if s.game() is .None { return s.gameless(move name) }
     if s.vanilla() { return Check { name, says: "Off (Vanilla)", status: .Skipped } }
     if testing && !s.closed_test_open() { return Check { name, says: "Supporter early access", status: .Locked } }
     if s.health() == .Some(.Missing) {
