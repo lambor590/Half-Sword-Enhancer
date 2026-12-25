@@ -8,7 +8,9 @@ const MOST: u64 = 512 * 1024
 pub fn add(p: hse.Paths, level: Level, what: str) needs { std.sys.Fs, std.sys.Clock } {
     let path: str = p.log()
     let tag: str = match level { .Info => "INFO", .Warn => "WARN", .Error => "ERROR" }
-    let line: str = "[${std.sys.Clock.wall().ns / 1000000000}] [$tag] ${what.replace("\r", " ").replace("\n", " ")}\n"
+    // There it is sent as it is, and the folder of the player is in most paths.
+    let said: str = if p.linux is .Some(_) { hse.doctor.nameless(what) } else { what.clone() }
+    let line: str = "[${std.sys.Clock.wall().ns / 1000000000}] [$tag] ${said.replace("\r", " ").replace("\n", " ")}\n"
     try {
         hse.files.make_room(path)?
         if hse.files.stat(path) is .Some(s) && s.len >= MOST { std.sys.Fs.rename(path, "$path.1")? }
