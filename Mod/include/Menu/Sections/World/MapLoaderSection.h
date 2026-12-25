@@ -83,6 +83,8 @@ private:
         SDK::UClass* playerClass = nullptr;
         std::chrono::steady_clock::time_point deadline{};
         std::uint64_t generation = 0;
+        // The map had no player and one was put in.
+        bool playerAdded = false;
     };
     std::optional<PendingAutoSpawn> pendingAutoSpawn;
     std::uint64_t autoSpawnGeneration = 0;

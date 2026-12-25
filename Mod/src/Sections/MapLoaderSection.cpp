@@ -1,6 +1,7 @@
 #include "Menu/Sections/World/MapLoaderSection.h"
 #include "Hooks/GameHook.h"
 
+#include "Utils/ActorUtils.h"
 #include "Utils/MapRegistry.h"
 #include "Utils/EquipmentApplication.h"
 #include "Utils/GuiUtils.h"
@@ -21,6 +22,8 @@
 
 namespace {
     constexpr auto AUTO_SPAWN_TIMEOUT = std::chrono::seconds(60);
+    // An arena puts its own player in about a second after it opens, in place of any other.
+    constexpr double MAP_PLAYER_SECONDS = 3.0;
 
     [[nodiscard]] std::string FriendlyMapName(const MapRegistry& registry, std::string_view name) {
         const auto separator = name.rfind('/');
@@ -482,67 +485,78 @@ void MapLoaderSection::AdvancePendingAutoSpawn(const RuntimeContextSnapshot& run
         }
         return;
     }
-    auto* willie = runtime.player;
-    bool spawnedPlayer = false;
-    if (!willie) {
-        auto* gameInstance = world->OwningGameInstance;
-        if (!GameClass::IsGameSettings(gameInstance)) {
-            FinishAutoSpawnAttempt(pending.generation, "The selected player setup is unavailable");
-            return;
+    if (auto* willie = runtime.player) {
+        // Before that, the game would undo part of what is applied here.
+        if (!ActorUtils::IsSetUpByGame(*willie)) return;
+        {
+            std::lock_guard lock(autoSpawnMutex);
+            if (!pendingAutoSpawn || pendingAutoSpawn->generation != pending.generation ||
+                pending.generation != autoSpawnGeneration)
+                return;
+            pendingAutoSpawn.reset();
+            autoSpawnSubscriptions.Clear();
         }
-        auto* gi = static_cast<SDK::UGI_Settings_C*>(gameInstance);
-
-        auto* willieClass =
-            pending.playerClass ? pending.playerClass : Spawner::LoadClass(GameConstants::WILLIE_BP_PATH);
-        if (!GameClass::IsWillieClass(willieClass)) {
-            FinishAutoSpawnAttempt(pending.generation, "Could not prepare the player");
-            return;
-        }
-
-        const auto transform = controller->GetTransform();
-        auto* newActor = Spawner::DeferredSpawn(world, willieClass, transform, [&](SDK::AActor* actor) {
-            if (!actor) return;
-            auto* newWillie = static_cast<SDK::AWillie_BP_C*>(actor);
-            newWillie->Player = true;
-            newWillie->Team_Int = 0;
-            newWillie->Character_Passport = gi->Player_Character;
-
-            if (pending.prepared->player) {
-                const auto& overrides = pending.prepared->player->overrides;
-                if (overrides.heightRate.enabled)
-                    newWillie->Character_Passport.Height_21_0EB204DF4978B92AD0ED188FD32EEC7B =
-                        overrides.heightRate.value;
-                if (overrides.muscleRate.enabled)
-                    newWillie->Character_Passport.Weight_23_65E4C6534D14653F96EB739F159E58CD =
-                        overrides.muscleRate.value;
-            }
-        });
-        if (!GameClass::IsWillie(newActor)) {
-            if (newActor) newActor->K2_DestroyActor();
-            FinishAutoSpawnAttempt(pending.generation, "Could not add the player to the destination");
-            return;
-        }
-        willie = static_cast<SDK::AWillie_BP_C*>(newActor);
-        spawnedPlayer = true;
+        ApplyPreparedAutoSpawn(world, willie, pending.prepared, pending.generation);
+        return;
     }
+    if (pending.playerAdded) {
+        if (std::chrono::steady_clock::now() >= pending.deadline)
+            FinishAutoSpawnAttempt(pending.generation, "Could not add the player to the destination");
+        return;
+    }
+    if (SDK::UGameplayStatics::GetTimeSeconds(world) < MAP_PLAYER_SECONDS) return;
 
-    std::unique_lock lock(autoSpawnMutex);
-    if (!pendingAutoSpawn || pendingAutoSpawn->generation != pending.generation ||
-        pending.generation != autoSpawnGeneration) {
-        lock.unlock();
-        if (spawnedPlayer && willie) willie->K2_DestroyActor();
+    auto* gameInstance = world->OwningGameInstance;
+    if (!GameClass::IsGameSettings(gameInstance)) {
+        FinishAutoSpawnAttempt(pending.generation, "The selected player setup is unavailable");
+        return;
+    }
+    auto* gi = static_cast<SDK::UGI_Settings_C*>(gameInstance);
+
+    auto* willieClass =
+        pending.playerClass ? pending.playerClass : Spawner::LoadClass(GameConstants::WILLIE_BP_PATH);
+    if (!GameClass::IsWillieClass(willieClass)) {
+        FinishAutoSpawnAttempt(pending.generation, "Could not prepare the player");
         return;
     }
 
-    pendingAutoSpawn.reset();
-    autoSpawnSubscriptions.Clear();
-    lock.unlock();
+    const auto transform = controller->GetTransform();
+    auto* newActor = Spawner::DeferredSpawn(world, willieClass, transform, [&](SDK::AActor* actor) {
+        if (!actor) return;
+        auto* newWillie = static_cast<SDK::AWillie_BP_C*>(actor);
+        newWillie->Player = true;
+        newWillie->Team_Int = 0;
+        newWillie->Character_Passport = gi->Player_Character;
 
-    if (spawnedPlayer) {
-        controller->Possess(willie);
-        willie->Set_Up_Armor(true, false);
+        if (pending.prepared->player) {
+            const auto& overrides = pending.prepared->player->overrides;
+            if (overrides.heightRate.enabled)
+                newWillie->Character_Passport.Height_21_0EB204DF4978B92AD0ED188FD32EEC7B =
+                    overrides.heightRate.value;
+            if (overrides.muscleRate.enabled)
+                newWillie->Character_Passport.Weight_23_65E4C6534D14653F96EB739F159E58CD =
+                    overrides.muscleRate.value;
+        }
+    });
+    if (!GameClass::IsWillie(newActor)) {
+        if (newActor) newActor->K2_DestroyActor();
+        FinishAutoSpawnAttempt(pending.generation, "Could not add the player to the destination");
+        return;
     }
-    ApplyPreparedAutoSpawn(world, willie, pending.prepared, pending.generation);
+    auto* added = static_cast<SDK::AWillie_BP_C*>(newActor);
+
+    {
+        std::unique_lock lock(autoSpawnMutex);
+        if (!pendingAutoSpawn || pendingAutoSpawn->generation != pending.generation ||
+            pending.generation != autoSpawnGeneration) {
+            lock.unlock();
+            added->K2_DestroyActor();
+            return;
+        }
+        pendingAutoSpawn->playerAdded = true;
+    }
+    controller->Possess(added);
+    added->Set_Up_Armor(true, false);
 }
 
 void MapLoaderSection::SpawnPlayer() {
