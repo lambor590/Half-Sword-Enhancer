@@ -15,11 +15,15 @@ const KNOWN: [Stranger; 6] = [
     Stranger { file: "dinput8.dll", weight: Weight.Low, why: "input hook" },
 ]
 
-pub fn quarantined(bin: str) -> bool needs { std.sys.Fs } { hse.files.is_file(hse.files.join(bin, hse.PROXY)) && !hse.files.is_file(hse.files.join(bin, hse.MOD)) }
+pub fn quarantined(bin: str) -> bool needs { std.sys.Fs } {
+    let proxy: str = hse.files.join(bin, hse.PROXY)
+    hse.files.is_file(proxy) && !hse.files.is_file(hse.files.join(bin, hse.MOD)) && hse.is_hse(proxy) != .Some(false)
+}
 
 pub fn strangers(bin: str) -> std.Vec<Stranger> needs { std.sys.Fs } {
     let out: std.Vec<Stranger> = std.Vec.new()
     if quarantined(bin) { out.push(Stranger { file: hse.MOD, weight: .High, why: "missing, probably quarantined by antivirus" }) }
+    if hse.is_hse(hse.files.join(bin, hse.PROXY)) == .Some(false) { out.push(Stranger { file: hse.PROXY, weight: .Medium, why: "another mod, set aside while HSE is installed" }) }
     for s in KNOWN { if hse.files.is_file(hse.files.join(bin, s.file)) { out.push(s.clone()) } }
     out
 }
@@ -184,7 +188,7 @@ fn Case.text(c: Case, r: Report) -> str {
         if g.place.steam is .Some(s) { build = s.build.clone() }
         if g.version is .Some(v) { version = v.text() }
         loader = g.way.title()
-        health = match g.health { .Ready => "Healthy", .Missing => "Not Installed", .Vanilla => "Disabled (Vanilla)", .Interrupted => "Interrupted Transaction", .BothWays | .Foreign => "Conflict" }
+        health = match g.health { .Ready => "Healthy", .Missing => "Not Installed", .Vanilla => "Disabled (Vanilla)", .Interrupted => "Interrupted Transaction", .BothWays => "Conflict" }
         writable = g.writable
         path = "\nPath:      ${nameless(g.place.bin)}"
     }

@@ -65,7 +65,7 @@ fn ready(s: hse.State, r: hse.doctor.Report, c: hse.Check, i: u64) -> Row {
             // Doctor is where that would lead.
             .OpenDoctor => if s.game() is .Some(g) {
                 if !g.writable { cure = .Some(Cure { label: hse.Fix.ChooseFolder.title(), on: .Mend { fix: .ChooseFolder } }) }
-                else if g.health is .BothWays | .Foreign { cure = see_folder() }
+                else if g.health == .BothWays { cure = see_folder() }
                 else if r.strangers.len() > 0 || r.quarantined { mood = .Still }
             }
             .Recover => cure = .Some(Cure { label: f.title(), off: off(s), on: .Mend { fix: f } })

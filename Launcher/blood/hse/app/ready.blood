@@ -94,7 +94,7 @@ fn State.build_check(s: State) -> Check {
 fn State.fight_check(s: State) -> Check {
     let .Some(_) = s.fight else { return Check { name: "Game session", says: "Not running", status: .Good } }
     // A mod that answers is installed, if in another folder.
-    let writes: bool = s.busy() || !s.live() && s.health() is .Some(.Missing | .Interrupted | .BothWays | .Foreign)
+    let writes: bool = s.busy() || !s.live() && s.health() is .Some(.Missing | .Interrupted | .BothWays)
     if writes { return Check { name: "Game closed", says: "Running", status: .Blocking, fix: .Some(.CloseGame) } }
     Check { name: "Game session", says: if s.map().len() > 0 { "Active · ${s.map()}" } else { "Active" }, status: .Good }
 }
@@ -104,7 +104,7 @@ fn State.folder_check(s: State) -> Check {
     let .Some(g) = s.game() else { return Check { name, says: "Waiting…", status: .Waiting } }
     if !g.writable { return Check { name, says: "Write access denied", status: .Blocking, fix: .Some(.OpenDoctor) } }
     match g.health {
-        .BothWays | .Foreign => { return Check { name, says: "Mod loader conflict", status: .Blocking, fix: .Some(.OpenDoctor) } }
+        .BothWays => { return Check { name, says: "Mod loader conflict", status: .Blocking, fix: .Some(.OpenDoctor) } }
         .Interrupted => { return Check { name, says: "Interrupted install", status: .Blocking, fix: .Some(.Recover) } }
         _ => {}
     }
@@ -255,7 +255,7 @@ fn State.blocked(s: State, move checks: Vec<Check>, at: u64, target: str) -> Rea
     if fighting is .Some(c) { checks[3] = c }
     let missing: bool = s.health() == .Some(.Missing)
     let running: bool = s.fight is .Some(_)
-    let folder: str = match s.health() { .Some(.BothWays | .Foreign) => "Conflicting mod files", .Some(.Interrupted) => "Install interrupted", _ => "Check game folder" }
+    let folder: str = match s.health() { .Some(.BothWays) => "Conflicting mod files", .Some(.Interrupted) => "Install interrupted", _ => "Check game folder" }
     if s.game() is .Some(g) && !g.writable { folder = "Folder locked" }
     let (headline, line): (str, str) = match at {
         1 => ("Half Sword not found", "")

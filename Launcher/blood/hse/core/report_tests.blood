@@ -2,7 +2,7 @@ namespace hse
 
 test "the report says what is wrong and names nobody" {
     provide { std.sys.MemFs, std.sys.Clock.Live } {
-        write("C:\\win64\\winmm.dll", "x")?
+        put_loader("C:\\win64\\winmm.dll", 'p', 100)?
         write("C:\\win64\\dxgi.dll", "x")?
         write("${HOME.crashes()}\\UECC-1\\CrashContext.runtime-xml", "<a><ErrorMessage>DXGI_ERROR_DEVICE_HUNG at C:\\Users\\Ann Lee\\x &amp; y</ErrorMessage></a>")?
         write("${HOME.root}\\logs\\mod.log", "fine\n[ERROR] c:\\\\users\\\\Ann\\\\z\n")?

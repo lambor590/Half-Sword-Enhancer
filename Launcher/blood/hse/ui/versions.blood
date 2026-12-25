@@ -43,7 +43,7 @@ fn header(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     hse.parts.header(mut u, "Versions") { mut u =>
         if s.branch().badge() is .Some(name) { branch(mut u, name) }
         u.spacer()
-        if s.version() is .Some(_) || s.health() is .Some(.Ready | .Vanilla | .Interrupted | .BothWays | .Foreign) {
+        if s.version() is .Some(_) || s.health() is .Some(.Ready | .Vanilla | .Interrupted | .BothWays) {
             let why: str = if s.fight is .Some(_) { "Close Half Sword first" } else if s.busy() { hse.parts.WAIT.clone() } else { "" }
             if why.len() > 0 { hse.parts.surface(mut u, hse.parts.Button { key: "versions-uninstall", label: "Uninstall", off: true, why }, .Ask { what: .Uninstall }) }
             else { hse.parts.ask_link(mut u, s, .Uninstall, "Uninstall", "Confirm Uninstall") }

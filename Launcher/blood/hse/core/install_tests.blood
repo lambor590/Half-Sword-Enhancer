@@ -2,13 +2,20 @@ namespace hse
 
 fn bytes(fill: u8, n: u64) -> Vec<u8> { std.Vec.filled(n, fill) }
 fn put_bytes(path: str, fill: u8, n: u64) needs { std.sys.Fs } fails { std.sys.IoError } { hse.files.save(path, bytes(fill, n))? }
+/// With the mark that tells HSE's loaders from others.
+fn loader(fill: u8, n: u64) -> Vec<u8> {
+    let out: Vec<u8> = bytes(fill, n - mark().len())
+    out.push_bytes(mark())
+    out
+}
+fn put_loader(path: str, fill: u8, n: u64) needs { std.sys.Fs } fails { std.sys.IoError } { hse.files.save(path, loader(fill, n))? }
 fn seen(path: str) -> (u8, u64) needs { std.sys.Fs } { if hse.files.read(path) is .Some(b) { if b.len() > 0 { (b[0], b.len()) } else { (0, 0) } } else { (0, 0) } }
 
 const SRC: str = "C:\\src"
 const GAME: str = "C:\\game"
 
 fn sources() needs { std.sys.Fs } fails { std.sys.IoError } {
-    put_bytes("$SRC\\winmm.dll", 'P', 20_000)?
+    put_loader("$SRC\\winmm.dll", 'P', 20_000)?
     put_bytes("$SRC\\HSEnhancer.dll", 'M', 40_000)?
     put_bytes("$SRC\\main.dll", 'B', 2_000)?
     std.sys.Fs.make_dir_all(GAME)?
@@ -62,13 +69,36 @@ test "a closed test takes its proof along, and nothing else keeps it" {
             for i in 0..PROOF.len() { assert seen("$GAME\\${PROOF[i]}") == ((i + 1).to_u8(), 64) }
             assert health(GAME) == .Ready && marks(GAME) == 0
             if leave { uninstall(GAME)? } else {
-                put_bytes("C:\\stable\\winmm.dll", 'P', 20_000)?
+                put_loader("C:\\stable\\winmm.dll", 'P', 20_000)?
                 put_bytes("C:\\stable\\HSEnhancer.dll", 'S', 40_000)?
                 install("C:\\stable", GAME)?
                 assert seen("$GAME\\HSEnhancer.dll").0 == 'S'
             }
             for name in PROOF { assert !there("$GAME\\$name") }
         }
+    }
+}
+
+test "the winmm.dll of another mod is set aside and comes back" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        sources()?
+        put_bytes("$GAME\\winmm.dll", 'x', 50_000)?
+        assert health(GAME) == .Missing && !hse.doctor.quarantined(GAME) && hse.doctor.strangers(GAME).len() == 1
+        install(SRC, GAME)?
+        assert health(GAME) == .Ready && seen("$GAME\\$OTHER") == ('x', 50_000) && hse.doctor.strangers(GAME).len() == 0
+        install(SRC, GAME)?
+        set_vanilla(GAME, true)?
+        set_vanilla(GAME, false)?
+        assert seen("$GAME\\$OTHER") == ('x', 50_000)
+        uninstall(GAME)?
+        assert seen("$GAME\\winmm.dll") == ('x', 50_000) && hse.files.list(GAME).len() == 1
+        uninstall(GAME)?
+        assert seen("$GAME\\winmm.dll") == ('x', 50_000)
+
+        put_bytes("$GAME\\ue4ss\\UE4SS.dll", 'U', 70_000)?
+        put_bytes("$GAME\\dwmapi.dll", 'D', 2_000)?
+        install(SRC, GAME)?
+        assert health(GAME) == .Ready && seen("$GAME\\winmm.dll") == ('x', 50_000)
     }
 }
 
@@ -90,7 +120,7 @@ test "a cut short install goes back, and a committed one ends" {
         put_bytes("$GAME\\ue4ss\\Mods\\mods.txt.hse-stage", 'x', 5)?
         recover(GAME)?
         assert !there("$GAME\\HSEnhancer.dll") && marks(GAME) == 0
-        assert health(GAME) == .Foreign
+        assert health(GAME) == .Missing
     }
 }
 

@@ -10,15 +10,6 @@ pub enum Health {
     Vanilla
     Interrupted
     BothWays
-    Foreign
-}
-
-pub fn Health.conflict(h: Health) -> str {
-    match h {
-        .BothWays => "UE4SS and winmm.dll are both active. Reinstall to fix it."
-        .Foreign => "Another mod's winmm.dll is there. Installing replaces it."
-        _ => ""
-    }
 }
 
 struct Part { name: str, min: u64 }
@@ -29,6 +20,10 @@ fn Way.parts(w: Way) -> [Part; 2] { match w { .Direct => DIRECT, .Ue4ss => UE4SS
 /// A closed test only starts beside the manifest that signs it, its signature and its signer.
 pub const PROOF: [str; 3] = ["hse-release-manifest.json", "hse-release-manifest.sig", "hse-release-signer-certificate.bin"]
 const ASIDE: str = "winmm.dll.hse-disabled"
+/// The winmm.dll of another mod, until HSE is uninstalled.
+const OTHER: str = "winmm.dll.hse-other"
+/// Among the details of every loader that HSE has had.
+const MARK: str = "Half Sword Enhancer"
 const COMMITTED: str = ".hse-install-committed"
 /// Beside each file while it is replaced: the new one, the old one, and the mark that there was none.
 const STAGED: str = ".hse-stage"
@@ -37,10 +32,35 @@ const CREATED: str = ".hse-new"
 
 fn in_game(bin: str, name: str) -> str { if name == BRIDGE { hse.files.join(bin, "ue4ss\\Mods\\HSEnhancer\\dlls\\main.dll") } else { hse.files.join(bin, name) } }
 fn mods_list(bin: str) -> str { hse.files.join(bin, "ue4ss\\Mods\\mods.txt") }
-fn touched(bin: str) -> [str; 8] { [in_game(bin, PROXY), in_game(bin, MOD), in_game(bin, BRIDGE), mods_list(bin), in_game(bin, ASIDE), in_game(bin, PROOF[0]), in_game(bin, PROOF[1]), in_game(bin, PROOF[2])] }
+fn touched(bin: str) -> [str; 9] { [in_game(bin, PROXY), in_game(bin, MOD), in_game(bin, BRIDGE), mods_list(bin), in_game(bin, ASIDE), in_game(bin, OTHER), in_game(bin, PROOF[0]), in_game(bin, PROOF[1]), in_game(bin, PROOF[2])] }
 
 fn there(path: str) -> bool needs { std.sys.Fs } { hse.files.stat(path) is .Some(_) }
 fn at_least(path: str, min: u64) -> bool needs { std.sys.Fs } { if hse.files.stat(path) is .Some(s) { s.kind is .File && s.len >= min } else { false } }
+
+/// Whether HSE made this loader, if there is one.
+fn told_apart(path: str) -> Option<bool> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(path)? { return .None }
+    let s: std.sys.Stat = std.sys.Fs.lstat(path)?
+    if !(s.kind is .File) { return .None }
+    if s.len > 1_000_000 { return .Some(false) }
+    let all: Vec<u8> = std.sys.Fs.read(path)?
+    .Some(std.bytes.find(all, 0, all.len(), mark()) < all.len())
+}
+
+/// The same, and nothing is said of one that can't be read.
+pub fn is_hse(path: str) -> Option<bool> needs { std.sys.Fs } { try { told_apart(path)? } catch { std.sys.IoError { .. } => .None } }
+
+/// Before a change, one that can't be read stops it, as it may be another mod's.
+fn sure(path: str) -> Option<bool> needs { std.sys.Fs } fails { Trouble } { try { told_apart(path)? } catch { e => fail Trouble.of(e) } }
+
+fn mark() -> Vec<u8> {
+    let out: Vec<u8> = []
+    for b in std.bytes.of_str(MARK) {
+        out.push(b)
+        out.push(0)
+    }
+    out
+}
 
 pub fn way(bin: str) -> Way needs { std.sys.Fs } {
     if at_least(hse.files.join(bin, "ue4ss\\UE4SS.dll"), 65_536) && hse.files.is_file(hse.files.join(bin, "dwmapi.dll")) { .Ue4ss } else { .Direct }
@@ -86,9 +106,10 @@ fn complete(bin: str, w: Way) -> bool needs { std.sys.Fs } {
     for part in w.parts() { if !at_least(in_game(bin, part.name), part.min) { return false } }
     if there(in_game(bin, ASIDE)) { return false }
     let on: bool = listed(bin) ?? false
+    let other: bool = is_hse(in_game(bin, PROXY)) == .Some(false)
     match w {
-        .Direct => !on && !there(in_game(bin, BRIDGE))
-        .Ue4ss => on && way(bin) == .Ue4ss && !there(in_game(bin, PROXY))
+        .Direct => !on && !other && !there(in_game(bin, BRIDGE))
+        .Ue4ss => on && way(bin) == .Ue4ss && (other || !there(in_game(bin, PROXY)))
     }
 }
 
@@ -106,10 +127,7 @@ pub fn health(bin: str) -> Health needs { std.sys.Fs } {
     let w: Way = way(bin)
     if is_vanilla(bin, w) { return .Vanilla }
     if complete(bin, w) { return .Ready }
-    if hse.files.is_file(in_game(bin, PROXY)) {
-        if w == .Ue4ss { return .BothWays }
-        if !hse.files.is_file(in_game(bin, MOD)) { return .Foreign }
-    }
+    if w == .Ue4ss && hse.files.is_file(in_game(bin, PROXY)) && is_hse(in_game(bin, PROXY)) != .Some(false) { return .BothWays }
     .Missing
 }
 
@@ -174,6 +192,15 @@ fn list_change(bin: str, want: str) -> Option<Change> needs { std.sys.Fs } {
 
 fn begin(bin: str) needs { std.sys.Fs } fails { Trouble } { try { recover(bin)? } catch { e => fail Trouble.of(e) } }
 
+/// Another mod's winmm.dll stays, or comes back.
+fn step_out(bin: str, mut changes: Vec<Change>) needs { std.sys.Fs } fails { Trouble } {
+    let (proxy, other) = (in_game(bin, PROXY), in_game(bin, OTHER))
+    if sure(proxy)? == .Some(false) { return }
+    let back: bool = sure(other)? is .Some(_)
+    changes.push(Change { path: proxy, next: if back { .Copy { from: other.clone() } } else { .Gone } })
+    if back { changes.push(Change { path: other, next: .Gone }) }
+}
+
 pub fn install(from: str, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
     let w: Way = way(bin)
     let changes: Vec<Change> = []
@@ -188,7 +215,14 @@ pub fn install(from: str, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { 
     }
     begin(bin)?
     changes.push(Change { path: in_game(bin, ASIDE), next: .Gone })
-    changes.push(Change { path: in_game(bin, match w { .Direct => BRIDGE, .Ue4ss => PROXY }), next: .Gone })
+    match w {
+        .Direct => {
+            let proxy: str = in_game(bin, PROXY)
+            if sure(proxy)? == .Some(false) { changes.push(Change { path: in_game(bin, OTHER), next: .Copy { from: proxy } }) }
+            changes.push(Change { path: in_game(bin, BRIDGE), next: .Gone })
+        }
+        .Ue4ss => step_out(bin, mut changes)?
+    }
     if list_change(bin, match w { .Direct => "", .Ue4ss => "HSEnhancer : 1" }) is .Some(c) { changes.push(c) }
     change(bin, changes, || complete(bin, w))?
 }
@@ -199,7 +233,7 @@ pub fn set_vanilla(bin: str, off: bool) needs { std.sys.Fs, std.sys.Clock } fail
     match way(bin) {
         .Direct => {
             let (from, to) = if off { (in_game(bin, PROXY), in_game(bin, ASIDE)) } else { (in_game(bin, ASIDE), in_game(bin, PROXY)) }
-            if hse.files.is_file(from) {
+            if hse.files.is_file(from) && sure(from)? != .Some(false) {
                 changes.push(Change { path: to, next: .Copy { from: from.clone() } })
                 changes.push(Change { path: from, next: .Gone })
             }
@@ -212,7 +246,8 @@ pub fn set_vanilla(bin: str, off: bool) needs { std.sys.Fs, std.sys.Clock } fail
 pub fn uninstall(bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
     begin(bin)?
     let changes: Vec<Change> = []
-    for name in [MOD, PROXY, ASIDE, BRIDGE] { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
+    for name in [MOD, ASIDE, BRIDGE] { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
+    step_out(bin, mut changes)?
     for name in PROOF { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
     if list_change(bin, "") is .Some(c) { changes.push(c) }
     change(bin, changes, || true)?
