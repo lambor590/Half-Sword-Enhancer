@@ -57,7 +57,7 @@ pub fn run(move s: State, o: Opened, ear: u64) needs { rune.Win, rune.Wake, Os, 
 }
 
 fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>, lanes: Lanes, stops: Stops) needs { rune.Win, Desk, std.sys.Fs, std.sys.Clock } {
-    let u: rune.Ui<Msg> = rune.Ui { scene: rune.Scene.new(hse.theme.fonts(), w.scale()) }
+    let u: rune.Ui<Msg> = rune.Ui { scene: rune.Scene.new(hse.theme.fonts(s.paths.linux is .Some(_)), w.scale()) }
     u.scene.hands.win = w.id
     u.scene.hands.ring = hse.theme.PARCHMENT
     u.scene.hands.tip = .Some(rune.TipLook { style: hse.theme.LABEL, ink: hse.theme.PARCHMENT, fill: hse.theme.DARK_INK, line: hse.theme.LINE })

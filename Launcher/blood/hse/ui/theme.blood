@@ -43,4 +43,12 @@ pub const SECOND_BOLD: rune.layout.Style = rune.layout.Style { size: 13.0, weigh
 pub const LABEL: rune.layout.Style = rune.layout.Style { size: 12.0, weight: 500, line: 16.0 }
 pub const MONO: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Mono, size: 12.0, weight: 450, line: 16.0, tabular: true }
 
-pub fn fonts() -> rune.fonts.Fonts { rune.fonts.Fonts { sans: ["Segoe UI Variable Text", "Segoe UI"], serif: ["Georgia"], mono: ["Cascadia Mono", "Consolas"] } }
+pub fn fonts(linux: bool) -> rune.fonts.Fonts {
+    let f: rune.fonts.Fonts = rune.fonts.Fonts { sans: ["Segoe UI Variable Text", "Segoe UI"], serif: ["Georgia"], mono: ["Cascadia Mono", "Consolas"] }
+    if linux {
+        f.sans = std.text.split("Arial,Liberation Sans,Noto Sans,DejaVu Sans,Tahoma", ",")
+        f.serif = std.text.split("Georgia,Times New Roman,Liberation Serif,Noto Serif,DejaVu Serif", ",")
+        f.mono = std.text.split("Consolas,Courier New,Liberation Mono,Noto Sans Mono,DejaVu Sans Mono", ",")
+    }
+    f
+}

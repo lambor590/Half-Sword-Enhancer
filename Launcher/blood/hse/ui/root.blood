@@ -13,7 +13,7 @@ pub fn stage(s: State, width: f32, height: f32) -> [f32; 4] {
 pub fn view(mut u: rune.Ui<Msg>, s: State, width: f32, height: f32) {
     let stage: [f32; 4] = stage(s, width, height)
     let home: bool = s.tab == .Home
-    let round: f32 = if s.maximized { 0.0 } else { ROUND }
+    let round: f32 = if s.maximized || s.paths.linux is .Some(_) { 0.0 } else { ROUND }
     u.el(rune.El { key: "launcher-root", wide: 1.0, tall: 1.0, radius: round, clip: true, fill: hse.theme.BLACK }) { mut u =>
         if s.hearth { u.bare(rune.El { float: true, pin: [0.0, 0.0, 0.0, 0.0], effect: true }) }
         u.bare(rune.El { key: "curtain", float: true, pin: [0.0, 0.0, 0.0, 0.0], fill: hse.theme.BLACK.alpha(if home { 0.0 } else { 1.0 }), tint: DUSK })
