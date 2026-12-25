@@ -58,6 +58,9 @@ pub fn Host.blind(h: Host, p: hse.Paths, error: u32) needs { hse.Os, std.sys.Fs,
     let _ = hse.Os.MessageBoxW(0, hse.wide("$what.\n\n${if h.within is .None { "Open HSE from Steam, with Proton." } else { "Try another version of Proton." }}\n\nIf it still fails, send us this file on Discord:\n${h.native(p.log())}"), hse.wide("Half Sword Enhancer"), 0x10)
 }
 
+/// The explorer of Wine would keep the prefix, and with it the game in Steam, going for as long as it is open.
+pub fn show(p: hse.Paths, what: str) -> bool needs { hse.Os } { if p.linux is .Some(_) { hse.process.open("winebrowser.exe", "\"$what\"", "", false) } else { hse.process.open(what, "", "", false) } }
+
 /// Steam doesn't open a game while something else runs in its prefix, so from in there it is up to us.
 pub fn Host.play(h: Host, e: hse.Edition, bin: str) -> str needs { hse.Os, std.sys.Fs } fails { hse.Trouble } {
     if h.within != .Some(e) {

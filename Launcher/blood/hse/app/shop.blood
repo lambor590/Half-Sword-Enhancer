@@ -122,7 +122,7 @@ fn Shop.go(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.
                 h.copy = r.text.clone()
             } else if zip {
                 let to: str = hse.doctor.export(p, r)?
-                let _ = hse.process.open(hse.files.parent(to), "", "", false)
+                let _ = hse.linux.show(p, hse.files.parent(to))
                 h = said(.Success, "Report saved", "")
             } else if told { h = said(.Info, "Checked again", "") }
             h.report = .Some(r)

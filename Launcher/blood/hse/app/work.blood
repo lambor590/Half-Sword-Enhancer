@@ -99,7 +99,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         }
         .Open { what } => {
             if !what.starts_with("https://") { try { std.sys.Fs.make_dir_all(what)? } catch { std.sys.IoError { .. } => {} } }
-            let _ = hse.process.open(what, "", "", false)
+            let _ = hse.linux.show(b.paths, what)
         }
         .SignIn { id } => {
             let end: std.Result<Account, Trouble> = try { .Ok(sign_in(id, b, out, stops)?) } catch { e => .Err(e) }
@@ -181,7 +181,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
             let drawn: Option<Picture> = if small && hse.files.read(path) is .Some(bytes) { picture(bytes, 640) } else { .None }
             tell(out, b, .Drew { slot, path, picture: drawn })
         }
-        .OpenCrash { dir } => { if !hse.files.is_dir(dir) || !hse.process.open(dir, "", "", false) { tell(out, b, .CrashGone) } }
+        .OpenCrash { dir } => { if !hse.files.is_dir(dir) || !hse.linux.show(b.paths, dir) { tell(out, b, .CrashGone) } }
     }
 }
 
