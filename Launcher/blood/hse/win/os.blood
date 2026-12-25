@@ -26,6 +26,8 @@ pub shareable extern service Os {
     fn SystemParametersInfoW(what: u32, n: u32, mut value: i32, how: u32) -> i32 = "SystemParametersInfoW"
 
     fn rn_wine() -> u32 = "rn_wine"
+    fn hs_wine(mut out: [u8]) -> u32 = "hs_wine"
+    fn MessageBoxW(window: u64, @ptr text: [u16], @ptr title: [u16], kind: u32) -> i32 = "MessageBoxW"
 
     fn ShellExecuteW(window: u64, verb: u64, @ptr file: [u16], @ptr args: [u16], @ptr dir: [u16], show: i32) -> u64 = "ShellExecuteW"
 

@@ -138,6 +138,17 @@ uint32_t hs_tell(const wchar_t *name, const uint8_t *say, size_t len) {
     return ok != 0;
 }
 
+uint32_t hs_wine(uint8_t *out, size_t cap) {
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    const char *(*version)(void) = (const char *(*)(void))GetProcAddress(nt, "wine_get_version");
+    void (*host)(const char **, const char **) = (void (*)(const char **, const char **))GetProcAddress(nt, "wine_get_host_version");
+    const char *system = "", *release = "";
+    if (!version) return 0;
+    if (host) host(&system, &release);
+    int n = snprintf((char *)out, cap, "Wine %s, %s %s", version(), system, release);
+    return n > 0 && (size_t)n < cap ? (uint32_t)n : 0;
+}
+
 // Windows looks beside the program for its DLLs first, and this one is opened from Downloads or from
 // a game folder, where the dwmapi.dll or version.dll of another mod would get in. d3d11.dll would still
 // take a dxgi.dll from there, if this didn't ask for the real one before.

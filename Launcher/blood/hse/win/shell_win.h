@@ -23,5 +23,7 @@ uint32_t hs_tell(const wchar_t *name, const uint8_t *say, size_t len);
 uint32_t hs_picture(const uint8_t *data, size_t len, uint32_t most, uint8_t *out, size_t cap);
 // The PNG inside the program's icon that is nearest to `side`.
 uint32_t hs_icon(uint32_t side, uint8_t *out, size_t cap);
+// Which Wine this is and on what, or nothing on Windows.
+uint32_t hs_wine(uint8_t *out, size_t cap);
 uint32_t hs_sign(uint64_t key, const uint8_t *hash, uint8_t *out, size_t cap);
 uint32_t hs_seal(uint32_t open, const uint8_t *data, size_t len, const uint8_t *salt, size_t salt_len, uint8_t *out, size_t cap);

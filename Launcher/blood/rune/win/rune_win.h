@@ -11,6 +11,8 @@ typedef struct {
 enum { RN_ATLAS_SIZE = 512, RN_IMAGES = 8, RN_TORCH_SEAL = 7 };
 
 void     rn_gfx_warm(void);
+// The HRESULT of what last failed on the way to a renderer.
+uint32_t rn_gfx_error(void);
 uint64_t rn_gfx_create(uint64_t hwnd, uint32_t w, uint32_t h);
 void     rn_gfx_destroy(uint64_t gfx);
 uint32_t rn_gfx_resize(uint64_t gfx, uint32_t w, uint32_t h);

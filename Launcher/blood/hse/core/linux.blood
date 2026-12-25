@@ -3,7 +3,7 @@ namespace hse.linux
 
 /// The game Steam opened this one for. Each has a Windows of its own, and only in there can the mod be reached.
 @derive(Eq)
-pub struct Host { pub within: Option<hse.Edition> = .None, pub steam: str = "" }
+pub struct Host { pub within: Option<hse.Edition> = .None, pub steam: str = "", pub wine: str = "", prefix: str = "" }
 
 const STEAMS: [str; 5] = [".local\\share\\Steam", ".steam\\steam", ".var\\app\\com.valvesoftware.Steam\\.local\\share\\Steam", ".var\\app\\com.valvesoftware.Steam\\data\\Steam", "snap\\steam\\common\\.local\\share\\Steam"]
 
@@ -14,20 +14,24 @@ pub fn drive(path: str) -> str {
 
 fn var(name: str) -> str needs { std.sys.Env } { std.sys.Env.var_non_empty(name) ?? "" }
 
-pub fn Host.read() -> Host needs { std.sys.Env, std.sys.Fs } {
-    let h: Host = Host {}
+/// Wine's own come as `\??\unix\home\ann`, or as `\??\Z:\home\ann` where there is a Z.
+fn own(name: str) -> str needs { std.sys.Env } {
+    let .Some(at) = hse.text.after(var(name), "\\??\\") else { return "" }
+    drive(hse.text.after(at, "unix") ?? at)
+}
+
+fn Host.read(wine: str) -> Host needs { std.sys.Env, std.sys.Fs } {
+    let h: Host = Host { wine: wine.clone(), prefix: own("WINECONFIGDIR") }
     for e in hse.EDITIONS { if var("SteamAppId") == e.app() { h.within = .Some(e) } }
     let places: Vec<str> = [drive(var("STEAM_COMPAT_CLIENT_INSTALL_PATH"))]
-    // It comes as `\??\unix\home\ann`, or as `\??\Z:\home\ann` where there is a Z.
-    if hse.text.after(var("WINEHOMEDIR"), "\\??\\") is .Some(home) {
-        for inside in STEAMS { places.push(hse.files.join(drive(hse.text.after(home, "unix") ?? home), inside)) }
-    }
+    let home: str = own("WINEHOMEDIR")
+    if home.len() > 0 { for inside in STEAMS { places.push(hse.files.join(home, inside)) } }
     for at in places { if h.steam.len() == 0 && hse.files.is_file(hse.files.join(at, hse.steam.SHELVES)) { h.steam = at.clone() } }
     h
 }
 
-pub fn paths() -> hse.Paths needs { std.sys.Env, std.sys.Fs } {
-    let h: Host = Host.read()
+pub fn paths(wine: str) -> hse.Paths needs { std.sys.Env, std.sys.Fs } {
+    let h: Host = Host.read(wine)
     let p: hse.Paths = hse.Paths.system()
     if h.within is .None {
         for shelf in hse.steam.shelves(h.steam) {
@@ -37,6 +41,21 @@ pub fn paths() -> hse.Paths needs { std.sys.Env, std.sys.Fs } {
     }
     p.linux = .Some(h)
     p
+}
+
+/// As the rest of Linux knows it.
+pub fn Host.native(h: Host, path: str) -> str {
+    let p: str = if hse.text.after(path, "C:\\") is .Some(inside) { hse.files.join(h.prefix, "drive_c\\$inside") } else { path.clone() }
+    (hse.text.after(p, "Z:") ?? p).replace("\\", "/")
+}
+
+pub fn Host.text(h: Host) -> str { "${h.wine}, ${if h.within is .Some(e) { "opened by Steam for ${e.title()}" } else { "not opened by Steam" }}, Steam ${if h.steam.len() > 0 { "found" } else { "not found" }}" }
+
+/// Without this the window would stay empty, and nobody could tell why.
+pub fn Host.blind(h: Host, p: hse.Paths, error: u32) needs { hse.Os, std.sys.Fs, std.sys.Clock } {
+    let what: str = "Direct3D 11 didn't start (0x${std.text.to_hex([(error >> 24).to_u8(), ((error >> 16) & 0xff).to_u8(), ((error >> 8) & 0xff).to_u8(), (error & 0xff).to_u8()])})"
+    hse.log.add(p, .Error, "$what on ${h.text()}")
+    let _ = hse.Os.MessageBoxW(0, hse.wide("$what.\n\n${if h.within is .None { "Open HSE from Steam, with Proton." } else { "Try another version of Proton." }}\n\nIf it still fails, send us this file on Discord:\n${h.native(p.log())}"), hse.wide("Half Sword Enhancer"), 0x10)
 }
 
 /// Steam doesn't open a game while something else runs in its prefix, so from in there it is up to us.

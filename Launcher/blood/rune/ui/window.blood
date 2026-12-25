@@ -21,6 +21,8 @@ pub struct Window {
     pub awake: bool = false
     pub veiled: bool = true
     pub blank: bool = true
+    /// There is no renderer to be had.
+    pub blind: bool = false
 }
 
 fn wide(s: str) -> Vec<u16> {
@@ -92,7 +94,8 @@ pub fn Window.ready(mut w: Window, mut s: Scene) -> bool needs { rune.Win } {
     if size[0] == 0 || size[1] == 0 { return false }
     if w.gfx == 0 {
         w.gfx = rune.Win.rn_gfx_create(rune.Win.rn_win_handle(w.id), size[0], size[1])
-        if w.gfx == 0 { return false }
+        w.blind = w.gfx == 0
+        if w.blind { return false }
         w.size = size
         w.blank = true
         s.dry()

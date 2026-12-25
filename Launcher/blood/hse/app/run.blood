@@ -56,7 +56,7 @@ pub fn run(move s: State, o: Opened, ear: u64) needs { rune.Win, rune.Wake, Os, 
     std.sync.Channel.release(move said)
 }
 
-fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>, lanes: Lanes, stops: Stops) needs { rune.Win, Desk, std.sys.Fs, std.sys.Clock } {
+fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>, lanes: Lanes, stops: Stops) needs { rune.Win, Os, Desk, std.sys.Fs, std.sys.Clock } {
     let u: rune.Ui<Msg> = rune.Ui { scene: rune.Scene.new(hse.theme.fonts(s.paths.linux is .Some(_)), w.scale()) }
     u.scene.hands.win = w.id
     u.scene.hands.ring = hse.theme.PARCHMENT
@@ -163,6 +163,10 @@ fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>
             if s.hearth { w.paint(mut u.scene, fire.burn(s, u.scene.size, u.scene.texts.scale, u.scene.hands.pointer), s.shadowed(), !moving) } else { w.paint(mut u.scene, [], false, false) }
             seen = true
             continue
+        }
+        if w.blind && w.veiled && s.paths.linux is .Some(h) {
+            h.blind(s.paths, rune.Win.rn_gfx_error())
+            break
         }
         w.wait(if due is .Some(t) { .Some(t - seconds()) } else { .None })
     }

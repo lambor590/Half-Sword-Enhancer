@@ -6,13 +6,14 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Clock 
 }
 
 fn start() needs { rune.Win, rune.Wake, hse.Os, hse.Desk, hse.sharecode.Rtl, hse.vault.Keys, hse.http.WinHttp, std.tasks.Tasks, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Clock } fails { hse.NoWindow } {
-    let paths: hse.Paths = if hse.Os.rn_wine() != 0 { hse.linux.paths() } else { hse.Paths.system() }
+    let paths: hse.Paths = if hse.Os.rn_wine() != 0 { hse.linux.paths(hse.process.wine()) } else { hse.Paths.system() }
     let opened: hse.Opened = hse.Opened.read()
     let .Some(ear) = hse.come_in(opened, hse.process.own(), paths) else { return }
 
     let settings: hse.Settings = hse.Settings.load(paths)
     if !settings.welcomed && hse.process.calm() { settings.calm = true }
     if paths.linux is .Some(h) {
+        hse.log.add(paths, .Info, h.text())
         // Its desktops may have no tray, and then there would be no way back.
         if settings.on_launch == .Tray { settings.on_launch = .Stay }
         settings.edition = h.within ?? settings.edition

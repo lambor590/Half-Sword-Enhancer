@@ -105,6 +105,8 @@ static void buffer_write(RnGfx *g, ID3D11Buffer *b, const void *data, size_t byt
     g->ctx->lpVtbl->Unmap(g->ctx, (ID3D11Resource *)b, 0);
 }
 
+static HRESULT error;
+
 static bool window_target(RnGfx *g) {
     Target *t = &g->window;
     DROP(t->rtv); DROP(t->tex);
@@ -126,7 +128,8 @@ static bool swapchain_make(RnGfx *g, HWND hwnd) {
     if (rn_wine()) {
         // It has no DirectComposition: the window itself is drawn on, and nothing shows through it.
         d.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
-        ok = SUCCEEDED(factory->lpVtbl->CreateSwapChainForHwnd(factory, (IUnknown *)g->dev, hwnd, &d, NULL, NULL, &g->chain));
+        error = factory->lpVtbl->CreateSwapChainForHwnd(factory, (IUnknown *)g->dev, hwnd, &d, NULL, NULL, &g->chain);
+        ok = SUCCEEDED(error);
         goto done;
     }
     if (FAILED(factory->lpVtbl->CreateSwapChainForComposition(factory, (IUnknown *)g->dev, &d, NULL, &g->chain))) goto done;
@@ -169,11 +172,13 @@ static bool pipeline_make(RnGfx *g) {
 
 static struct { HANDLE thread; ID3D11Device *dev; ID3D11DeviceContext *ctx; } early;
 
+uint32_t rn_gfx_error(void) { return (uint32_t)error; }
+
 static DWORD WINAPI device_make(void *unused) {
     static const D3D_FEATURE_LEVEL want[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
     static const D3D_DRIVER_TYPE drivers[] = { D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP };
     for (int i = 0; i < 2 && !early.dev; i++)
-        D3D11CreateDevice(NULL, drivers[i], NULL, D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS, want, 2, D3D11_SDK_VERSION, &early.dev, NULL, &early.ctx);
+        error = D3D11CreateDevice(NULL, drivers[i], NULL, D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS, want, 2, D3D11_SDK_VERSION, &early.dev, NULL, &early.ctx);
     return 0;
 }
 
