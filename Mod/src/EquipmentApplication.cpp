@@ -12,6 +12,7 @@
 
 #include "Hooks/GameHook.h"
 #include "Logger.h"
+#include "Utils/ActorUtils.h"
 #include "Utils/LoadoutPresetResolver.h"
 #include "Utils/GameClass.h"
 #include "Utils/PresetApplication.h"
@@ -928,10 +929,7 @@ namespace EquipmentApplication {
                         if (state->onComplete) state->onComplete(false);
                         return;
                     }
-                    // BeginPlay delays body setup by 1 s (0.1 with Fast Spawn), then sheaths by another 0.5 s.
-                    // Wait in game time so slow motion and pause cannot let these native timers overwrite the loadout.
-                    const float readyAge = state->npc->Fast_Spawn ? 0.9f : 1.8f;
-                    if (state->npc->GetGameTimeSinceCreation() < readyAge) {
+                    if (!ActorUtils::IsSetUpByGame(*state->npc)) {
                         QueueNPCInitialization(state);
                         return;
                     }
@@ -1129,6 +1127,9 @@ namespace EquipmentApplication {
             if (error) *error = std::move(resolveError);
             return false;
         }
+        // A player that has just appeared waits for the game to finish with it, as an NPC does.
+        if (world && IsUsableActor(player) && !ActorUtils::IsSetUpByGame(*player))
+            return ApplyNPCLoadout(world, player, loadout, error, std::move(onComplete));
         return BeginApplication(
             world, player, std::move(target), true,
             [onComplete = std::move(onComplete)](bool success) {

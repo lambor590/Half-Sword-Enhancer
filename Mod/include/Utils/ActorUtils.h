@@ -16,6 +16,13 @@
 #include "Utils/PossessState.h"
 
 namespace ActorUtils {
+    // BeginPlay sets up the body at 1 s (0.1 with Fast Spawn) and sheaths 0.5 s later, undoing the equipment and body
+    // condition set before. At 2 s (1.1) it gives a crossbow in the right hand its bolt quiver, so equipment must land
+    // before then. Game time keeps that order under slow motion and pause.
+    [[nodiscard]] inline bool IsSetUpByGame(const SDK::AWillie_BP_C& willie) {
+        return willie.GetGameTimeSinceCreation() >= (willie.Fast_Spawn ? 0.9f : 1.8f);
+    }
+
     inline SDK::AAI_BP_C* GetAIController(SDK::AWillie_BP_C* willie) {
         if (!willie) return nullptr;
         auto* controller = willie->Controller;
