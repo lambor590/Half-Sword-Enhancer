@@ -14,6 +14,8 @@ void     rn_gfx_warm(void);
 // The HRESULT of what last failed on the way to a renderer.
 uint32_t rn_gfx_error(void);
 uint64_t rn_gfx_create(uint64_t hwnd, uint32_t w, uint32_t h);
+// The name of the graphics card in use, and how long it is.
+uint32_t rn_gfx_card(uint64_t gfx, uint16_t *out, uint64_t cap);
 void     rn_gfx_destroy(uint64_t gfx);
 uint32_t rn_gfx_resize(uint64_t gfx, uint32_t w, uint32_t h);
 uint32_t rn_gfx_glyph(uint64_t gfx, uint32_t page, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t *texels);

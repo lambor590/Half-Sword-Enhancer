@@ -20,6 +20,9 @@ pub fn add(p: hse.Paths, level: Level, what: str) needs { std.sys.Fs, std.sys.Cl
     } catch { std.sys.IoError { .. } => {} }
 }
 
+/// What only the players of Linux are asked for.
+pub fn note(p: hse.Paths, level: Level, what: str) needs { std.sys.Fs, std.sys.Clock } { if p.linux is .Some(_) { add(p, level, what) } }
+
 pub fn set_aside(p: hse.Paths, path: str) needs { std.sys.Fs, std.sys.Clock } {
     let copy: str = "$path.corrupt"
     try { let _ = std.sys.Fs.copy_file(path, copy)? } catch { std.sys.IoError { .. } => return }

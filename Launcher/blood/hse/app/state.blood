@@ -77,6 +77,8 @@ pub struct State {
     pub games: [Option<Found>; 2] = [.None, .None]
     pub login: Login = Login.Out
     pub toast: Option<Toast> = .None
+    /// How many there have been.
+    pub toasts: u64 = 0
     /// The torch shows: on Home, and while it fades as another page comes.
     pub hearth: bool = true
     pub ask: Option<Ask> = .None

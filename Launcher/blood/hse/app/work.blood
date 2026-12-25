@@ -23,10 +23,12 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         .Save { settings } => { try { settings.save(b.paths)? } catch { e => tell(out, b, .NotSaved { why: Trouble.of(e) }) } }
         .News => {
             let end: std.Result<Feed, Trouble> = try { .Ok(hse.feed.fetch(b.web, b.origin, b.paths)?) } catch { e => .Err(e) }
+            if end is .Err(e) { hse.log.note(b.paths, .Warn, "Looking for releases failed: ${e.text}") }
             tell(out, b, .Published { end })
         }
         .Watch { known } => {
             let pid: Option<u32> = if known is .Some(p) && hse.process.lives(p, 0) { .Some(p) } else { hse.process.find(GAME_EXE) }
+            if (pid is .Some(_)) != (known is .Some(_)) { hse.log.note(b.paths, .Info, if pid is .Some(_) { "Half Sword is running" } else { "Half Sword has ended" }) }
             let crash: Option<Crash> = hse.process.crash()
             let live: Option<Live> = if pid is .Some(_) && crash is .None { hse.game.live() } else { .None }
             tell(out, b, .Watched { pid, crash, live })
@@ -39,7 +41,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         .Launch { edition, bin, bout } => {
             let end: std.Result<(), Trouble> = try {
                 if bout.len() > 0 { for path in [b.paths.next_bout(), b.paths.last_bout()] { try { hse.files.save(path, std.bytes.of_str(bout))? } catch { e => fail Trouble.of(e) } } }
-                if b.paths.linux is .Some(h) { h.play(edition, bin)? } else { launch(edition)? }
+                if b.paths.linux is .Some(h) { hse.log.add(b.paths, .Info, "Play: ${h.play(edition, bin)?}") } else { launch(edition)? }
                 .Ok(())
             } catch { e => .Err(e) }
             if end is .Err(_) && bout.len() > 0 { hse.files.remove(b.paths.next_bout()) }

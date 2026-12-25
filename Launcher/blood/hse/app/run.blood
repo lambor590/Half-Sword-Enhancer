@@ -68,6 +68,7 @@ fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>
     let old: bool = true
     let drawn: f64 = -1.0
     let veil: u32 = 0
+    let noted: (u64, bool) = (0, false)
     if s.torch_on() { s.torch.lit = 0.0 }
     w.act(rune.OPEN)
     let props: Option<Props> = .Some(Props.new())
@@ -118,6 +119,11 @@ fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>
             s.pasted(u.scene.pasted(), now, mut fx)
             old = true
         }
+        if s.paths.linux is .Some(_) && noted != (s.toasts, s.live()) {
+            if noted.0 != s.toasts && s.toast is .Some(t) && (t.tone == .Warning || t.tone == .Danger) { hse.log.add(s.paths, .Warn, "Told the player: ${t.title}. ${t.detail}") }
+            if noted.1 != s.live() { hse.log.add(s.paths, .Info, if s.live() { "HSE answers" } else { "HSE doesn't answer" }) }
+            noted = (s.toasts, s.live())
+        }
         s.shown = w.shown
         let toast: bool = s.toast is .Some(_)
         s.tick(u.scene.is_over("toast-banner") || u.scene.focused().starts_with("toast-"), mut fx)
@@ -151,6 +157,7 @@ fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>
                 sheet(w.gfx, rune.TORCH_SEAL, p.crest)
                 let _ = rune.Win.rn_gfx_torch_luts(w.gfx, p.smoke, p.wood)
                 w.blank = false
+                if s.paths.linux is .Some(_) { hse.log.add(s.paths, .Info, "Drawing with ${w.card()}") }
             }
             let moving: bool = old || u.scene.hands.stale || u.scene.busy || pace == .Fast
             if old {

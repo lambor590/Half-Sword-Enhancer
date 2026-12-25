@@ -200,6 +200,17 @@ uint64_t rn_gfx_create(uint64_t hwnd, uint32_t w, uint32_t h) {
     return (uint64_t)(uintptr_t)g;
 }
 
+uint32_t rn_gfx_card(uint64_t gfx, uint16_t *out, uint64_t cap) {
+    RnGfx *g = (RnGfx *)(uintptr_t)gfx;
+    IDXGIDevice1 *dxgi = NULL; IDXGIAdapter *adapter = NULL;
+    DXGI_ADAPTER_DESC d = { 0 };
+    if (g && SUCCEEDED(g->dev->lpVtbl->QueryInterface(g->dev, &IID_IDXGIDevice1, (void **)&dxgi)) && SUCCEEDED(dxgi->lpVtbl->GetAdapter(dxgi, &adapter)))
+        adapter->lpVtbl->GetDesc(adapter, &d);
+    DROP(adapter); DROP(dxgi);
+    lstrcpynW(out, d.Description, (int)cap);
+    return (uint32_t)lstrlenW(out);
+}
+
 static void target_drop(Target *t) { DROP(t->rtv); DROP(t->srv); DROP(t->tex); t->w = t->h = 0; }
 
 void rn_gfx_destroy(uint64_t gfx) {

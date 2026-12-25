@@ -58,6 +58,12 @@ pub fn Window.files(w: Window) -> Vec<str> needs { rune.Win } {
     names
 }
 
+pub fn Window.card(w: Window) -> str needs { rune.Win } {
+    let units: Vec<u16> = std.Vec.filled(128, 0u16)
+    let n: u64 = rune.Win.rn_gfx_card(w.gfx, mut units).to_u64()
+    std.utf16.utf16_to_utf8_lossy(units[0..n])
+}
+
 pub fn Window.next(mut w: Window, mut s: Scene) -> Option<Event> needs { rune.Win } {
     let e: Event = Event {}
     if rune.Win.rn_win_next(w.id, mut e) == 0 { return .None }

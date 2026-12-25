@@ -20,6 +20,7 @@ pub extern service Win {
     fn rn_gfx_warm() = "rn_gfx_warm"
     fn rn_gfx_error() -> u32 = "rn_gfx_error"
     fn rn_gfx_create(hwnd: u64, w: u32, h: u32) -> u64 = "rn_gfx_create"
+    fn rn_gfx_card(gfx: u64, mut name: [u16]) -> u32 = "rn_gfx_card"
     fn rn_gfx_destroy(gfx: u64) = "rn_gfx_destroy"
     fn rn_gfx_resize(gfx: u64, w: u32, h: u32) -> u32 = "rn_gfx_resize"
     fn rn_gfx_glyph(gfx: u64, page: u32, x: u32, y: u32, w: u32, h: u32, @ptr texels: [u8]) -> u32 = "rn_gfx_glyph"

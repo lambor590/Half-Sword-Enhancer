@@ -5,6 +5,7 @@ pub fn State.say(mut s: State, tone: Tone, title: str, detail: str) { s.post(ton
 fn State.offer(mut s: State, tone: Tone, title: str, detail: str, offer: Offer) { s.post(tone, title, detail, if offer == .Doctor && s.tab == .Doctor { .None } else { .Some(offer) }) }
 
 fn State.post(mut s: State, tone: Tone, title: str, detail: str, offer: Option<Offer>) {
+    s.toasts += 1
     let long: bool = tone == .Danger || offer == .Some(.Undo)
     s.toast = .Some(Toast { title: title.clone(), detail: detail.clone(), tone, until: s.now + (if long { 10.5 } else { 5.5 }), offer })
 }
