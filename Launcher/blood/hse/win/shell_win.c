@@ -85,8 +85,12 @@ static bool settle(HANDLE pipe, BOOL now, OVERLAPPED *o, ULONGLONG until, DWORD 
 
 uint32_t hs_ask(const wchar_t *name, const uint8_t *say, size_t len, uint8_t *out, size_t cap, uint32_t ms) {
     ULONGLONG until = GetTickCount64() + ms;
-    HANDLE pipe = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, NULL);
-    if (pipe == INVALID_HANDLE_VALUE) return 0;
+    HANDLE pipe;
+    // The mod has no pipe open for a moment after each answer.
+    for (int i = 0; (pipe = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, NULL)) == INVALID_HANDLE_VALUE; i++) {
+        if (i == 5) return 0;
+        Sleep(10);
+    }
     OVERLAPPED o = { .hEvent = CreateEventW(NULL, TRUE, FALSE, NULL) };
     DWORD n = 0, got = 0;
     bool ended = false;
