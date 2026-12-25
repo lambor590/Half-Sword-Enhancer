@@ -10,7 +10,7 @@ const KNOWN: [Stranger; 6] = [
     Stranger { file: "dxgi.dll", weight: Weight.Medium, why: "ReShade, Special K, or an overlay, may crash the game" },
     Stranger { file: "d3d11.dll", weight: Weight.Medium, why: "DirectX 11 wrapper, may crash the game" },
     Stranger { file: "d3d12.dll", weight: Weight.High, why: "DirectX 12 hook, often crashes the game" },
-    Stranger { file: "dwmapi.dll", weight: Weight.Medium, why: "UE4SS or another proxy" },
+    Stranger { file: "dwmapi.dll", weight: Weight.Medium, why: "another proxy" },
     Stranger { file: "version.dll", weight: Weight.Low, why: "DLL loader" },
     Stranger { file: "dinput8.dll", weight: Weight.Low, why: "input hook" },
 ]
@@ -24,7 +24,8 @@ pub fn strangers(bin: str) -> std.Vec<Stranger> needs { std.sys.Fs } {
     let out: std.Vec<Stranger> = std.Vec.new()
     if quarantined(bin) { out.push(Stranger { file: hse.MOD, weight: .High, why: "missing, probably quarantined by antivirus" }) }
     if hse.is_hse(hse.files.join(bin, hse.PROXY)) == .Some(false) { out.push(Stranger { file: hse.PROXY, weight: .Medium, why: "another mod, set aside while HSE is installed" }) }
-    for s in KNOWN { if hse.files.is_file(hse.files.join(bin, s.file)) { out.push(s.clone()) } }
+    let known: bool = hse.way(bin) == .Ue4ss || hse.is_hse(hse.files.join(bin, hse.OLD_PROXY)) == .Some(true)
+    for s in KNOWN { if hse.files.is_file(hse.files.join(bin, s.file)) && !(known && s.file == hse.OLD_PROXY) { out.push(s.clone()) } }
     out
 }
 

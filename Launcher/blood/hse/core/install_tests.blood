@@ -102,6 +102,22 @@ test "the winmm.dll of another mod is set aside and comes back" {
     }
 }
 
+test "the dwmapi.dll that HSE had goes, and is no conflict" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        sources()?
+        put_loader("$GAME\\dwmapi.dll", 'd', 12_000)?
+        put_bytes("$GAME\\HSEnhancer.dll", 'm', 35_000)?
+        put_bytes("$GAME\\ue4ss\\UE4SS.dll", 'U', 70_000)?
+        assert way(GAME) == .Direct && health(GAME) == .Missing && hse.doctor.strangers(GAME).len() == 0
+        install(SRC, GAME)?
+        assert health(GAME) == .Ready && !there("$GAME\\dwmapi.dll")
+        put_bytes("$GAME\\dwmapi.dll", 'D', 2_000)?
+        assert hse.doctor.strangers(GAME).len() == 0
+        std.sys.Fs.remove("$GAME\\ue4ss\\UE4SS.dll")?
+        assert hse.doctor.strangers(GAME).len() == 1
+    }
+}
+
 test "a cut short install goes back, and a committed one ends" {
     provide { std.sys.MemFs, std.sys.Clock.Fixed } {
         sources()?
