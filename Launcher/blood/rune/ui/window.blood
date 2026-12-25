@@ -69,6 +69,8 @@ pub fn Window.next(mut w: Window, mut s: Scene) -> Option<Event> needs { rune.Wi
         SCALE => s.rescale(e.a.to_f32() / 96.0)
         SHOWN => {
             w.shown = e.a != 0
+            // Opening a hidden window veils it again until its next paint.
+            w.veiled = true
             s.hands.stale = true
         }
         FOCUS => w.awake = e.a != 0
