@@ -12,6 +12,6 @@ test "the report says what is wrong and names nobody" {
         assert r.logs[0].lines == ["[ERROR] c:\\\\users\\\\<USER>\\\\z"]
         assert !r.text.contains("Ann") && r.text.contains("Health: Healthy")
         assert hse.files.is_file(hse.doctor.export(HOME, r)?)
-        assert hse.doctor.nameless("/home/ann") == "/home/<USER>"
+        assert hse.doctor.nameless("/home/ann") == "/home/<USER>" && hse.doctor.nameless("Z:\\home\\ann\\x /run/media/ann/disk") == "Z:\\home\\<USER>\\x /run/media/<USER>/disk"
     }
 }

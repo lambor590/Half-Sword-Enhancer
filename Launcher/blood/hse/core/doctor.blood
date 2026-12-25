@@ -78,7 +78,7 @@ pub struct Woes { pub file: str, pub lines: std.Vec<str> }
 @derive(Eq)
 pub struct Report { pub quarantined: bool = false, pub strangers: std.Vec<Stranger> = [], pub falls: std.Vec<Fall> = [], pub logs: std.Vec<Woes> = [], pub text: str = "" }
 
-const HOMES: [str; 4] = ["\\users\\", "/users/", "/home/", "\\documents and settings\\"]
+const HOMES: [str; 7] = ["\\users\\", "/users/", "/home/", "\\home\\", "/media/", "\\media\\", "\\documents and settings\\"]
 
 pub fn nameless(text: str) -> str {
     let low: std.Vec<u8> = std.slice.to_vec(std.bytes.of_str(text.ascii_lower_str()))
@@ -179,11 +179,11 @@ pub fn examine(p: hse.Paths, c: Case) -> Report needs { std.sys.Fs } {
         r.quarantined = quarantined(g.place.bin)
         r.strangers = strangers(g.place.bin)
     }
-    r.text = c.text(r)
+    r.text = c.text(r, if p.linux is .Some(h) { "\nLinux:     ${h.text()}" } else { "" })
     r
 }
 
-fn Case.text(c: Case, r: Report) -> str {
+fn Case.text(c: Case, r: Report, host: str) -> str {
     let (build, version, loader, health, writable, path): (str, str, str, str, bool, str) = ("Unknown", "Not installed", "None", "Unknown", false, "")
     if c.game is .Some(g) {
         if g.place.steam is .Some(s) { build = s.build.clone() }
@@ -193,7 +193,7 @@ fn Case.text(c: Case, r: Report) -> str {
         writable = g.writable
         path = "\nPath:      ${nameless(g.place.bin)}"
     }
-    let out: str = "```text\n=== Half Sword Enhancer Diagnostic Report ===\nLauncher:  v${hse.VERSION.text()} (Blood)\nEdition:   ${c.edition.title()}\nSteam ID:  $build\nHSE Mod:   $version (${c.channel.title()})\nLoader:    $loader | Health: $health | Writable: $writable$path\nWorkshop:  ${c.presets} presets | ${c.packs} active override packs | hse://=${c.links}\n"
+    let out: str = "```text\n=== Half Sword Enhancer Diagnostic Report ===\nLauncher:  v${hse.VERSION.text()} (Blood)$host\nEdition:   ${c.edition.title()}\nSteam ID:  $build\nHSE Mod:   $version (${c.channel.title()})\nLoader:    $loader | Health: $health | Writable: $writable$path\nWorkshop:  ${c.presets} presets | ${c.packs} active override packs | hse://=${c.links}\n"
     if r.strangers.len() > 0 { out.push("\n-- DLL / Loader Findings --\n") }
     for s in r.strangers { out.push("[${match s.weight { .High => "High", .Medium => "Medium", .Low => "Low" }}] ${s.file}: ${s.why}\n") }
     if r.falls.len() > 0 { out.push("\n-- Recent UE5 Crashes --\n") }
