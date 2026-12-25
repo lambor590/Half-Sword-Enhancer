@@ -1,6 +1,9 @@
 #include "Core/ModRuntimeLifecycle.h"
 
+#include <Windows.h>
+
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <condition_variable>
 #include <mutex>
@@ -20,6 +23,7 @@
 #include "Utils/DiscordPresence.h"
 #include "Utils/EquipmentApplication.h"
 #include "Utils/FreeCameraManager.h"
+#include "Utils/GameBuildInfo.h"
 #include "Utils/LauncherIpcBridge.h"
 #include "Utils/UpdateChecker.h"
 
@@ -87,8 +91,39 @@ namespace {
         ShutdownStarted();
     }
 
+    std::atomic<DWORD> noticeThread{0};
+
+    void ShowUnsupportedGameNotice() noexcept {
+        noticeThread.store(GetCurrentThreadId(), std::memory_order_release);
+        MessageBoxW(nullptr,
+                    L"This version of Half Sword is not the one Half Sword Enhancer was made for, so the mod stays "
+                    L"off and the game runs without it.\n\nUpdate Half Sword Enhancer from its launcher once a version "
+                    L"for this game update is out.",
+                    L"Half Sword Enhancer", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST);
+        noticeThread.store(0, std::memory_order_release);
+    }
+
+    // The startup worker may sit in the notice; Stop() has to close it before it can join the worker.
+    void CloseUnsupportedGameNotice() noexcept {
+        while (const DWORD thread = noticeThread.load(std::memory_order_acquire)) {
+            EnumThreadWindows(
+                thread,
+                [](HWND window, LPARAM) -> BOOL {
+                    PostMessageW(window, WM_CLOSE, 0, 0);
+                    return TRUE;
+                },
+                0);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+
     void StartWorker() noexcept {
         try {
+            if (!GameBuildInfo::IsSupportedExecutable()) {
+                FailStartup("unsupported game executable");
+                ShowUnsupportedGameNotice();
+                return;
+            }
             if (!EngineMemory::Initialize()) {
                 FailStartup("engine memory allocator signature");
                 return;
@@ -184,6 +219,7 @@ bool ModRuntimeLifecycle::Stop() noexcept {
         stopRequested.store(true, std::memory_order_release);
     }
     maintenanceWake.notify_all();
+    CloseUnsupportedGameNotice();
     if (startupWorker.joinable()) startupWorker.join();
     if (!active.load(std::memory_order_acquire)) return true;
 

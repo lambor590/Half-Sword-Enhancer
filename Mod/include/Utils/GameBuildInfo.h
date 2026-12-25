@@ -10,4 +10,5 @@ struct GameBuildInfo {
 
     static GameBuildInfo& Get();
     static void Query();
+    static bool IsSupportedExecutable() noexcept;
 };
