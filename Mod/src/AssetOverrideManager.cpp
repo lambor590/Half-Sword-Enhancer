@@ -32,7 +32,7 @@ namespace {
     constexpr std::string_view GAME_PREFIX = "/Game/Assets/";
 
     bool IsSupportedImage(const std::filesystem::path& path) {
-        auto ext = path.extension().string();
+        auto ext = PresetUtils::PathToUtf8(path.extension());
         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
             return static_cast<char>(std::tolower(c));
         });
@@ -46,9 +46,10 @@ namespace {
 
         rel.replace_extension();
         auto target = std::string(GAME_PREFIX);
-        target += rel.generic_string();
+        // string() throws at a name that the PC's own code page lacks, and HSE would not start.
+        target += PresetUtils::PathToUtf8(rel);
         target += '.';
-        target += file.stem().string();
+        target += PresetUtils::PathToUtf8(file.stem());
         return target;
     }
 
@@ -616,7 +617,7 @@ void AssetOverrideManager::LoadTextures(SDK::UWorld* world) {
         auto* texture = SDK::UKismetRenderingLibrary::ImportFileAsTexture2D(world, SDK::FString(widePath.c_str()));
         if (!texture) {
             ++next.errors;
-            g_logger.Log("Failed to import texture override: %s", file->filePath.string().c_str());
+            g_logger.Log("Failed to import texture override: %s", PresetUtils::PathToUtf8(file->filePath).c_str());
             continue;
         }
         texture->Flags = static_cast<SDK::EObjectFlags>(
