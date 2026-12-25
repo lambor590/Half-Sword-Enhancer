@@ -35,7 +35,8 @@ fn State.enrolled(mut s: State, device: str) {
 
 fn State.sign_in(mut s: State, mut fx: Fx) {
     match s.login { .Starting | .Browser { .. } | .Activating => { return }, _ => {} }
-    s.before = s.account()
+    // A failed one still has the account from before.
+    if !(s.login is .Failed { .. }) { s.before = s.account() }
     s.knocks += 1
     s.login = .Starting
     fx.jobs.push(.SignIn { id: s.knocks })

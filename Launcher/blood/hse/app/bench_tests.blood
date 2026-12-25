@@ -210,6 +210,11 @@ test "a sign-in cancelled in the browser leaves things as they were" {
     s.sign_in(mut fx)
     s.signed_in(s.knocks, .Err(Trouble { why: .Cancelled, text: "" }), mut fx)
     assert s.login is .In { account } && account.name == "Dana"
+    s.sign_in(mut fx)
+    s.signed_in(s.knocks, .Err(Trouble { text: "" }), mut fx)
+    s.sign_in(mut fx)
+    s.stop_signing(mut fx)
+    assert s.login is .In { account } && account.name == "Dana"
 }
 
 test "updating the launcher leaves an install alone" {
