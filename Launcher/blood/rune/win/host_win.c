@@ -172,7 +172,8 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     case WM_NCCALCSIZE:
         if (!wp) break;
-        if (IsZoomed(h)) {
+        // Wine takes any difference with the window for a frame, and has the desktop add its own.
+        if (IsZoomed(h) && !rn_wine()) {
             NCCALCSIZE_PARAMS *c = (NCCALCSIZE_PARAMS *)lp;
             MONITORINFO mi = { sizeof mi };
             GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
@@ -193,6 +194,12 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_GETMINMAXINFO: {
         MINMAXINFO *i = (MINMAXINFO *)lp;
         i->ptMinTrackSize = (POINT){ MulDiv(w->min_w, w->dpi, 96), MulDiv(w->min_h, w->dpi, 96) };
+        if (rn_wine()) {
+            MONITORINFO mi = { sizeof mi };
+            GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
+            i->ptMaxPosition = (POINT){ mi.rcWork.left, mi.rcWork.top };
+            i->ptMaxSize = (POINT){ mi.rcWork.right - mi.rcWork.left, mi.rcWork.bottom - mi.rcWork.top };
+        }
         return 0;
     }
     case WM_ENTERSIZEMOVE: w->sizing = true; return 0;
