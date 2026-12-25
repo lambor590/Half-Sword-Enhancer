@@ -32,8 +32,14 @@ namespace {
 
         [[nodiscard]] std::string Wait() {
             std::unique_lock lock(mutex);
-            if (!signal.wait_for(lock, PATIENCE, [this] { return done; })) return "The game isn't answering";
-            return error;
+            if (signal.wait_for(lock, PATIENCE, [this] { return done; })) return error;
+            done = true;
+            return "The game isn't answering";
+        }
+
+        [[nodiscard]] bool Awaited() {
+            const std::scoped_lock lock(mutex);
+            return !done;
         }
 
     private:
@@ -49,6 +55,8 @@ namespace {
         auto report = std::make_shared<Outcome>();
         const bool queued = GameHook::QueueAction(
             [report, work = std::forward<Work>(work)](const RuntimeContextSnapshot& runtime) mutable {
+                // A paused game keeps what it was asked, which must not all run when it resumes.
+                if (!report->Awaited()) return;
                 if (!runtime.world || !runtime.player) {
                     report->Finish(NO_PLAYER);
                     return;
