@@ -38,3 +38,17 @@ pub fn paths() -> hse.Paths needs { std.sys.Env, std.sys.Fs } {
     p.linux = .Some(h)
     p
 }
+
+/// Steam doesn't open a game while something else runs in its prefix, so from in there it is up to us.
+pub fn Host.play(h: Host, e: hse.Edition, bin: str) needs { hse.Os, std.sys.Fs } fails { hse.Trouble } {
+    if h.within != .Some(e) {
+        if !hse.process.open("winebrowser.exe", "steam://rungameid/${e.app()}", "", false) { fail hse.Trouble { text: "Couldn't open Steam." } }
+        return
+    }
+    // Wine prefers its own DLLs to those beside the game, which are what loads the mod.
+    for dll in ["winmm", "dwmapi"] { let _ = hse.registry.put("Software\\Wine\\AppDefaults\\${hse.GAME_EXE}\\DllOverrides", dll, "native,builtin") }
+    let root: str = hse.files.parent(hse.files.parent(hse.files.parent(bin)))
+    let exe: str = hse.files.join(root, "HalfSwordUE5.exe")
+    if !hse.files.is_file(exe) { exe = hse.files.join(bin, hse.GAME_EXE) }
+    if !hse.process.open(exe, "", hse.files.parent(exe), false) { fail hse.Trouble { text: "Couldn't open the game." } }
+}

@@ -341,12 +341,12 @@ pub fn State.launch(mut s: State, mut fx: Fx) {
         s.say(.Info, "Half Sword is already running", "")
         return
     }
-    if s.game() is .None {
+    let .Some(g) = s.game() else {
         s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
         s.go(.Settings)
         return
     }
-    fx.jobs.push(.Launch { edition: s.settings.edition, bout: s.prepared.clone() })
+    fx.jobs.push(.Launch { edition: s.settings.edition, bin: g.place.bin.clone(), bout: s.prepared.clone() })
 }
 
 fn State.launched(mut s: State, e: Edition, end: std.Result<(), Trouble>, mut fx: Fx) {

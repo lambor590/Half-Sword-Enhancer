@@ -36,10 +36,11 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
             if end is .Err(e) { hse.log.add(b.paths, .Error, "Changing the game's folder failed: ${e.text}") }
             tell(out, b, .Changed { what, end, seen: look(b, at) })
         }
-        .Launch { edition, bout } => {
+        .Launch { edition, bin, bout } => {
             let end: std.Result<(), Trouble> = try {
                 if bout.len() > 0 { for path in [b.paths.next_bout(), b.paths.last_bout()] { try { hse.files.save(path, std.bytes.of_str(bout))? } catch { e => fail Trouble.of(e) } } }
-                .Ok(launch(edition)?)
+                if b.paths.linux is .Some(h) { h.play(edition, bin)? } else { launch(edition)? }
+                .Ok(())
             } catch { e => .Err(e) }
             if end is .Err(_) && bout.len() > 0 { hse.files.remove(b.paths.next_bout()) }
             tell(out, b, .Launched { edition, end })

@@ -10,7 +10,7 @@ pub enum Job {
     Watch { known: Option<u32> }
     Chore { what: Chore, bin: str, at: Search }
     /// `bout` is the fight to start with, if any.
-    Launch { edition: Edition, bout: str }
+    Launch { edition: Edition, bin: str, bout: str }
     Install { id: u64, release: Release, bin: str, at: Search }
     Update { id: u64, release: LauncherRelease }
     Renew { version: Version, file: str }
