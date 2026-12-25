@@ -50,8 +50,9 @@ pub fn Paths.game_saved(p: Paths, inside: str) -> str {
 pub fn Paths.saves(p: Paths) -> str { p.game_saved("SaveGames") }
 pub fn Paths.crashes(p: Paths) -> str { p.game_saved("Crashes") }
 
-const MOVED: [(str, str); 15] = [
-    ("config.ini", "config/mod.ini"), ("imgui.ini", "config/imgui.ini"), ("launcher.toml", "config/launcher.toml"), ("account.toml", "auth/account.toml"),
+const OURS: [(str, str); 2] = [("launcher.toml", "config/launcher.toml"), ("account.toml", "auth/account.toml")]
+const MODS: [(str, str); 13] = [
+    ("config.ini", "config/mod.ini"), ("imgui.ini", "config/imgui.ini"),
     ("config_profiles", "config/profiles"), ("weapon_presets", "presets/weapons"), ("armor_presets", "presets/armor"), ("loadout_presets", "presets/loadouts"),
     ("npc_presets", "presets/npcs"), ("player_presets", "presets/players"), ("item_spawn_presets", "presets/items"), ("map_scenario_presets", "presets/scenarios"),
     ("asset_overrides", "overrides/active"), ("override_packs", "overrides/packs"), ("save_backups", "backups"),
@@ -59,18 +60,35 @@ const MOVED: [(str, str); 15] = [
 const OLD_SETTINGS: str = "launcher_config.ini"
 const DROPPED: [str; 8] = [OLD_SETTINGS, "hsenhancer.dll", "hs-enhancer.dll", "avatar.png", "launcher.log", "launcher.log.1", "logs.log", "ct-debug.log"]
 
-pub fn Paths.migrate(p: Paths) needs { std.sys.Fs, std.sys.Env } {
-    p.inherit(p.root)
-    p.gather(p.root)
-    for old in ["cache/release", "cache/experimental"] { hse.files.remove_tree(p.at(old)) }
+/// Where there may be files of older versions.
+pub fn Paths.older(p: Paths) -> Vec<str> needs { std.sys.Env } {
+    let out: Vec<str> = [p.root.clone()]
     if std.sys.Env.var_non_empty("APPDATA") is .Some(base) {
         let old: str = hse.files.join(base, APP_FOLDER)
-        if !old.eq_ignore_ascii_case(p.root) && hse.files.is_dir(old) {
-            p.inherit(old)
-            p.gather(old)
-            hse.files.remove_empty(old)
-        }
+        if !old.eq_ignore_ascii_case(p.root) { out.push(old) }
     }
+    out
+}
+
+pub fn Paths.migrate(p: Paths) needs { std.sys.Fs, std.sys.Env } {
+    for old in p.older() {
+        p.inherit(old)
+        p.gather(old)
+        hse.files.remove_empty(old)
+    }
+    for old in ["cache/release", "cache/experimental"] { hse.files.remove_tree(p.at(old)) }
+}
+
+/// Older mods only look where these files were, so they stay there until one that looks here is installed.
+pub fn Paths.migrate_mod(p: Paths, older: [str]) needs { std.sys.Fs } {
+    for old in older {
+        p.take_from(old, MODS)
+        hse.files.remove_empty(old)
+    }
+}
+
+fn Paths.take_from(p: Paths, from: str, moves: [(str, str)]) needs { std.sys.Fs } {
+    for entry in hse.files.list(from) { for (old, new) in moves { if entry.name.eq_ignore_ascii_case(old) { hse.files.merge(hse.files.join(from, entry.name), p.at(new)) } } }
 }
 
 fn Paths.inherit(p: Paths, from: str) needs { std.sys.Fs } {
@@ -80,10 +98,10 @@ fn Paths.inherit(p: Paths, from: str) needs { std.sys.Fs } {
 }
 
 fn Paths.gather(p: Paths, from: str) needs { std.sys.Fs } {
+    p.take_from(from, OURS)
     for entry in hse.files.list(from) {
         let path: str = hse.files.join(from, entry.name)
         let name: str = entry.name.ascii_lower_str()
-        for (old, new) in MOVED { if old == name { hse.files.merge(path, p.at(new)) } }
         for old in DROPPED { if old == name { hse.files.remove(path) } }
         if name == "updates" { hse.files.remove_tree(path) }
         if name == "diagnostics" && from != p.root { hse.files.merge(path, p.diagnostics()) }

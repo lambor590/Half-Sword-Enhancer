@@ -102,4 +102,4 @@ pub struct Seen {
 }
 
 @derive(Eq)
-pub struct Base { pub paths: Paths, pub exe: str, pub window: u64, pub owner: u64, pub web: hse.http.Web, pub origin: str }
+pub struct Base { pub paths: Paths, pub exe: str, pub window: u64, pub owner: u64, pub web: hse.http.Web, pub origin: str, pub older: Vec<str> }

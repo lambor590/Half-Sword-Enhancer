@@ -37,6 +37,8 @@ test "loose files of older versions move to their folders" {
         let old: str = dir.join("Half Sword Enhancer")?
         for (path, text) in [("$old\\config.ini", "old"), ("$old\\weapon_presets\\sword.ini", "blade"), ("$old\\updates\\x\\y", "u"), ("$old\\avatar.png", "a"), ("${p.root}\\cache\\release\\b\\HSEnhancer.dll", "MZ"), ("${p.root}\\config\\mod.ini", "new"), ("$old\\launcher_config.ini", "[ExperimentalUpdate]\npackage_build = b"), ("$old\\HSEnhancer.dll", "MZ"), ("${p.root}\\imgui.ini", "layout"), ("${p.root}\\Closed Test\\activation-state.bin", "state")] { put(path, text)? }
         p.migrate()
+        assert (hse.files.read_text("$old\\weapon_presets\\sword.ini") ?? "") == "blade" && hse.files.is_file("${p.root}\\imgui.ini") && hse.files.stat("$old\\avatar.png") is .None
+        p.migrate_mod(p.older())
         for (path, text) in [(p.mod_config(), "new"), (p.at("config/imgui.ini"), "layout"), (p.activation(), "state"), (p.at("presets/weapons/sword.ini"), "blade"), ("$old\\config.ini", "old")] { assert (hse.files.read_text(path) ?? "") == text }
         assert Settings.parse(hse.files.read_text(p.settings()) ?? "") == .Some(Settings { channel: .ClosedTest, experimental_build: "b" })
         for gone in ["$old\\updates", "$old\\launcher_config.ini", "$old\\HSEnhancer.dll", "$old\\avatar.png", "$old\\weapon_presets", "${p.root}\\imgui.ini", "${p.root}\\cache\\release"] { assert hse.files.stat(gone) is .None }

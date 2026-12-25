@@ -9,7 +9,7 @@ pub fn run(move s: State, o: Opened, ear: u64) needs { rune.Win, rune.Wake, Os, 
     let at: Option<rune.Bounds> = if s.settings.bounds is .Some(b) { .Some(rune.Bounds { x: b.x, y: b.y, w: b.w, h: b.h, maximized: b.maximized }) } else { .None }
     let w: rune.Window = rune.window(TITLE, at, (1080, 680), (820, 520))
     if w.id == 0 { fail NoWindow {} }
-    let base: Base = Base { paths: s.paths.clone(), exe: hse.process.own(), window: w.id, owner: rune.Win.rn_win_handle(w.id), web: hse.http.Web.open("HalfSwordEnhancer-Launcher/${VERSION.text()}"), origin: hse.feed.HOME.clone() }
+    let base: Base = Base { paths: s.paths.clone(), exe: hse.process.own(), window: w.id, owner: rune.Win.rn_win_handle(w.id), web: hse.http.Web.open("HalfSwordEnhancer-Launcher/${VERSION.text()}"), origin: hse.feed.HOME.clone(), older: s.paths.older() }
     s.linux = Os.rn_wine() != 0
     let stops: Stops = Stops { works: std.sync.Atomic.new(0u64), renewals: std.sync.Atomic.new(0u64), logins: std.sync.Atomic.new(0u64) }
     let said: std.sync.Channel<Msg> = std.sync.Channel.new<Msg>(0)

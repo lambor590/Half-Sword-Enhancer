@@ -32,7 +32,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
             tell(out, b, .Watched { pid, crash, live })
         }
         .Chore { what, bin, at } => {
-            let end: std.Result<(), Trouble> = try { .Ok(what.run(bin)?) } catch { e => .Err(e) }
+            let end: std.Result<(), Trouble> = try { .Ok(what.run(bin, b)?) } catch { e => .Err(e) }
             if end is .Err(e) { hse.log.add(b.paths, .Error, "Changing the game's folder failed: ${e.text}") }
             tell(out, b, .Changed { what, end, seen: look(b, at) })
         }
@@ -47,7 +47,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         .Install { id, release, bin, at } => {
             let end: std.Result<str, Trouble> = try {
                 let done: str = download(id, release, bin, b, out, stops)?
-                stays(bin)?
+                finish(bin, b)?
                 .Ok(done)
             } catch { e => .Err(e) }
             if end is .Err(e) && e.why != .Cancelled { hse.log.add(b.paths, .Error, "Install failed: ${e.text}") }
@@ -126,7 +126,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
                 if Os.rn_wine() != 0 { fail Trouble { text: "On Linux, Closed Test has its own client." } }
                 let wanted: hse.oath.SignedBuild = if known is .Some(k) { k.clone() } else { hse.oathloom.newest(b, branch)? }
                 install_test(id, wanted, bin, b, out, stops)?
-                stays(bin)?
+                finish(bin, b)?
                 build = wanted.build
                 .Ok("Installed Build #$build")
             } catch { e => .Err(e) }
@@ -182,7 +182,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
     }
 }
 
-fn Chore.run(c: Chore, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+fn Chore.run(c: Chore, bin: str, b: Base) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
     match c {
         .Vanilla => set_vanilla(bin, true)?
         .Enhance => set_vanilla(bin, false)?
@@ -191,15 +191,16 @@ fn Chore.run(c: Chore, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Tro
         .Kept { package } => {
             if !package.sound() { fail Trouble { why: .Unverified, text: "The download of v${package.version.text()} is damaged. Download it again." } }
             install(package.dir, bin)?
-            stays(bin)?
+            finish(bin, b)?
         }
     }
 }
 
-/// An antivirus takes its time to remove what has just been written.
-fn stays(bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+fn finish(bin: str, b: Base) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    // An antivirus takes its time to remove what has just been written.
     std.time.sleep(std.time.millis(300))
     if hse.doctor.quarantined(bin) { fail Trouble { why: .Blocked, text: "HSEnhancer.dll vanished after the install" } }
+    b.paths.migrate_mod(b.older)
 }
 
 fn steam_folder() -> str needs { Os, std.sys.Fs } {
