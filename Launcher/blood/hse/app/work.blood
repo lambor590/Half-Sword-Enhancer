@@ -27,7 +27,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         }
         .Watch { known } => {
             let pid: Option<u32> = if known is .Some(p) && hse.process.lives(p, 0) { .Some(p) } else { hse.process.find(GAME_EXE) }
-            let crash: Option<Crash> = hse.process.crash(pid)
+            let crash: Option<Crash> = hse.process.crash()
             let live: Option<Live> = if pid is .Some(_) && crash is .None { hse.game.live() } else { .None }
             tell(out, b, .Watched { pid, crash, live })
         }

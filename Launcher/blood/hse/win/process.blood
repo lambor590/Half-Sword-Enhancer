@@ -1,6 +1,9 @@
 namespace hse.process
 
-pub fn find(exe: str) -> Option<u32> needs { hse.Os } {
+pub fn find(exe: str) -> Option<u32> needs { hse.Os } { seek(exe, 0) }
+
+/// With a `pid`, only that one.
+fn seek(exe: str, pid: u32) -> Option<u32> needs { hse.Os } {
     let list: u64 = hse.Os.CreateToolhelp32Snapshot(2, 0)
     if list == hse.NO_FILE { return .None }
     defer { let _ = hse.Os.CloseHandle(list) }
@@ -10,7 +13,7 @@ pub fn find(exe: str) -> Option<u32> needs { hse.Os } {
     entry[0] = 568
     let more: bool = hse.Os.Process32FirstW(list, mut entry) != 0
     while more {
-        if named(entry, want) { return .Some(entry[2]) }
+        if named(entry, want) && (pid == 0 || entry[2] == pid) { return .Some(entry[2]) }
         more = hse.Os.Process32NextW(list, mut entry) != 0
     }
     .None
@@ -52,7 +55,9 @@ pub fn end(pid: u32) -> bool needs { hse.Os } {
     done
 }
 
-pub fn crash(game: Option<u32>) -> Option<hse.Crash> needs { hse.Os } {
+const REPORTER: str = "CrashReportClient.exe"
+
+pub fn crash() -> Option<hse.Crash> needs { hse.Os } {
     let units: Vec<u16> = std.Vec.filled(256, 0u16)
     let at: u64 = 0
     // Windows may come and go meanwhile, so it doesn't go round for ever.
@@ -63,11 +68,11 @@ pub fn crash(game: Option<u32>) -> Option<hse.Crash> needs { hse.Os } {
         let n: i32 = hse.Os.GetWindowTextW(at, mut units, 256)
         if n < 11 { continue }
         let title: str = hse.narrow(units)
-        let ours: bool = hse.text.has_fold(title, "halfswordue5")
         if !hse.text.has_fold(title, "fatal error") && !hse.text.has_fold(title, "lowlevelfatalerror") && !hse.text.has_fold(title, "ue-halfswordue5") { continue }
         let pid: u32 = 0
         let _ = hse.Os.GetWindowThreadProcessId(at, mut pid)
-        if ours || game is .None || (if game is .Some(g) { g == pid } else { false }) { return .Some(hse.Crash { pid, title }) }
+        // A browser that shows the error has it in its title too.
+        if seek(hse.GAME_EXE, pid) is .Some(_) || seek(REPORTER, pid) is .Some(_) { return .Some(hse.Crash { pid, title }) }
     }
     .None
 }

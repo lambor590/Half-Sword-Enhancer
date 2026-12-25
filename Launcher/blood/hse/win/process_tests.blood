@@ -4,6 +4,7 @@ test "reads what Windows says of itself" {
     provide { hse.Os } {
         assert hse.process.find("Explorer.EXE") is .Some(_)
         assert hse.process.find("no such program.exe") is .None
+        assert hse.process.seek("Explorer.EXE", hse.Os.GetCurrentProcessId()) is .None
         assert !hse.process.lives(0, 0)
         assert hse.process.lives(hse.Os.GetCurrentProcessId(), 0)
         let shell: Option<(hse.Version, str)> = hse.process.version("C:\\Windows\\explorer.exe")
