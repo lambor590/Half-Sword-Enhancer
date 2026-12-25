@@ -218,13 +218,8 @@ fn launch(e: Edition) needs { Os, std.sys.Fs } fails { Trouble } {
 
 fn look(b: Base, at: Search) -> Seen needs { Os, std.sys.Fs } {
     let s: Seen = Seen { links: hse.links.are_ours(b.exe), enrolled: hse.files.is_file(b.paths.activation()), packages: [b.paths.on_disk(.Stable), b.paths.on_disk(.Experimental)] }
-    let steam: str = steam_folder()
-    let libraries: Vec<str> = []
-    if steam.len() > 0 {
-        if hse.files.read_text(hse.files.join(steam, "steamapps\\libraryfolders.vdf")) is .Some(vdf) { libraries = hse.steam.libraries(vdf) }
-        if !libraries.contains(steam) { libraries.push(steam) }
-    }
-    let places: [Option<GamePlace>; 2] = hse.steam.games(libraries, at.folders)
+    let steam: str = if b.paths.linux is .Some(h) { h.steam.clone() } else { steam_folder() }
+    let places: [Option<GamePlace>; 2] = hse.steam.games(hse.steam.shelves(steam), at.folders)
     for i in 0..2 {
         let .Some(place) = places[i] else { continue }
         let bin: str = place.bin.clone()

@@ -51,12 +51,22 @@ pub fn libraries(vdf: str) -> std.Vec<str> {
     for line in std.text.lines(vdf) {
         if pair(line) is .Some((key, value)) {
             if key == "path" && value.len() > 0 {
-                let path: str = tidy(value)
+                let path: str = hse.linux.drive(value)
                 if !out.contains(path) { out.push(path) }
             }
         }
     }
     out
+}
+
+pub const SHELVES: str = "steamapps\\libraryfolders.vdf"
+
+/// The libraries of the Steam in `dir`, which is one itself.
+pub fn shelves(dir: str) -> std.Vec<str> needs { std.sys.Fs } {
+    if dir.len() == 0 { return [] }
+    let all: std.Vec<str> = if hse.files.read_text(hse.files.join(dir, SHELVES)) is .Some(vdf) { libraries(vdf) } else { [] }
+    if !all.contains(dir) { all.push(dir.clone()) }
+    all
 }
 
 pub fn manifest(acf: str) -> Option<hse.SteamBuild> {

@@ -4,7 +4,7 @@ pub const APP_FOLDER: str = "Half Sword Enhancer"
 pub const LAUNCHER_EXE: str = "HSEnhancerLauncher.exe"
 
 @derive(Eq)
-pub struct Paths { pub root: str }
+pub struct Paths { pub root: str, pub linux: Option<hse.linux.Host> = .None }
 
 pub fn Paths.system() -> Paths needs { std.sys.Env } { Paths { root: hse.files.join(std.sys.Env.var_non_empty("LOCALAPPDATA") ?? ".", APP_FOLDER) } }
 

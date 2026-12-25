@@ -30,3 +30,19 @@ test "both editions are found, and the player's folder wins" {
         assert edition_of("L:/steamapps/common/half sword demo") == .Demo
     }
 }
+
+test "the Steam of Linux is found from inside Wine" {
+    let home: str = "Z:\\home\\ann\\.local\\share"
+    provide { std.sys.MemFs, std.sys.Env.Fixed(std.sys.EnvMap.from([("LOCALAPPDATA", "C:\\local"), ("WINEHOMEDIR", "\\??\\unix\\home\\ann")])?) } {
+        assert hse.linux.paths() == hse.Paths { root: "C:\\local\\Half Sword Enhancer", linux: .Some(hse.linux.Host {}) }
+        hse.files.save("$home\\Steam\\steamapps\\libraryfolders.vdf", std.bytes.of_str("\"path\" \"/mnt/games\"\n"))?
+        std.sys.Fs.make_dir_all("Z:\\mnt\\games\\steamapps\\compatdata\\2397300\\pfx\\drive_c\\users\\steamuser\\AppData\\Local")?
+        let p: hse.Paths = hse.linux.paths()
+        assert p.root == "Z:\\mnt\\games\\steamapps\\compatdata\\2397300\\pfx\\drive_c\\users\\steamuser\\AppData\\Local\\Half Sword Enhancer"
+        assert shelves("$home\\Steam") == ["Z:\\mnt\\games", "$home\\Steam"]
+    }
+    provide { std.sys.MemFs, std.sys.Env.Fixed(std.sys.EnvMap.from([("LOCALAPPDATA", "C:\\local"), ("SteamAppId", "2642680"), ("STEAM_COMPAT_CLIENT_INSTALL_PATH", "/home/ann/.local/share/Steam")])?) } {
+        hse.files.save("$home\\Steam\\steamapps\\libraryfolders.vdf", [])?
+        assert hse.linux.paths() == hse.Paths { root: "C:\\local\\Half Sword Enhancer", linux: .Some(hse.linux.Host { within: .Some(.Demo), steam: "$home\\Steam" }) }
+    }
+}

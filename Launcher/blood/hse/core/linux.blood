@@ -1,0 +1,40 @@
+/// On Linux everything goes through Wine, which has all of the PC in its drive Z.
+namespace hse.linux
+
+/// The game Steam opened this one for. Each has a Windows of its own, and only in there can the mod be reached.
+@derive(Eq)
+pub struct Host { pub within: Option<hse.Edition> = .None, pub steam: str = "" }
+
+const STEAMS: [str; 5] = [".local\\share\\Steam", ".steam\\steam", ".var\\app\\com.valvesoftware.Steam\\.local\\share\\Steam", ".var\\app\\com.valvesoftware.Steam\\data\\Steam", "snap\\steam\\common\\.local\\share\\Steam"]
+
+pub fn drive(path: str) -> str {
+    let p: str = hse.steam.tidy(path)
+    if p.starts_with("\\") && !p.starts_with("\\\\") { "Z:$p" } else { p }
+}
+
+fn var(name: str) -> str needs { std.sys.Env } { std.sys.Env.var_non_empty(name) ?? "" }
+
+pub fn Host.read() -> Host needs { std.sys.Env, std.sys.Fs } {
+    let h: Host = Host {}
+    for e in hse.EDITIONS { if var("SteamAppId") == e.app() { h.within = .Some(e) } }
+    let places: Vec<str> = [drive(var("STEAM_COMPAT_CLIENT_INSTALL_PATH"))]
+    // It comes as `\??\unix\home\ann`, or as `\??\Z:\home\ann` where there is a Z.
+    if hse.text.after(var("WINEHOMEDIR"), "\\??\\") is .Some(home) {
+        for inside in STEAMS { places.push(hse.files.join(drive(hse.text.after(home, "unix") ?? home), inside)) }
+    }
+    for at in places { if h.steam.len() == 0 && hse.files.is_file(hse.files.join(at, hse.steam.SHELVES)) { h.steam = at.clone() } }
+    h
+}
+
+pub fn paths() -> hse.Paths needs { std.sys.Env, std.sys.Fs } {
+    let h: Host = Host.read()
+    let p: hse.Paths = hse.Paths.system()
+    if h.within is .None {
+        for shelf in hse.steam.shelves(h.steam) {
+            let theirs: str = hse.files.join(shelf, "steamapps\\compatdata\\${hse.Edition.Full.app()}\\pfx\\drive_c\\users\\steamuser\\AppData\\Local")
+            if hse.files.is_dir(theirs) { p.root = hse.files.join(theirs, hse.APP_FOLDER) }
+        }
+    }
+    p.linux = .Some(h)
+    p
+}
