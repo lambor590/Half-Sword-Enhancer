@@ -11,6 +11,8 @@ pub shareable extern service Os {
     fn OpenProcess(access: u32, inherit: i32, pid: u32) -> u64 = "OpenProcess"
     fn TerminateProcess(process: u64, code: u32) -> i32 = "TerminateProcess"
     fn WaitForSingleObject(handle: u64, ms: u32) -> u32 = "WaitForSingleObject"
+    fn OpenEventW(access: u32, inherit: i32, @ptr name: [u16]) -> u64 = "OpenEventW"
+    fn SetEvent(event: u64) -> i32 = "SetEvent"
     fn CloseHandle(handle: u64) -> i32 = "CloseHandle"
     fn GetCurrentProcessId() -> u32 = "GetCurrentProcessId"
     fn GetModuleFileNameW(module: u64, @ptr mut path: [u16], cap: u32) -> u32 = "GetModuleFileNameW"

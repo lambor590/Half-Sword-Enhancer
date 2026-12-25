@@ -5,9 +5,13 @@ pub struct Opened {
     pub link: str = ""
     pub after: u32 = 0
     pub installer: str = ""
+    pub confirm: str = ""
     pub portable: bool = false
     pub uninstall: bool = false
 }
+
+const CONFIRMED: str = "Local\\HalfSwordEnhancer.SelfUpdate.Confirmed."
+const EVENT_MODIFY_STATE: u32 = 2
 
 /// A link comes from any web page, so nothing after it counts.
 fn Opened.parse(args: [str]) -> Opened {
@@ -23,6 +27,7 @@ fn Opened.parse(args: [str]) -> Opened {
             "--uninstall" => o.uninstall = true
             "--wait-pid" => { if i + 1 < args.len() { o.after = (hse.text.number(args[i + 1]) ?? 0).to_u32() }; i += 1 }
             "--cleanup-installer" => { if i + 1 < args.len() { o.installer = args[i + 1].clone() }; i += 1 }
+            "--hse-confirm-update" => { if i + 5 < args.len() && args[i + 3].starts_with(CONFIRMED) { o.confirm = args[i + 3].clone() }; i += 5 }
             _ => {}
         }
         i += 1
@@ -81,7 +86,16 @@ pub fn uninstall_self(exe: str, p: Paths) needs { Os, Desk, std.sys.Fs } {
     let _ = hse.process.open("cmd.exe", "/C ping 127.0.0.1 -n 2 > NUL & del /F /Q \"$exe\" & rmdir \"${p.app()}\"", "", true)
 }
 
+/// The C++ experimental launcher puts itself back unless what it updated to sets this event.
+fn confirm(event: str) needs { Os } {
+    let handle: u64 = Os.OpenEventW(EVENT_MODIFY_STATE, 0, wide(event))
+    if handle == 0 { return }
+    let _ = Os.SetEvent(handle)
+    let _ = Os.CloseHandle(handle)
+}
+
 pub fn come_in(o: Opened, exe: str, p: Paths) -> Option<u64> needs { Os, Desk, std.sys.Fs, std.sys.Env } {
+    if o.confirm.len() > 0 { confirm(o.confirm) }
     if o.uninstall {
         uninstall_self(exe, p)
         return .None
@@ -134,4 +148,11 @@ test "a link is the last thing heard" {
     let o: Opened = Opened.parse(["--wait-pid", "42", "--cleanup-installer", "C:\\a b.exe", "hse://open/home", "--uninstall"])
     assert o == Opened { link: "hse://open/home", after: 42, installer: "C:\\a b.exe" }
     assert Opened.parse(["--uninstall"]).uninstall && Opened.parse(["--wait-pid"]).after == 0
+}
+
+test "the experimental launcher's update is confirmed by its own event only" {
+    let event: str = "${CONFIRMED}42.abc"
+    assert Opened.parse(["--hse-confirm-update", "1.0.0", "b1", event.clone(), "C:\\staging", "42"]) == Opened { confirm: event.clone() }
+    assert Opened.parse(["--hse-confirm-update", "1.0.0", "b1", "Local\\Other", "C:\\staging", "42"]).confirm == ""
+    assert Opened.parse(["--hse-confirm-update", "1.0.0", "b1", event]).confirm == ""
 }
