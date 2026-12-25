@@ -46,7 +46,7 @@ fn State.mod_lines(s: State, r: Ready) -> Vec<Line> {
         out.push(Line { order: .Vanilla, group: LAUNCH, title: if vanilla { "Switch to HSE" } else { "Switch to Vanilla" }, also: "toggle mod enhancer vanilla" })
     }
     if !s.busy() {
-        let (locked, done, member) = (s.locked_out(), s.up_to_date(r), s.account() is .Some(_))
+        let (locked, done, member) = (s.locked_out(), s.up_to_date(r), s.account() is .Some(_) && !s.unenrolled())
         let title: str = if locked { if member { "Check Closed Test Access" } else { "Sign in with Discord" } } else if done { "Reinstall or Switch Version" } else { "Install or Update HSE" }
         let detail: str = if s.game() is .None { "Half Sword not found" }
             else if s.install_blocked() is .Some(why) { why }

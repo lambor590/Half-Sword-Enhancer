@@ -144,7 +144,7 @@ fn signing_in(mut u: rune.Ui<hse.Msg>, stage: str, can_reopen: bool) {
 }
 
 fn signed_in(mut u: rune.Ui<hse.Msg>, s: hse.State, a: hse.Account) {
-    let open: bool = a.closed_test != .None
+    let open: bool = s.closed_test_open()
     u.el(rune.El { col: true, wide: 1.0, gap: 5.0 }) { mut u =>
         u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
             u.el(rune.El { grow: 1.0, min_w: 0.0, gap: 8.0, align: .Center }) { mut u =>
@@ -159,6 +159,6 @@ fn signed_in(mut u: rune.Ui<hse.Msg>, s: hse.State, a: hse.Account) {
             if !s.asks(.SignOut) { hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-refresh", label: "Re-verify", icon: hse.icons.REFRESH }, .Reverify) }
             hse.parts.ask_link(mut u, s, .SignOut, "Sign out", "Sign out")
         }
-        if !open { u.text("For Closed Test, link Patreon or Ko-fi in Discord.", hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM)) }
+        if !open { u.text(if s.unenrolled() { "Re-verify to use Closed Test on this PC." } else { "For Closed Test, link Patreon or Ko-fi in Discord." }, hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM)) }
     }
 }

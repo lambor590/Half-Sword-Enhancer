@@ -82,6 +82,7 @@ pub struct State {
     pub ask: Option<Ask> = .None
     pub update: LauncherUpdate = LauncherUpdate.None
     pub links: bool = false
+    pub linux: bool = false
     pub maximized: bool = false
     pub now: f64 = 0.0
     pub shown: bool = true
@@ -233,7 +234,10 @@ pub fn State.shadowed(s: State) -> bool {
     s.torch.dim(s.now) > 0.001 || s.torch.phase(s.now) < 0.999
 }
 pub fn State.asks(s: State, a: Ask) -> bool { if s.ask is .Some(now) { now == a } else { false } }
-pub fn State.closed_test_open(s: State) -> bool { if s.login is .In { account } { account.closed_test != .None } else { false } }
+/// The role isn't enough: this PC has to be enrolled too, except on Linux, which has its own client.
+pub fn State.closed_test_open(s: State) -> bool { if s.login is .In { account } { account.closed_test == .Active || s.linux && account.closed_test == .Eligible } else { false } }
+/// Has the role, and only has to sign in again to enroll this PC.
+pub fn State.unenrolled(s: State) -> bool { if s.login is .In { account } { account.closed_test == .Eligible && !s.linux } else { false } }
 
 pub fn State.compatibility(s: State) -> Compatibility {
     if s.news == .Done || s.feed.support[s.settings.edition.at()] is .Some(_) { return s.feed.compatibility(s.settings.edition, s.build()) }

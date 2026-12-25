@@ -25,12 +25,23 @@ fn State.become(mut s: State, a: Account, mut fx: Fx) {
 }
 
 fn State.enrolled(mut s: State, device: str) {
-    if device.len() == 0 { return }
+    if device.len() == 0 {
+        s.lapse()
+        return
+    }
     let a: Account = s.account() ?? Account {}
     a.device = device.clone()
     a.closed_test = .Active
     a.uploads = true
     match s.login { .In { .. } | .Out => s.login = .In { account: a }, _ => {} }
+}
+
+fn State.lapse(mut s: State) {
+    let .Some(a) = s.account() else { return }
+    if a.closed_test != .Active { return }
+    a.device = ""
+    a.closed_test = .Eligible
+    s.login = .In { account: a }
 }
 
 fn State.sign_in(mut s: State, mut fx: Fx) {
@@ -88,8 +99,18 @@ fn State.met(mut s: State, asked: bool, end: std.Result<Account, Trouble>, mut f
     // Whoever signed out meanwhile stays out.
     let .Some(was) = s.account() else { return }
     match end {
-        .Ok(a) => {
+        .Ok(it) => {
+            let a: Account = it.clone()
+            // The server knows about the role, and only this PC whether it is still enrolled.
+            if a.closed_test != .None {
+                a.closed_test = if was.closed_test == .Active { .Active } else { .Eligible }
+                a.device = was.device.clone()
+            }
             if a != was { s.become(a, mut fx) }
+            if asked && s.unenrolled() {
+                s.sign_in(mut fx)
+                return
+            }
             if asked { s.say(.Success, if a.closed_test != .None { "Closed Test unlocked" } else { "No Closed Test role found" }, "") }
         }
         .Err(e) => {

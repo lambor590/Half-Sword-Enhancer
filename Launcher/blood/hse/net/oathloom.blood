@@ -106,7 +106,7 @@ pub fn me(b: hse.Base, a: hse.Account) -> hse.Account needs { hse.http.WinHttp, 
     try {
         let c: std.json.Cursor = std.json.Cursor.new(json)
         learn(mut out, c)?
-        if c.opt_bool("closed_test")? is .Some(open) { out.closed_test = if !open { .None } else if a.closed_test == .Active { .Active } else { .Eligible } }
+        if c.opt_bool("closed_test")? is .Some(open) { out.closed_test = if open { .Eligible } else { .None } }
     } catch { std.json.Bad { .. } => fail unread("profile") }
     out
 }
@@ -145,7 +145,6 @@ fn lease(b: hse.Base, key: hse.vault.DeviceKey, public: [u8], mut d: hse.oath.De
     let nonce: Vec<u8> = hse.vault.random(32)?
     let first: str = std.enc.base64_str(key.sign(hse.oath.challenge_proof(d.id, nonce))?, .Standard)
     let r: hse.http.Reply = post(b, "/device-proof-challenges", "{\"device_id\":${q(hse.oath.uuid_text(d.id))},\"request_nonce\":${q(std.enc.base64_str(nonce, .UrlNoPad))},\"signature\":${q(first)}}")?
-    if r.status == 401 { fail hse.Trouble { text: "Sign-in expired. Sign in again." } }
     let json: Vec<u8> = good(move r)?
     try {
         let c: std.json.Cursor = std.json.Cursor.new(json)
@@ -172,7 +171,7 @@ pub fn pass(b: hse.Base, build: u64) -> str needs { hse.http.WinHttp, std.sys.Cl
     let key: hse.vault.DeviceKey = hse.vault.device_key(true)?
     defer key.close()
     let public: Vec<u8> = key.public()?
-    let .Some(d) = hse.vault.load(b.paths, public)? else { fail hse.Trouble { text: "Sign in with Discord first." } }
+    let .Some(d) = hse.vault.load(b.paths, public)? else { fail hse.Trouble { why: .NoAccess, text: "This PC is not enrolled" } }
     let l: Leased = again(b, d, build)? ?? lease(b, key, public, mut d, build)?
     d.token = hse.oath.base64url(l.token)?
     d.generation = l.generation

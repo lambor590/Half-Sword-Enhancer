@@ -215,7 +215,7 @@ fn State.readiness(s: State) -> Ready {
     if testing && !s.closed_test_open() {
         let newest: u64 = s.newest_test()
         let day: str = s.newest_test_day()
-        return Ready { checks, light: 5.6, phase: .Locked, headline: if newest > 0 { "Build #$newest" } else { "Closed Test" }, line: if day.len() > 0 { hse.text.day(day) } else { "Supporter early access" }, action: if s.login is .In { .. } { "Check access in Settings" } else { "Sign in with Discord" }, deed: .SignIn, instead: version }
+        return Ready { checks, light: 5.6, phase: .Locked, headline: if newest > 0 { "Build #$newest" } else { "Closed Test" }, line: if day.len() > 0 { hse.text.day(day) } else { "Supporter early access" }, action: if s.login is .In { .. } && !s.unenrolled() { "Check access in Settings" } else { "Sign in with Discord" }, deed: .SignIn, instead: version }
     }
     if s.health() == .Some(.Missing) {
         if demo { return Ready { checks, light: 5.2, phase: .Offer, headline: "Half Sword Demo", action: PLAY } }

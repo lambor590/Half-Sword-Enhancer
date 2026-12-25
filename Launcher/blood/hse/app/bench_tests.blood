@@ -227,3 +227,27 @@ test "updating the launcher leaves an install alone" {
     s.installed(1, .Full, 0, .Ok("HSE"), Seen {}, mut fx)
     assert s.work is .None && s.toast is .Some(_)
 }
+
+test "a PC that is no longer enrolled for the closed test asks to sign in" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.settings.channel = .ClosedTest
+    let dana: Account = Account { name: "Dana", session: "sealed", device: "d", closed_test: .Active }
+    s.login = .In { account: dana.clone() }
+    let seen: Seen = Seen { enrolled: true, games: [.Some(Found { place: GamePlace { edition: .Full, bin: "C:\\g", steam: .None }, health: .Ready, way: .Direct, writable: true }), .None] }
+    s.saw(seen)
+    assert s.closed_test_open()
+    seen.enrolled = false
+    s.saw(seen)
+    assert !s.closed_test_open() && s.unenrolled() && s.ready().action == "Sign in with Discord"
+    dana.closed_test = .Eligible
+    s.met(false, .Ok(dana.clone()), mut fx)
+    assert s.unenrolled() && s.login is .In { .. }
+    s.met(true, .Ok(dana.clone()), mut fx)
+    assert s.login is .Starting
+    s.login = .In { account: Account { name: "Dana", session: "sealed" } }
+    s.met(true, .Ok(dana.clone()), mut fx)
+    assert s.login is .Starting
+    s.linux = true
+    s.login = .In { account: dana }
+    assert s.closed_test_open() && !s.unenrolled()
+}

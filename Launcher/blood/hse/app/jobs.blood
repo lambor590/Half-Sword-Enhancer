@@ -97,6 +97,8 @@ pub struct Seen {
     pub links: bool = false
     pub quarantine: bool = false
     pub strangers: bool = false
+    /// The keys of this PC for the closed test are here.
+    pub enrolled: bool = false
 }
 
 @derive(Eq)

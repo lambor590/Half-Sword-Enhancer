@@ -216,7 +216,7 @@ fn launch(e: Edition) needs { Os, std.sys.Fs } fails { Trouble } {
 }
 
 fn look(b: Base, at: Search) -> Seen needs { Os, std.sys.Fs } {
-    let s: Seen = Seen { links: hse.links.are_ours(b.exe), packages: [b.paths.on_disk(.Stable), b.paths.on_disk(.Experimental)] }
+    let s: Seen = Seen { links: hse.links.are_ours(b.exe), enrolled: hse.files.is_file(b.paths.activation()), packages: [b.paths.on_disk(.Stable), b.paths.on_disk(.Experimental)] }
     let steam: str = steam_folder()
     let libraries: Vec<str> = []
     if steam.len() > 0 {
