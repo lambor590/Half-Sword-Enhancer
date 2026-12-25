@@ -123,6 +123,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         .InstallTest { id, known, branch, bin, at } => {
             let build: u64 = 0
             let end: std.Result<str, Trouble> = try {
+                if Os.rn_wine() != 0 { fail Trouble { text: "On Linux, Closed Test has its own client." } }
                 let wanted: hse.oath.SignedBuild = if known is .Some(k) { k.clone() } else { hse.oathloom.newest(b, branch)? }
                 install_test(id, wanted, bin, b, out, stops)?
                 stays(bin)?
@@ -312,7 +313,13 @@ fn sign_in(id: u64, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> Account n
         }
         tell(out, b, .SigningIn { id, login: .Activating })
         let (account, tester): (Account, bool) = hse.oathloom.finish(b, door, code)?
-        return if tester { hse.oathloom.enroll(b, door, account)? } else { account }
+        if !tester { return account }
+        // An account has a single device, and the mod only trusts the one of its own Linux client.
+        if Os.rn_wine() != 0 {
+            account.closed_test = .Eligible
+            return account
+        }
+        return hse.oathloom.enroll(b, door, account)?
     }
     fail Trouble { text: "Sign-in timed out." }
 }

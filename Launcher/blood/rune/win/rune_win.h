@@ -39,6 +39,7 @@ enum { RN_MOVE = 1, RN_LEAVE, RN_DOWN, RN_UP, RN_LOST, RN_WHEEL, RN_KEY, RN_CHAR
 enum { RN_CENTER = 1, RN_MAXIMIZED = 2 };
 enum { RN_DO_OPEN = 1, RN_DO_UNVEIL, RN_DO_HIDE, RN_DO_MINIMIZE, RN_DO_MAXIMIZE, RN_DO_TRAY, RN_DO_QUIT };
 
+uint32_t rn_wine(void);
 uint64_t rn_win_make(const uint16_t *title, int32_t x, int32_t y, uint32_t w, uint32_t h, uint32_t min_w, uint32_t min_h, uint32_t flags);
 uint64_t rn_win_handle(uint64_t win);
 uint32_t rn_win_dpi(uint64_t win);

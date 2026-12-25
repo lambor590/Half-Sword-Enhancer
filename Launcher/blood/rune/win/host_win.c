@@ -41,6 +41,8 @@ typedef struct {
 
 #define WIN(id) ((RnWin *)(uintptr_t)(id))
 
+uint32_t rn_wine(void) { return GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version") != NULL; }
+
 static uint32_t mods(void) {
     return (GetKeyState(VK_SHIFT) < 0 ? 1 : 0) | (GetKeyState(VK_CONTROL) < 0 ? 2 : 0) | (GetKeyState(VK_MENU) < 0 ? 4 : 0);
 }

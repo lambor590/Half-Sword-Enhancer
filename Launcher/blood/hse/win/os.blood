@@ -25,6 +25,8 @@ pub shareable extern service Os {
     fn AllowSetForegroundWindow(pid: u32) -> i32 = "AllowSetForegroundWindow"
     fn SystemParametersInfoW(what: u32, n: u32, mut value: i32, how: u32) -> i32 = "SystemParametersInfoW"
 
+    fn rn_wine() -> u32 = "rn_wine"
+
     fn ShellExecuteW(window: u64, verb: u64, @ptr file: [u16], @ptr args: [u16], @ptr dir: [u16], show: i32) -> u64 = "ShellExecuteW"
 
     fn GetFileVersionInfoSizeW(@ptr path: [u16], mut zero: u32) -> u32 = "GetFileVersionInfoSizeW"
