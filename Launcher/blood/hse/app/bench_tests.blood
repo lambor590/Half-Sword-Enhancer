@@ -211,3 +211,14 @@ test "a sign-in cancelled in the browser leaves things as they were" {
     s.signed_in(s.knocks, .Err(Trouble { why: .Cancelled, text: "" }), mut fx)
     assert s.login is .In { account } && account.name == "Dana"
 }
+
+test "updating the launcher leaves an install alone" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.works = 1
+    s.work = .Some(Work {})
+    s.update = .Available { release: LauncherRelease { version: VERSION.clone(), date: "", notes: "", binary: Download { url: "", size: 1 } } }
+    s.renew(mut fx)
+    assert s.update is .Downloading { .. } && fx.jobs.len() == 1
+    s.installed(1, .Full, 0, .Ok("HSE"), Seen {}, mut fx)
+    assert s.work is .None && s.toast is .Some(_)
+}

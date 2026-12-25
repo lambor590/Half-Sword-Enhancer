@@ -76,10 +76,9 @@ fn State.published(mut s: State, move end: std.Result<Feed, Trouble>) {
 fn State.renew(mut s: State, mut fx: Fx) {
     match s.update.clone() {
         .Available { release } => {
-            s.works += 1
+            s.renewal += 1
             s.update = .Downloading { version: release.version.clone(), progress: .Some(0.05) }
-            fx.jobs.push(.Update { id: s.works, release })
-            s.renewal = s.works
+            fx.jobs.push(.Update { id: s.renewal, release })
         }
         .Staged { version, file } => { if s.idle() { fx.jobs.push(.Renew { version, file }) } }
         .Downloading { .. } => {}
