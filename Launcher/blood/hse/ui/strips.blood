@@ -1,17 +1,30 @@
 namespace hse.strips
 
-const CRASH: f32 = 41.0
+const TALL: f32 = 41.0
 
-pub fn tall(s: hse.State) -> f32 { if s.crash is .Some(_) { CRASH } else { 0.0 } }
+fn outside(s: hse.State) -> bool { if s.paths.linux is .Some(h) { h.within is .None } else { false } }
+
+pub fn tall(s: hse.State) -> f32 { if s.crash is .Some(_) || outside(s) { TALL } else { 0.0 } }
 
 pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
-    let .Some(c) = s.crash else { return }
-    u.el(rune.El { key: "fatal-error-banner", wide: 1.0, h: CRASH, px: 24.0, gap: 12.0, align: .Center, fill: hse.theme.DANGER_FILL, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.DANGER, enter: .Fade }) { mut u =>
+    let .Some(c) = s.crash else {
+        if outside(s) { from_steam(mut u) }
+        return
+    }
+    u.el(rune.El { key: "fatal-error-banner", wide: 1.0, h: TALL, px: 24.0, gap: 12.0, align: .Center, fill: hse.theme.DANGER_FILL, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.DANGER, enter: .Fade }) { mut u =>
         u.icon(hse.icons.ALERT, 14.0, hse.theme.DANGER, hse.theme.DANGER)
         u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Half Sword crashed (${c.title})", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
         act(mut u, "crash-open-doctor", "Open Doctor", 0.0, .OpenDoctor)
         u.text("|", hse.parts.words(hse.theme.MONO, hse.theme.DANGER))
         act(mut u, "crash-force-close", "Force close", 1.0, .CloseCrashed)
+    }
+}
+
+fn from_steam(mut u: rune.Ui<hse.Msg>) {
+    u.el(rune.El { key: "from-steam-banner", wide: 1.0, h: TALL, px: 24.0, gap: 12.0, align: .Center, fill: hse.theme.DARK_INK, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.BRASS }) { mut u =>
+        u.icon(hse.icons.ALERT, 14.0, hse.theme.BRASS, hse.theme.BRASS)
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Open HSE from Steam to connect to the game", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
+        hse.parts.link(mut u, hse.parts.Button { key: "from-steam-guide", label: "How" }, hse.theme.BRASS, .Visit { site: .Linux })
     }
 }
 

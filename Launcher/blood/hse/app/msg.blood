@@ -4,7 +4,7 @@ namespace hse
 pub enum ShortcutPlace { Desktop, StartMenu }
 
 @derive(Copy, Eq)
-pub enum Site { Discord, GitHub, Issues, Releases }
+pub enum Site { Discord, GitHub, Issues, Releases, Linux }
 
 @derive(Copy, Eq)
 pub enum WindowCall { Minimize, Maximize, Close }

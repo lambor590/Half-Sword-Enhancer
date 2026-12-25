@@ -55,7 +55,7 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
         }
         .RegisterLinks => fx.jobs.push(.TakeLinks)
         .AddShortcut { place } => fx.jobs.push(.Shortcut { place })
-        .Visit { site } => fx.jobs.push(.Open { what: match site { .Discord => DISCORD, .GitHub => GITHUB, .Issues => "$GITHUB/issues", .Releases => "$GITHUB/releases" } })
+        .Visit { site } => fx.jobs.push(.Open { what: match site { .Discord => DISCORD, .GitHub => GITHUB, .Issues => "$GITHUB/issues", .Releases => "$GITHUB/releases", .Linux => "$GITHUB/blob/main/Linux-Guide.md" } })
 
         .Browse { url } => { if url.starts_with("https://") { fx.jobs.push(.Open { what: url.clone() }) } }
         .TogglePalette => { if s.modal is .Some(.Palette) { s.modal = .None } else { s.open(.Palette, mut fx) } }
