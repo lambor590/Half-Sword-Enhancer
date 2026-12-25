@@ -15,7 +15,7 @@ fn ask(json: str) -> std.Vec<u8> needs { hse.Desk } fails { hse.Trouble } {
 
 fn result(json: [u8]) -> std.json.Cursor from { json } fails { hse.Trouble, std.json.Bad } {
     let c: std.json.Cursor = std.json.Cursor.new(json)
-    if !c.field("ok")?.as_bool()? { fail hse.Trouble { why: .NoGame, text: c.opt_str("error")? ?? "The mod refused" } }
+    if !c.field("ok")?.as_bool()? { fail hse.Trouble { text: c.opt_str("error")? ?? "The mod refused" } }
     c.field("result")?
 }
 
@@ -75,3 +75,8 @@ pub fn maps() -> std.Vec<u8> needs { hse.Desk } {
 pub fn start(bout: str) needs { hse.Desk } fails { hse.Trouble } { done("{\"method\":\"start\",\"ini\":${std.json.encode(bout)}}")? }
 
 pub fn use_preset(kind: str, id: str, how: str) needs { hse.Desk } fails { hse.Trouble } { done("{\"method\":\"use_preset\",\"kind\":\"$kind\",\"id\":${std.json.encode(id)},\"how\":\"$how\"}")? }
+
+test "what the mod refuses is told in its own words" {
+    let why: str = try { let _ = result(std.bytes.of_str("{\"ok\":false,\"error\":\"Enter a map first\"}"))?; "" } catch { hse.Trouble { why, text } => hse.Trouble { why, text }.say(), std.json.Bad { .. } => "bad" }
+    assert why == "Enter a map first"
+}
