@@ -93,7 +93,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
             if ours { hse.links.list(b.exe, VERSION.text(), if hse.files.stat(b.exe) is .Some(s) { s.len } else { 0 }) }
             if hse.files.is_file(b.paths.activation()) { tell(out, b, .Enrolled { device: hse.oathloom.device(b) }) }
             // A copy that was only being tried leaves the links with the launcher that has them.
-            if links && !hse.links.are_ours(b.exe) && (ours || hse.links.taker().len() == 0) { let _ = hse.links.take(b.exe) }
+            if links && b.paths.linux is .None && !hse.links.are_ours(b.exe) && (ours || hse.links.taker().len() == 0) { let _ = hse.links.take(b.exe) }
         }
         .Open { what } => {
             if !what.starts_with("https://") { try { std.sys.Fs.make_dir_all(what)? } catch { std.sys.IoError { .. } => {} } }

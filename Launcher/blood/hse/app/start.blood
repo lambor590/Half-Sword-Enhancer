@@ -55,7 +55,7 @@ fn quoted(text: str) -> str { "\"${text.replace("\"", "")}\"" }
 
 fn install_self(o: Opened, exe: str, p: Paths) -> bool needs { Os, Desk, std.sys.Fs, std.sys.Env } {
     let to: str = p.app_exe()
-    if o.portable || o.after != 0 || exe.eq_ignore_ascii_case(to) || from_sources(exe) { return false }
+    if o.portable || p.linux is .Some(_) || o.after != 0 || exe.eq_ignore_ascii_case(to) || from_sources(exe) { return false }
     let bytes: Vec<u8> = hse.files.read(exe) ?? []
     if bytes.len() == 0 { return false }
     try { hse.files.save(to, bytes)? } catch { std.sys.IoError { .. } => return false }

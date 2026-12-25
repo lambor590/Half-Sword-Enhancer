@@ -20,7 +20,9 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
         group(mut u, "Game") { mut u =>
             let custom: bool = if s.game() is .Some(g) { g.place.custom } else { false }
             let name: str = if !s.shows_editions() { "Game folder" } else if s.settings.edition == .Full { "Full Game folder" } else { "Demo folder" }
-            row(mut u, name, custom, false) { mut u => folder(mut u, s, custom) }
+            let linux: bool = s.paths.linux is .Some(_)
+            row(mut u, name, custom, linux) { mut u => folder(mut u, s, custom) }
+            if linux { return }
             row(mut u, "ShareCode links", false, false) { mut u =>
                 noted(mut u, "", 8.0) { mut u =>
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-register-proto", label: if s.links { "Repair" } else { "Turn on" } }, .RegisterLinks)
@@ -74,6 +76,7 @@ fn on_launch(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     u.el(rune.El { wide: 1.0 }) { mut u =>
         hse.parts.rail(mut u, "On launch behavior", true) { mut u =>
             for on in hse.ON_LAUNCH {
+                if on == .Tray && s.paths.linux is .Some(_) { continue }
                 hse.parts.option(mut u, "launch-beh", hse.parts.Button { key: "launch-beh-${on.id()}", label: on.title() }, on.title(), s.settings.on_launch == on, .PickOnLaunch { on })
             }
         }

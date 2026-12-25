@@ -12,5 +12,10 @@ fn start() needs { rune.Win, rune.Wake, hse.Os, hse.Desk, hse.sharecode.Rtl, hse
 
     let settings: hse.Settings = hse.Settings.load(paths)
     if !settings.welcomed && hse.process.calm() { settings.calm = true }
+    if paths.linux is .Some(h) {
+        // Its desktops may have no tray, and then there would be no way back.
+        if settings.on_launch == .Tray { settings.on_launch = .Stay }
+        settings.edition = h.within ?? settings.edition
+    }
     hse.run(hse.State { settings, paths }, opened, ear)?
 }

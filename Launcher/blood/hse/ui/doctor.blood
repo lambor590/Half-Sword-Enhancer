@@ -105,6 +105,7 @@ fn deep(mut rows: std.Vec<Row>, s: hse.State, r: hse.doctor.Report) {
     let told: std.Vec<str> = []
     for x in r.strangers { told.push("${x.file}: ${x.why}") }
     rows.push(if told.len() == 0 { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Clean", color: hse.theme.SUCCESS, says: "None" } } else { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Conflict", color: hse.theme.BRASS, mood: .Amiss, says: std.text.join(told, " · "), cure: if found { see_folder() } else { .None } } })
+    if s.paths.linux is .Some(_) { return }
     rows.push(if s.links { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Active", color: hse.theme.SUCCESS, says: "Active" } } else { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Not registered", color: hse.theme.BRASS, mood: .Amiss, says: "Not registered", cure: .Some(Cure { label: "Register links", on: .RegisterLinks }) } })
 }
 
