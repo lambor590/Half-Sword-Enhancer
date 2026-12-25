@@ -26,6 +26,8 @@ const DIRECT: [Part; 2] = [Part { name: PROXY, min: 10_000 }, Part { name: MOD, 
 const UE4SS: [Part; 2] = [Part { name: MOD, min: 30_000 }, Part { name: BRIDGE, min: 1_000 }]
 fn Way.parts(w: Way) -> [Part; 2] { match w { .Direct => DIRECT, .Ue4ss => UE4SS } }
 
+/// A closed test only starts beside the manifest that signs it, its signature and its signer.
+pub const PROOF: [str; 3] = ["hse-release-manifest.json", "hse-release-manifest.sig", "hse-release-signer-certificate.bin"]
 const ASIDE: str = "winmm.dll.hse-disabled"
 const COMMITTED: str = ".hse-install-committed"
 /// Beside each file while it is replaced: the new one, the old one, and the mark that there was none.
@@ -35,7 +37,7 @@ const CREATED: str = ".hse-new"
 
 fn in_game(bin: str, name: str) -> str { if name == BRIDGE { hse.files.join(bin, "ue4ss\\Mods\\HSEnhancer\\dlls\\main.dll") } else { hse.files.join(bin, name) } }
 fn mods_list(bin: str) -> str { hse.files.join(bin, "ue4ss\\Mods\\mods.txt") }
-fn touched(bin: str) -> [str; 5] { [in_game(bin, PROXY), in_game(bin, MOD), in_game(bin, BRIDGE), mods_list(bin), in_game(bin, ASIDE)] }
+fn touched(bin: str) -> [str; 8] { [in_game(bin, PROXY), in_game(bin, MOD), in_game(bin, BRIDGE), mods_list(bin), in_game(bin, ASIDE), in_game(bin, PROOF[0]), in_game(bin, PROOF[1]), in_game(bin, PROOF[2])] }
 
 fn there(path: str) -> bool needs { std.sys.Fs } { hse.files.stat(path) is .Some(_) }
 fn at_least(path: str, min: u64) -> bool needs { std.sys.Fs } { if hse.files.stat(path) is .Some(s) { s.kind is .File && s.len >= min } else { false } }
@@ -180,6 +182,10 @@ pub fn install(from: str, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { 
         if !at_least(source, part.min) { fail Trouble { why: .Blocked, text: "required package file is missing or incomplete: $source" } }
         changes.push(Change { path: in_game(bin, part.name), next: .Copy { from: source } })
     }
+    for name in PROOF {
+        let source: str = hse.files.join(from, name)
+        changes.push(Change { path: in_game(bin, name), next: if there(source) { .Copy { from: source } } else { .Gone } })
+    }
     begin(bin)?
     changes.push(Change { path: in_game(bin, ASIDE), next: .Gone })
     changes.push(Change { path: in_game(bin, match w { .Direct => BRIDGE, .Ue4ss => PROXY }), next: .Gone })
@@ -207,6 +213,7 @@ pub fn uninstall(bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble }
     begin(bin)?
     let changes: Vec<Change> = []
     for name in [MOD, PROXY, ASIDE, BRIDGE] { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
+    for name in PROOF { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
     if list_change(bin, "") is .Some(c) { changes.push(c) }
     change(bin, changes, || true)?
 }

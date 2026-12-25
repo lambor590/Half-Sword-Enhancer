@@ -129,7 +129,7 @@ pub fn lease_proof(challenge_id: [u8], challenge: [u8], rotation: [u8], generati
 pub struct SignedFile { pub name: str, pub sha256: str, pub size: u64, pub from: str }
 
 @derive(Eq)
-pub struct SignedBuild { pub branch: hse.Branch, pub build: u64, pub launcher: Option<hse.Version>, pub files: Vec<SignedFile> }
+pub struct SignedBuild { pub branch: hse.Branch, pub build: u64, pub launcher: Option<hse.Version>, pub files: Vec<SignedFile>, pub proof: [Vec<u8>; 3] }
 
 /// The key that vouches for those that sign builds; its private half isn't here.
 struct Root { id: str, key: str, from: i64, to: i64 }
@@ -182,14 +182,16 @@ pub fn SignedBuild.read(json: [u8], branch: hse.Branch, now: i64, check: |[u8], 
     try {
         let c: std.json.Cursor = std.json.Cursor.new(json)
         let manifest: Vec<u8> = base64(c.field("manifest")?.as_str()?)?
-        vouch(ROOT, base64(c.field("signer_certificate")?.as_str()?)?, manifest, base64(c.field("manifest_signature")?.as_str()?)?, now, check)?
+        let signature: Vec<u8> = base64(c.field("manifest_signature")?.as_str()?)?
+        let certificate: Vec<u8> = base64(c.field("signer_certificate")?.as_str()?)?
+        vouch(ROOT, certificate, manifest, signature, now, check)?
         let m: std.json.Cursor = std.json.Cursor.new(manifest)
         let build: u64 = m.field("build_id")?.as_u64()?
         let least: u64 = m.field("minimum_allowed_build_id")?.as_u64()?
         if c.field("build_id")?.as_u64()? != build || least == 0 || least > build { fail unsigned("The manifest is for another build") }
         if m.field("channel")?.as_str()? != branch.closed_test() { fail unsigned("The manifest is for another channel") }
         let module: std.json.Cursor = m.field("module")?
-        let s: SignedBuild = SignedBuild { branch, build, launcher: hse.Version.parse(m.field("minimum_launcher_version")?.as_str()?), files: [SignedFile { name: hse.MOD.clone(), sha256: module.field("sha256")?.as_str()?, size: module.field("size")?.as_u64()?, from: c.field("module_endpoint")?.as_str()? }] }
+        let s: SignedBuild = SignedBuild { branch, build, launcher: hse.Version.parse(m.field("minimum_launcher_version")?.as_str()?), files: [SignedFile { name: hse.MOD.clone(), sha256: module.field("sha256")?.as_str()?, size: module.field("size")?.as_u64()?, from: c.field("module_endpoint")?.as_str()? }], proof: [manifest.clone(), signature, certificate] }
         let places: std.json.Cursor = c.field("shared_files")?
         while places.next_elem()? is .Some(place) {
             let name: str = place.field("name")?.as_str()?

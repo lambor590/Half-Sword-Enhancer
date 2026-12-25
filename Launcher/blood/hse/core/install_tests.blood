@@ -53,6 +53,25 @@ test "the mod installs, updates, steps aside and comes back both ways" {
     }
 }
 
+test "a closed test takes its proof along, and nothing else keeps it" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        sources()?
+        for i in 0..PROOF.len() { put_bytes("$SRC\\${PROOF[i]}", (i + 1).to_u8(), 64)? }
+        for leave in [false, true] {
+            install(SRC, GAME)?
+            for i in 0..PROOF.len() { assert seen("$GAME\\${PROOF[i]}") == ((i + 1).to_u8(), 64) }
+            assert health(GAME) == .Ready && marks(GAME) == 0
+            if leave { uninstall(GAME)? } else {
+                put_bytes("C:\\stable\\winmm.dll", 'P', 20_000)?
+                put_bytes("C:\\stable\\HSEnhancer.dll", 'S', 40_000)?
+                install("C:\\stable", GAME)?
+                assert seen("$GAME\\HSEnhancer.dll").0 == 'S'
+            }
+            for name in PROOF { assert !there("$GAME\\$name") }
+        }
+    }
+}
+
 test "a cut short install goes back, and a committed one ends" {
     provide { std.sys.MemFs, std.sys.Clock.Fixed } {
         sources()?

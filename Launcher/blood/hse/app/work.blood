@@ -361,5 +361,6 @@ fn install_test(id: u64, s: hse.oath.SignedBuild, bin: str, b: Base, out: std.sy
     hse.files.remove_tree(dir)
     defer hse.files.remove_tree(dir)
     for i in 0..files.len() { if files[i] is .Ok(bytes) { try { hse.files.save(hse.files.join(dir, hse.files.name(s.files[i].name)), bytes)? } catch { e => fail Trouble.of(e) } } }
+    for i in 0..PROOF.len() { try { hse.files.save(hse.files.join(dir, PROOF[i]), s.proof[i])? } catch { e => fail Trouble.of(e) } }
     install(dir, bin)?
 }
