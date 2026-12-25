@@ -130,7 +130,7 @@ ConfigManager::ConfigManager() : configPath(GetAppDataPath() / "config" / "mod.i
     ini.SetUnicode();
     std::error_code error;
     if (std::filesystem::is_regular_file(configPath, error) && !error) {
-        if (ini.LoadFile(configPath.string().c_str()) >= 0) return;
+        if (ini.LoadFile(configPath.c_str()) >= 0) return;
         ini.Reset();
         ini.SetUnicode();
     }

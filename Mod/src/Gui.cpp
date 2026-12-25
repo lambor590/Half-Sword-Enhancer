@@ -268,7 +268,7 @@ void Gui::Setup() {
         const auto path = ConfigManager::GetAppDataPath() / "config" / "imgui.ini";
         std::error_code ec;
         std::filesystem::create_directories(path.parent_path(), ec);
-        return path.string();
+        return PresetUtils::PathToUtf8(path);
     }();
     io.IniFilename = INI_PATH.c_str();
 
