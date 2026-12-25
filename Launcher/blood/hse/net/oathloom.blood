@@ -56,6 +56,19 @@ pub fn finish(b: hse.Base, d: Door, code: str) -> (hse.Account, bool) needs { hs
     }
 }
 
+/// An account has one PC, and a PC has one account.
+fn linked(r: hse.http.Reply) -> Option<str> {
+    if r.status == 409 { return .Some("This account is linked to another PC. You can move it after 30 days.") }
+    if r.status == 403 && std.text.from_utf8_lossy(r.body).contains("device_key_already_registered") { return .Some("This PC is linked to another account.") }
+    .None
+}
+
+test "whose the PC is isn't taken for a missing role" {
+    let said: fn(u32, str) -> Option<str> = |status, code| linked(hse.http.Reply { status, body: std.slice.to_vec(std.bytes.of_str("{\"error\":{\"code\":\"$code\"}}")) })
+    assert said(403, "device_key_already_registered") == .Some("This PC is linked to another account.")
+    assert said(403, "discord_role_required") is .None && said(409, "device_replacement_pending") is .Some(_)
+}
+
 pub fn enroll(b: hse.Base, d: Door, a: hse.Account) -> hse.Account needs { hse.http.WinHttp, std.sys.Clock, std.sys.Fs, hse.vault.Keys } fails { hse.Trouble } {
     let key: hse.vault.DeviceKey = hse.vault.device_key(true)?
     defer key.close()
@@ -67,7 +80,7 @@ pub fn enroll(b: hse.Base, d: Door, a: hse.Account) -> hse.Account needs { hse.h
         let challenge: str = c.field("challenge")?.as_str()?
         let signature: str = std.enc.base64_str(key.sign(hse.oath.base64url(challenge)?)?, .Standard)
         let r: hse.http.Reply = post(b, "/devices/activate", "{\"challenge_id\":${q(c.field("challenge_id")?.as_str()?)},\"challenge\":${q(challenge)},\"public_key\":${q(known)},\"signature\":${q(signature)}}")?
-        if r.status == 409 { fail hse.Trouble { text: "This account is linked to another PC. You can move it after 30 days." } }
+        if linked(r) is .Some(why) { fail hse.Trouble { text: why } }
         let signed_up: Vec<u8> = good(move r)?
         let e: std.json.Cursor = std.json.Cursor.new(signed_up)
         let id: str = e.field("device_id")?.as_str()?
