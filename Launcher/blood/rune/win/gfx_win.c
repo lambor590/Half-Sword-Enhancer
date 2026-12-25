@@ -123,6 +123,12 @@ static bool swapchain_make(RnGfx *g, HWND hwnd) {
     DXGI_SWAP_CHAIN_DESC1 d = { .Width = g->w, .Height = g->h, .Format = DXGI_FORMAT_B8G8R8A8_UNORM, .SampleDesc = { 1, 0 },
         .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT, .BufferCount = 2, .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
         .AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED };
+    if (rn_wine()) {
+        // It has no DirectComposition: the window itself is drawn on, and nothing shows through it.
+        d.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+        ok = SUCCEEDED(factory->lpVtbl->CreateSwapChainForHwnd(factory, (IUnknown *)g->dev, hwnd, &d, NULL, NULL, &g->chain));
+        goto done;
+    }
     if (FAILED(factory->lpVtbl->CreateSwapChainForComposition(factory, (IUnknown *)g->dev, &d, NULL, &g->chain))) goto done;
     if (FAILED(DCompositionCreateDevice((IUnknown *)dxgi, &IID_DcDevice, (void **)&g->comp))) goto done;
     if (FAILED(g->comp->lpVtbl->CreateTargetForHwnd(g->comp, hwnd, TRUE, &g->comp_target))) goto done;

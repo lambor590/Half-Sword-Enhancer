@@ -365,7 +365,7 @@ static DWORD WINAPI live(void *arg) {
     RegisterClassExW(&c);
     w->taskbar_made = RegisterWindowMessageW(L"TaskbarCreated");
     RECT r = w->start;
-    HWND h = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, c.lpszClassName, w->title, WS_OVERLAPPEDWINDOW, r.left, r.top, r.right - r.left, r.bottom - r.top, NULL, NULL, me, NULL);
+    HWND h = CreateWindowExW(rn_wine() ? 0 : WS_EX_NOREDIRECTIONBITMAP, c.lpszClassName, w->title, WS_OVERLAPPEDWINDOW, r.left, r.top, r.right - r.left, r.bottom - r.top, NULL, NULL, me, NULL);
     w->hwnd = h;
     if (h) {
         w->dpi = GetDpiForWindow(h);
