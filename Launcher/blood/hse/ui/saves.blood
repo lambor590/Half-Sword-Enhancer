@@ -45,7 +45,7 @@ fn backups(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
         if none { hse.profiles.closed_field(mut u, "No saves yet") } else { hse.parts.input(mut u, s, rune.El { grow: 1.0, min_w: 0.0 }, hse.parts.Input { field: .Backup, label: "Save backup label (optional)", hint: "Backup name (optional)" }) { _ => } }
         hse.parts.surface(mut u, hse.parts.Button { key: "save-backup-now", label: "Backup", icon: hse.icons.SAVE, h: 32.0, off: none, why: "Play once first" }, .Shop { what: .BackUp { label: s.text(.Backup) } })
     }
-    if k.backups.len() == 0 { hse.profiles.nothing(mut u, "No backups yet"); return }
+    if k.backups.len() == 0 { hse.parts.nothing(mut u, "No backups yet"); return }
     hse.profiles.table(mut u, "Save backups") { mut u => for i in 0..k.backups.len() { backup(mut u, s, k.backups[i], i + 1 == k.backups.len(), playing) } }
 }
 

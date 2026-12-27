@@ -5,8 +5,6 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     u.el(rune.El { key: "profiles-scroll", col: true, wide: 1.0, max_w: 620.0, grow: 1.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 14.0 }) { mut u => profiles(mut u, s, k, s.fight is .Some(_)) }
 }
 
-pub fn nothing(mut u: rune.Ui<hse.Msg>, text: str) { u.el(hse.parts.sheet(14.0)) { mut u => u.text(text, hse.parts.wrapped(hse.theme.SECOND, hse.theme.DIM)) } }
-
 pub fn table(mut u: rune.Ui<hse.Msg>, label: str, body: |mut rune.Ui<hse.Msg>| -> ()) {
     u.el(hse.parts.board(label), body)
 }
@@ -24,7 +22,7 @@ fn profiles(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
         else if again { hse.parts.surface(mut u, b, .Ask { what: .OverwriteProfile }) }
         else { hse.parts.surface(mut u, b, .SaveProfile) }
     }
-    if k.profiles.len() == 0 { nothing(mut u, "No profiles yet") } else {
+    if k.profiles.len() == 0 { hse.parts.nothing(mut u, "No profiles yet") } else {
         table(mut u, "Config profiles") { mut u =>
             for i in 0..k.profiles.len() { profile(mut u, s, k.profiles[i], k.profiles[i].name == k.applied, i + 1 == k.profiles.len(), playing) }
         }

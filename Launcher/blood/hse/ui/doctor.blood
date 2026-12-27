@@ -122,7 +122,7 @@ fn falls(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.doctor.Fall]) {
                 hse.parts.surface(mut u, hse.parts.Button { key: "doctor-toggle-vanilla", label: if on { "Switch to Vanilla" } else { "Switch to HSE" }, off: why.len() > 0, why }, .SetVanilla { on })
             }
         }
-        if all.len() == 0 { u.el(hse.parts.sheet(12.0)) { mut u => u.text("None", hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) } } else {
+        if all.len() == 0 { hse.parts.nothing(mut u, "None") } else {
             let shown: u64 = std.num.min(all.len(), SHOWN)
             u.el(hse.parts.board("Recent crash logs")) { mut u =>
                 for i in 0..shown { fall(mut u, all[i], on, i, i + 1 == shown) }

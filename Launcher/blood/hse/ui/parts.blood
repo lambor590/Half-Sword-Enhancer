@@ -172,6 +172,9 @@ pub fn list_row(key: str, chosen: bool) -> rune.El {
 
 pub fn sheet(pad: f32) -> rune.El { rune.El { col: true, wide: 1.0, px: pad, py: pad, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE } }
 
+/// Where there would be something.
+pub fn nothing(mut u: rune.Ui<hse.Msg>, text: str) { u.el(sheet(14.0)) { mut u => u.text(text, wrapped(hse.theme.SECOND, hse.theme.DIM)) } }
+
 /// Holds `list_row`s.
 pub fn shelf(label: str) -> rune.El {
     let el: rune.El = sheet(4.0)
