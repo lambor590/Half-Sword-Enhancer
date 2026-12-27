@@ -48,7 +48,6 @@ fn named(mut u: rune.Ui<hse.Msg>, r: hse.Ready, style: rune.layout.Style, ink: r
 
 fn cancel(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     if s.work is .Some(w) && !w.installing { hse.parts.surface(mut u, hse.parts.Button { key: "play-cancel", label: "Cancel download" }, .CancelWork) }
-    if s.live() { hse.parts.surface(mut u, hse.parts.Button { key: "play-reload-textures", label: "Reload textures", icon: hse.icons.REFRESH }, .ReloadTextures) }
 }
 
 pub fn small(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready, tight: bool) {
