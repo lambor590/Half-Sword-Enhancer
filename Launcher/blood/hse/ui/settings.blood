@@ -3,17 +3,17 @@ namespace hse.settings
 pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     u.el(rune.El { key: "settings-view", col: true, wide: 1.0, gap: 18.0, cascade: hse.parts.STEP }) { mut u =>
         hse.parts.header(mut u, "Settings") { _ => }
-        group(mut u, "Account") { mut u => row(mut u, "Discord", false, true) { mut u => account(mut u, s) } }
+        group(mut u, "Account") { mut u => row(mut u, "Discord", true) { mut u => account(mut u, s) } }
         group(mut u, "Launcher") { mut u =>
             let calm: bool = s.settings.calm
-            row(mut u, "When you play", false, false) { mut u => on_launch(mut u, s) }
-            row(mut u, "Check for updates", false, false) { mut u =>
+            row(mut u, "When you play", false) { mut u => on_launch(mut u, s) }
+            row(mut u, "Check for updates", false) { mut u =>
                 switched(mut u, hse.parts.Button { key: "setting-auto-update", label: "Check for updates" }, s.settings.check_updates, .ToggleUpdates)
             }
-            row(mut u, "Animated torch", false, false) { mut u =>
+            row(mut u, "Animated torch", false) { mut u =>
                 switched(mut u, hse.parts.Button { key: "setting-torch-animation", label: "Animated torch", help: if calm { "Off with Reduce motion" } else { "" }, off: calm }, s.torch_on(), .ToggleTorch)
             }
-            row(mut u, "Reduce motion", false, true) { mut u =>
+            row(mut u, "Reduce motion", true) { mut u =>
                 switched(mut u, hse.parts.Button { key: "setting-low-gpu", label: "Reduce motion" }, calm, .ToggleCalm)
             }
         }
@@ -21,14 +21,14 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             let custom: bool = if s.game() is .Some(g) { g.place.custom } else { false }
             let name: str = if !s.shows_editions() { "Game folder" } else if s.settings.edition == .Full { "Full Game folder" } else { "Demo folder" }
             let linux: bool = s.paths.linux is .Some(_)
-            row(mut u, name, custom, linux) { mut u => folder(mut u, s, custom) }
+            row(mut u, name, linux) { mut u => folder(mut u, s, custom) }
             if linux { return }
-            row(mut u, "ShareCode links", false, false) { mut u =>
+            row(mut u, "ShareCode links", false) { mut u =>
                 aside(mut u) { mut u =>
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-register-proto", label: if s.links { "Repair" } else { "Turn on" } }, .RegisterLinks)
                 }
             }
-            row(mut u, "Shortcuts", false, true) { mut u =>
+            row(mut u, "Shortcuts", true) { mut u =>
                 aside(mut u) { mut u =>
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-desktop-shortcut", label: "Desktop", icon: hse.icons.PLUS }, .AddShortcut { place: .Desktop })
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-startmenu-shortcut", label: "Start menu", icon: hse.icons.PLUS }, .AddShortcut { place: .StartMenu })
@@ -46,15 +46,14 @@ fn group(mut u: rune.Ui<hse.Msg>, title: str, body: |mut rune.Ui<hse.Msg>| -> ()
     }
 }
 
-fn row(mut u: rune.Ui<hse.Msg>, label: str, high: bool, last: bool, body: |mut rune.Ui<hse.Msg>| -> ()) {
-    let el: rune.El = rune.El { wide: 1.0, py: 8.0, gap: 18.0 }
-    if !high { el.align = .Center }
+fn row(mut u: rune.Ui<hse.Msg>, label: str, last: bool, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    let el: rune.El = rune.El { wide: 1.0, py: 8.0, gap: 18.0, align: .Center }
     if !last {
         el.edge = rune.rule(1.0)
         el.line = hse.theme.LINE
     }
     u.el(el) { mut u =>
-        u.text_in(rune.El { w: 140.0, pt: if high { 5.0 } else { 0.0 } }, label, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+        u.text_in(rune.El { w: 140.0 }, label, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
         u.el(rune.El { col: true, grow: 1.0, min_w: 0.0 }, body)
     }
 }
@@ -80,8 +79,8 @@ fn on_launch(mut u: rune.Ui<hse.Msg>, s: hse.State) {
 }
 
 fn folder(mut u: rune.Ui<hse.Msg>, s: hse.State, custom: bool) {
-    u.el(rune.El { col: custom, wide: 1.0, gap: if custom { 6.0 } else { 10.0 }, align: if custom { .Stretch } else { .Center } }) { mut u =>
-        u.el(rune.El { grow: if custom { 0.0 } else { 1.0 }, min_w: 0.0, align: .Center }) { mut u =>
+    u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+        u.el(rune.El { grow: 1.0, min_w: 0.0, align: .Center }) { mut u =>
             let el: rune.El = rune.El { key: "settings-folder-path", fit: true, min_w: 0.0, gap: 6.0, pl: 0.0, pr: 5.0, py: 4.0, align: .Center, radius: 4.0 }
             if s.game() is .Some(g) {
                 let full: str = g.place.bin.clone()
