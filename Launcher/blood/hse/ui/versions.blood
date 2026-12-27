@@ -4,7 +4,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32) {
     let blocked: Option<str> = s.install_blocked()
     header(mut u, s)
     if s.asks(.Uninstall) { boxed(mut u, rune.El { px: 14.0, py: 9.0 }) { mut u => u.text("Presets, profiles, and saves are kept.", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK)) } }
-    if s.settings.edition == .Demo { demo(mut u, s); return }
+    if s.settings.edition == .Demo { hse.parts.nothing(mut u, "Demo is frozen at v0.5.2"); return }
     if blocked is .Some(why) { stopped(mut u, s, why) }
     channels(mut u, s)
     let testing: bool = s.settings.channel == .ClosedTest
@@ -72,13 +72,6 @@ fn locked(mut u: rune.Ui<hse.Msg>, s: hse.State) {
         u.icon(hse.icons.LOCK, 14.0, hse.theme.DIM, hse.theme.DIM)
         u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, if member { "Link Patreon or Ko-fi in Discord, then re-verify." } else { "Supporter early access" }, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
         hse.parts.surface(mut u, hse.parts.Button { key: "versions-ct-signin", label: if member { "Open Settings" } else { "Sign in with Discord" }, icon: hse.icons.USER }, .Join)
-    }
-}
-
-fn demo(mut u: rune.Ui<hse.Msg>, s: hse.State) {
-    boxed(mut u, rune.El { key: "versions-demo", col: true, px: 18.0, py: 18.0, gap: 10.0 }) { mut u =>
-        hse.parts.heading(mut u, "Demo is frozen at v0.5.2", hse.theme.BODY_BOLD)
-        if s.games[hse.Edition.Full.at()] is .Some(_) { u.el(rune.El { pt: 2.0 }) { mut u => hse.parts.surface(mut u, hse.parts.Button { key: "versions-full-game", label: "Switch to Full Game" }, .PickEdition { edition: .Full }) } }
     }
 }
 
