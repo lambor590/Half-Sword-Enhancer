@@ -528,10 +528,6 @@ bool AssetOverrideManager::PrepareWorld(SDK::UWorld* world) {
     if (needsScan) (void)ScanFiles();
     const bool changedWorld = (loadedWorld && loadedWorld != world) || (appliedWorld && appliedWorld != world);
     if (loadedWorld != world) {
-        needsLoad |= std::ranges::any_of(textures, [](const TextureOverride& entry) {
-            return SDK::UObject::GObjects->GetByIndex(entry.objectIndex) != entry.texture ||
-                   !SDK::UKismetSystemLibrary::IsValid(entry.texture);
-        });
         loadedWorld = world;
         needsApply = true;
         if (changedWorld) {
@@ -597,6 +593,10 @@ bool AssetOverrideManager::ScanFiles() {
     return true;
 }
 
+SDK::UTexture2D* AssetOverrideManager::ImportTexture(SDK::UWorld* world, const std::filesystem::path& file) {
+    return SDK::UKismetRenderingLibrary::ImportFileAsTexture2D(world, SDK::FString(file.wstring().c_str()));
+}
+
 void AssetOverrideManager::LoadTextures(SDK::UWorld* world) {
     ClearTextures();
 
@@ -613,17 +613,15 @@ void AssetOverrideManager::LoadTextures(SDK::UWorld* world) {
         // The last successful path wins. Try candidates backwards so overridden
         // files are never decoded, while retaining fallback after an import failure.
         if (!textures.empty() && textures.back().targetPath == file->targetPath) continue;
-        const auto widePath = file->filePath.wstring();
-        auto* texture = SDK::UKismetRenderingLibrary::ImportFileAsTexture2D(world, SDK::FString(widePath.c_str()));
+        auto* texture = ImportTexture(world, file->filePath);
         if (!texture) {
             ++next.errors;
             g_logger.Log("Failed to import texture override: %s", PresetUtils::PathToUtf8(file->filePath).c_str());
             continue;
         }
-        texture->Flags = static_cast<SDK::EObjectFlags>(
-            static_cast<uint32_t>(texture->Flags) | static_cast<uint32_t>(SDK::EObjectFlags::MarkAsRootSet)
+        textures.push_back(
+            {file->targetPath, file->filePath, HS::Hash::FNV1A(file->targetPath), texture, texture->Index}
         );
-        textures.push_back({file->targetPath, HS::Hash::FNV1A(file->targetPath), texture, texture->Index});
         ++next.loaded;
     }
 
@@ -634,13 +632,6 @@ void AssetOverrideManager::LoadTextures(SDK::UWorld* world) {
 }
 
 void AssetOverrideManager::ClearTextures() {
-    for (const auto& entry : textures) {
-        auto* texture = entry.texture;
-        if (!texture || SDK::UObject::GObjects->GetByIndex(entry.objectIndex) != texture) continue;
-        texture->Flags = static_cast<SDK::EObjectFlags>(
-            static_cast<uint32_t>(texture->Flags) & ~static_cast<uint32_t>(SDK::EObjectFlags::MarkAsRootSet)
-        );
-    }
     textures.clear();
     loadedWorld = nullptr;
 }
@@ -654,13 +645,20 @@ void AssetOverrideManager::SortTexturesForLookup() {
 
 AssetOverrideManager::TextureLookupResult AssetOverrideManager::FindTexture(
     std::string_view targetPath, uint64_t targetHash
-) const {
+) {
     auto it = std::lower_bound(
         textures.begin(), textures.end(), targetHash,
         [](const TextureOverride& entry, uint64_t value) { return entry.targetHash < value; }
     );
     for (; it != textures.end() && it->targetHash == targetHash; ++it) {
-        if (it->targetPath == targetPath) return {static_cast<size_t>(it - textures.begin()), it->texture};
+        if (it->targetPath != targetPath) continue;
+        // Only the materials that show a texture hold it, so garbage collection takes one that nothing wears yet.
+        if (!it->texture || SDK::UObject::GObjects->GetByIndex(it->objectIndex) != it->texture ||
+            !SDK::UKismetSystemLibrary::IsValid(it->texture)) {
+            it->texture = ImportTexture(loadedWorld, it->filePath);
+            it->objectIndex = it->texture ? it->texture->Index : -1;
+        }
+        return {static_cast<size_t>(it - textures.begin()), it->texture};
     }
     return {};
 }

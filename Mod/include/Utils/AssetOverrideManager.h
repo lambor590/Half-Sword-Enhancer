@@ -37,7 +37,7 @@ public:
     static AssetOverrideManager& Get();
 
     [[nodiscard]] bool Initialize();
-    // Game-thread only. Releases RootSet texture ownership and transient UObject references.
+    // Game-thread only. Releases transient UObject references.
     void PrepareForRuntimeShutdown() noexcept;
     void Shutdown() noexcept;
     void RequestRefresh();
@@ -61,6 +61,7 @@ private:
         SDK::UMaterialInterface* explicitSource
     );
     [[nodiscard]] bool ScanFiles();
+    [[nodiscard]] static SDK::UTexture2D* ImportTexture(SDK::UWorld* world, const std::filesystem::path& file);
     void LoadTextures(SDK::UWorld* world);
     void ApplyToWorld(SDK::UWorld* world);
     void ClearTextures();
@@ -77,6 +78,7 @@ private:
 
     struct TextureOverride {
         std::string targetPath;
+        std::filesystem::path filePath;
         uint64_t targetHash = 0;
         SDK::UTexture2D* texture = nullptr;
         int objectIndex = -1;
@@ -94,7 +96,7 @@ private:
 
     using ObjectPathCache = std::unordered_map<const SDK::UObject*, ObjectPathCacheEntry>;
 
-    [[nodiscard]] TextureLookupResult FindTexture(std::string_view targetPath, uint64_t targetHash) const;
+    [[nodiscard]] TextureLookupResult FindTexture(std::string_view targetPath, uint64_t targetHash);
     [[nodiscard]] SDK::UMaterialInterface* GetTrackedSourceMaterial(
         SDK::UPrimitiveComponent* component, int materialIndex
     );
