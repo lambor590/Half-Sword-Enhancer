@@ -29,7 +29,7 @@ pub fn header(mut u: rune.Ui<hse.Msg>, text: str, rest: |mut rune.Ui<hse.Msg>| -
 
 pub fn surface(mut u: rune.Ui<hse.Msg>, b: Button, move on: hse.Msg) {
     let ink: rune.Color = if b.off { hse.theme.DIM.alpha(0.72) } else { hse.theme.PARCHMENT_DARK }
-    let el: rune.El = rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: if b.off { b.why.clone() } else { b.help.clone() }, disabled: b.off, focusable: !b.off, autofocus: b.auto, h: b.h, px: 11.0, py: 6.0, gap: 6.0, align: .Center, radius: 5.0, edge: rune.ring(1.0), tint: rune.motion.SETTLE }
+    let el: rune.El = rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: if b.off { b.why.clone() } else { b.help.clone() }, disabled: b.off, focusable: !b.off, autofocus: b.auto, h: b.h, px: 11.0, py: 6.0, gap: 6.0, align: .Center, middle: true, radius: 5.0, edge: rune.ring(1.0), tint: rune.motion.SETTLE }
     if b.off {
         el.fill = hse.theme.BLACK
         el.line = hse.theme.LINE.alpha(0.55)
