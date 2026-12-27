@@ -55,9 +55,14 @@ pub fn danger(mut u: rune.Ui<hse.Msg>, b: Button, move on: hse.Msg) {
     }
 }
 
+/// Around the words of a `link`, seen only when it is pointed at.
+pub const LINK_PAD: f32 = 5.0
+
 pub fn link(mut u: rune.Ui<hse.Msg>, b: Button, color: rune.Color, move on: hse.Msg) {
-    u.press(rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: b.help.clone(), focusable: true, sink: 0.97, px: 5.0, py: 4.0, gap: 5.0, align: .Center, radius: 4.0, hover: hse.theme.SURFACE_HOVERED }, on) { mut u =>
-        u.text(b.label, lit(hse.theme.LABEL, color))
+    let el: rune.El = rune.El { key: b.key.clone(), role: .Button, label: b.label.clone(), help: if b.off { b.why.clone() } else { b.help.clone() }, disabled: b.off, focusable: !b.off, px: LINK_PAD, py: 4.0, gap: 5.0, align: .Center, radius: 4.0 }
+    if !b.off { el.sink = 0.97; el.hover = hse.theme.SURFACE_HOVERED }
+    u.press(el, on) { mut u =>
+        u.text(b.label, if b.off { words(hse.theme.LABEL, hse.theme.DIM.alpha(0.72)) } else { lit(hse.theme.LABEL, color) })
     }
 }
 

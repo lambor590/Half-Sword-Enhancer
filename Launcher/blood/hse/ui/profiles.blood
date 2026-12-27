@@ -30,8 +30,7 @@ fn profiles(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
     if k.before {
         u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
             u.spacer()
-            let b: hse.parts.Button = hse.parts.Button { key: "cfg-restore-bak", label: "Restore previous", off: playing, why: "Close Half Sword first" }
-            if playing { hse.parts.surface(mut u, b, .Shop { what: .GoBack }) } else { hse.parts.link(mut u, b, hse.theme.BRASS, .Shop { what: .GoBack }) }
+            hse.parts.link(mut u, hse.parts.Button { key: "cfg-restore-bak", label: "Restore previous", off: playing, why: "Close Half Sword first" }, hse.theme.BRASS, .Shop { what: .GoBack })
         }
     }
 }
