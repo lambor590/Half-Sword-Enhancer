@@ -25,7 +25,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32, h: f32) {
                 notice(mut u, s, r)
             }
         }
-        if side > 0.0 { u.el(rune.El { col: true, w: side, tall: 1.0, pr: 20.0, pt: 6.0, pb: if low { 14.0 } else { 20.0 }, gap: 10.0 }) { mut u => news(mut u, s) } }
+        if side > 0.0 { u.el(rune.El { col: true, w: side, tall: 1.0, pr: 20.0, pt: 6.0, pb: if low { 14.0 } else { 20.0 }, gap: 10.0 }) { mut u => news(mut u, s, r) } }
     }
 }
 
@@ -69,7 +69,7 @@ fn mode(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     }
 }
 
-fn news(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+fn news(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready) {
     hse.parts.channels(mut u, s)
     u.el(rune.El { key: "home-news", col: true, wide: 1.0, grow: 1.0, min_h: 0.0, radius: 8.0, clip: true, fill: hse.theme.DARK_INK.alpha(0.9), edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
         let all: std.Vec<hse.Entry> = s.entries()
@@ -77,7 +77,9 @@ fn news(mut u: rune.Ui<hse.Msg>, s: hse.State) {
         u.el(rune.El { col: true, wide: 1.0, grow: 1.0, px: 18.0, gap: 10.0, align: .Center, middle: true }) { mut u =>
             let asking: bool = s.news == .Busy || (s.settings.channel == .ClosedTest && s.signed_news == .Busy)
             u.text(if asking { "Checking releases…" } else { "No notes yet" }, hse.parts.words(hse.theme.SECOND, hse.theme.DIM))
-            if !asking { hse.parts.surface(mut u, hse.parts.Button { key: "home-news-refresh", label: "Check for releases", icon: hse.icons.REFRESH }, .Do { deed: .Retry }) }
+            let offered: bool = r.deed == .Retry
+            for c in r.checks { if c.fix == .Some(.Retry) { offered = true } }
+            if !asking && !offered { hse.parts.surface(mut u, hse.parts.Button { key: "home-news-refresh", label: "Check for releases", icon: hse.icons.REFRESH }, .Do { deed: .Retry }) }
         }
     }
 }
