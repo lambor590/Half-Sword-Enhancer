@@ -183,6 +183,9 @@ pub fn sheet(pad: f32) -> rune.El { rune.El { col: true, wide: 1.0, px: pad, py:
 /// Where there would be something.
 pub fn nothing(mut u: rune.Ui<hse.Msg>, text: str) { u.el(sheet(14.0)) { mut u => u.text(text, wrapped(hse.theme.SECOND, hse.theme.DIM)) } }
 
+/// As wide as the lists of the pages that have two columns.
+pub fn half(mut u: rune.Ui<hse.Msg>, body: |mut rune.Ui<hse.Msg>| -> ()) { u.el(rune.El { wide: 0.5, min_w: 0.0, pr: 20.0 }, body) }
+
 /// Holds `list_row`s.
 pub fn shelf(label: str) -> rune.El {
     let el: rune.El = sheet(4.0)

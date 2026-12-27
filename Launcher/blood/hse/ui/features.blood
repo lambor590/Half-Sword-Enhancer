@@ -12,7 +12,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
         }
     }
     if s.profiling { hse.profiles.view(mut u, s); return }
-    if s.features.len() == 0 { if !s.asking_features { hse.parts.nothing(mut u, "Play with HSE once first") }; return }
+    if s.features.len() == 0 { if !s.asking_features { hse.parts.half(mut u) { mut u => hse.parts.nothing(mut u, "Play with HSE once first") } }; return }
     let shown: Vec<u64> = s.shown_features()
     areas(mut u, s)
     u.el(rune.El { key: "features-body", wide: 1.0, grow: 1.0, min_h: 0.0 }) { mut u =>
