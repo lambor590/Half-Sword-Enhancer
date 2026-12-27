@@ -28,7 +28,7 @@ fn profiles(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
         }
     }
     if k.before {
-        u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+        u.el(rune.El { wide: 1.0, pr: -hse.parts.LINK_PAD, gap: 8.0, align: .Center }) { mut u =>
             u.spacer()
             hse.parts.link(mut u, hse.parts.Button { key: "cfg-restore-bak", label: "Restore previous", off: playing, why: "Close Half Sword first" }, hse.theme.BRASS, .Shop { what: .GoBack })
         }

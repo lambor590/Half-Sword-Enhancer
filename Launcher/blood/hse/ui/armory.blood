@@ -176,7 +176,7 @@ fn editor(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             }
         }
     }
-    if s.draft.changed() { u.el(rune.El { wide: 1.0 }) { mut u => u.spacer(); hse.parts.link(mut u, hse.parts.Button { key: "preset-revert", label: "Undo changes" }, hse.theme.PARCHMENT_DARK, .Revert) } }
+    if s.draft.changed() { u.el(rune.El { wide: 1.0, pr: -hse.parts.LINK_PAD }) { mut u => u.spacer(); hse.parts.link(mut u, hse.parts.Button { key: "preset-revert", label: "Undo changes" }, hse.theme.PARCHMENT_DARK, .Revert) } }
 }
 
 fn named(mut u: rune.Ui<hse.Msg>, p: hse.Preset) {

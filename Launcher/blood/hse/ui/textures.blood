@@ -139,7 +139,7 @@ fn files(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Pack, target: str) {
                 }
             }
         }
-        if all > FEW { u.el(rune.El {}) { mut u => hse.parts.link(mut u, hse.parts.Button { key: "pack-files-toggle-all", label: if s.unrolled { "Show fewer" } else { "Show ${all - FEW} more" } }, hse.theme.BRASS, .Unroll) } }
+        if all > FEW { u.el(rune.El { pl: 14.0 - hse.parts.LINK_PAD }) { mut u => hse.parts.link(mut u, hse.parts.Button { key: "pack-files-toggle-all", label: if s.unrolled { "Show fewer" } else { "Show ${all - FEW} more" } }, hse.theme.BRASS, .Unroll) } }
     }
 }
 

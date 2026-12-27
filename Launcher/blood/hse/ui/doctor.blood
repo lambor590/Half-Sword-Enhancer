@@ -151,7 +151,7 @@ fn fall(mut u: rune.Ui<hse.Msg>, f: hse.doctor.Fall, vanilla: bool, i: u64, last
 }
 
 fn footer(mut u: rune.Ui<hse.Msg>) {
-    u.el(rune.El { wide: 1.0, pt: 2.0, gap: 10.0, align: .Center }) { mut u =>
+    u.el(rune.El { wide: 1.0, pt: 2.0, pr: -hse.parts.LINK_PAD, gap: 10.0, align: .Center }) { mut u =>
         u.spacer()
         hse.parts.link(mut u, hse.parts.Button { key: "doctor-link-discord", label: "Discord" }, hse.theme.PARCHMENT_DARK, .Visit { site: .Discord })
         hse.parts.link(mut u, hse.parts.Button { key: "doctor-link-github", label: "GitHub Issues" }, hse.theme.PARCHMENT_DARK, .Visit { site: .Issues })

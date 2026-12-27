@@ -106,11 +106,11 @@ fn folder(mut u: rune.Ui<hse.Msg>, s: hse.State, custom: bool) {
 }
 
 fn footer(mut u: rune.Ui<hse.Msg>) {
-    u.el(rune.El { wide: 1.0, pt: 2.0, gap: 12.0, align: .Center }) { mut u =>
+    u.el(rune.El { wide: 1.0, pt: 2.0, pr: -hse.parts.LINK_PAD, gap: 10.0, align: .Center }) { mut u =>
         u.press(rune.El { quiet: true }, .PokeCredit) { mut u => u.text("HSE Launcher v${hse.VERSION.text()} · by The Ghost", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
         u.spacer()
-        hse.parts.link(mut u, hse.parts.Button { key: "settings-link-discord", label: "Discord" }, hse.theme.DIM, .Visit { site: .Discord })
-        hse.parts.link(mut u, hse.parts.Button { key: "settings-link-github", label: "GitHub" }, hse.theme.DIM, .Visit { site: .GitHub })
+        hse.parts.link(mut u, hse.parts.Button { key: "settings-link-discord", label: "Discord" }, hse.theme.PARCHMENT_DARK, .Visit { site: .Discord })
+        hse.parts.link(mut u, hse.parts.Button { key: "settings-link-github", label: "GitHub" }, hse.theme.PARCHMENT_DARK, .Visit { site: .GitHub })
     }
 }
 
