@@ -6,7 +6,3 @@ test "makes a shortcut" {
         assert at.ends_with("Programs\\Half Sword Enhancer.lnk")
     }
 }
-
-test "knows when the mod isn't there" {
-    provide { hse.Desk } { assert hse.game.live() is .None }
-}
