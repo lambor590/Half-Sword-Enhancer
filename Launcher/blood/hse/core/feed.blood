@@ -8,6 +8,8 @@ pub struct Release {
     pub tag: str
     pub title: str
     pub channel: Channel = Channel.Stable
+    /// The branch of the game a closed test build is for.
+    pub branch: Branch = Branch.Stable
     pub version: Option<Version> = .None
     /// The commit of an experimental build, or the number of a closed test one.
     pub build: str = ""
@@ -43,6 +45,13 @@ pub struct Feed {
 }
 
 pub fn Feed.closed_test(f: Feed, b: Branch) -> u64 { match b { .Stable => f.closed_test_stable, .InDevelopment => f.closed_test_dev } }
+
+/// What is known of the closed tests for one branch of the game.
+pub fn Feed.tests(f: Feed, b: Branch) -> std.Vec<Release> {
+    let out: std.Vec<Release> = []
+    for r in f.closed_tests { if r.branch == b { out.push(r.clone()) } }
+    out
+}
 
 const LAUNCHER_TAG: str = "launcher-v"
 const PACKAGE: str = "HSEnhancer-Mod.zip"
@@ -135,7 +144,7 @@ fn closed_test(c: std.json.Cursor) -> Release fails { std.json.Bad } {
             _ => { landed = .Some(v.as_str()?.trim()) }
         }
     }
-    Release { title: if title.trim().len() > 0 { title } else { tag.clone() }, tag, channel: .ClosedTest, build: "$id", date: if date.trim().len() > 0 { day(date) } else { build_day(id) }, notes: c.str_or("notes_markdown", "")?, experiments: strings(c, "experiments")?, in_stable: landed }
+    Release { title: if title.trim().len() > 0 { title } else { tag.clone() }, tag, channel: .ClosedTest, branch: if c.str_or("channel", "")? == Branch.InDevelopment.closed_test() { .InDevelopment } else { .Stable }, build: "$id", date: if date.trim().len() > 0 { day(date) } else { build_day(id) }, notes: c.str_or("notes_markdown", "")?, experiments: strings(c, "experiments")?, in_stable: landed }
 }
 
 fn newest(c: std.json.Cursor, key: str) -> u64 fails { std.json.Bad } { if c.opt_field(key)? is .Some(v) { v.field("build_id")?.as_u64()? } else { 0 } }

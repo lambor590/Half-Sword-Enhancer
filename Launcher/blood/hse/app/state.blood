@@ -266,15 +266,17 @@ pub fn State.newest_test(s: State) -> u64 {
     if s.signed_build() is .Some(b) { return b }
     let told: u64 = s.feed.closed_test(s.branch())
     if told > 0 { return told }
-    if s.branch() == .Stable && s.feed.closed_tests.len() > 0 { hse.text.number(s.feed.closed_tests[0].build) ?? 0 } else { 0 }
+    let all: Vec<Release> = s.feed.tests(s.branch())
+    if all.len() > 0 { hse.text.number(all[0].build) ?? 0 } else { 0 }
 }
 
 pub fn State.newest_test_day(s: State) -> str {
     let newest: u64 = s.newest_test()
-    for r in s.feed.closed_tests { if r.build == "$newest" && r.date.len() > 0 { return r.date.clone() } }
+    let all: Vec<Release> = s.feed.tests(s.branch())
+    for r in all { if r.build == "$newest" && r.date.len() > 0 { return r.date.clone() } }
     let day: str = build_day(newest)
     if day.len() > 0 { return day }
-    if s.feed.closed_tests.len() > 0 { s.feed.closed_tests[0].date.clone() } else { "" }
+    if all.len() > 0 { all[0].date.clone() } else { "" }
 }
 
 pub fn State.latest(s: State) -> str {

@@ -37,14 +37,13 @@ fn releases(w: hse.http.Web) -> std.Result<Vec<u8>, hse.Trouble> needs { hse.htt
 }
 
 fn from_github(w: hse.http.Web) -> Vec<u8> needs { hse.http.WinHttp, std.sys.Clock, std.tasks.Tasks } fails { hse.Trouble } {
-    let (list, fits, tests) = scope {
+    let (list, fits) = scope {
         let a = fork { releases(w) }
         let b = fork { extra(w, "compatibility.json") }
-        let c = fork { extra(w, "closed-test-changelog.json") }
-        (a.join_ok(), b.join_ok(), c.join_ok())
+        (a.join_ok(), b.join_ok())
     }
     let json: str = match list { .Ok(json) => std.text.from_utf8_lossy(json), .Err(e) => fail e }
-    std.bytes.of_str("{\"releases\":$json,\"compatibility\":$fits,\"closed_test_changelog\":$tests}")
+    std.bytes.of_str("{\"releases\":$json,\"compatibility\":$fits}")
 }
 
 pub fn fetch(w: hse.http.Web, origin: str, p: hse.Paths) -> hse.Feed needs { hse.http.WinHttp, std.sys.Clock, std.sys.Fs, std.tasks.Tasks } fails { hse.Trouble } {

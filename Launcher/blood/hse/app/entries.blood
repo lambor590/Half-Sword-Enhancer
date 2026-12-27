@@ -46,7 +46,7 @@ pub fn State.entries(s: State) -> Vec<Entry> {
 }
 
 fn State.test_entries(s: State) -> Vec<Entry> {
-    let all: Vec<Release> = s.feed.closed_tests.clone()
+    let all: Vec<Release> = s.feed.tests(s.branch())
     let newest: u64 = s.signed_build() ?? s.feed.closed_test(s.branch())
     let told: bool = newest == 0
     for r in all { if r.build == "$newest" { told = true } }
