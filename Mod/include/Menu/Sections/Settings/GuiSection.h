@@ -63,6 +63,6 @@ private:
 public:
     explicit GuiSection(ModContext& ctx);
     void Render() override;
-    std::span<const SectionOption> GetOptions() const noexcept override { return options; }
+    std::span<const SectionOption> GetOptions() override { return options; }
     [[nodiscard]] bool HasMenuKeys() const noexcept override { return true; }
 };

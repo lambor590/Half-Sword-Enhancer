@@ -42,7 +42,7 @@ public:
     virtual void Render() = 0;
     virtual void OnOpen() {}
     virtual KeybindList* GetSearchKeybinds() noexcept { return nullptr; }
-    virtual std::span<const SectionOption> GetOptions() const noexcept { return {}; }
+    virtual std::span<const SectionOption> GetOptions() { return {}; }
     virtual bool HasMenuKeys() const noexcept { return false; }
 
     MenuTab GetTab() const noexcept { return sectionDefinition->tab; }
