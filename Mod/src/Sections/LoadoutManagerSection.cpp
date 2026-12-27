@@ -1363,9 +1363,9 @@ void LoadoutManagerSection::Render() {
                 presets.status.Notify("All loadout presets are available");
         }
         presets.status.RenderResult();
-        ImGui::TextDisabled("Unavailable presets must be fixed before saving");
     }
     const bool brokenDraft = HasBrokenDraft();
+    if (brokenDraft) ImGui::TextDisabled("Unavailable presets must be fixed before saving");
     if (draftDetachedFromRuntime) {
         ImGui::Spacing();
         ImGui::TextWrapped("This preset is being edited independently. Empty slots stay empty when saved.");
