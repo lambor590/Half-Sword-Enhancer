@@ -89,6 +89,8 @@ private:
     std::atomic<std::uint64_t> loadoutApplyGeneration{0};
     std::atomic<LoadoutApplyResult> loadoutApplyResult{LoadoutApplyResult::None};
     std::atomic<bool> loadoutApplyInProgress{false};
+    /// Why the last loadout was refused, empty when unknown. Guarded by pendingDraftMutex.
+    std::string loadoutApplyError;
     struct PresetSaveState {
         struct Completion {
             std::optional<LoadoutPresetData> data;
@@ -133,7 +135,7 @@ private:
     void QueueClearArmorDraftLinks(SDK::AWillie_BP_C* owner);
     void FinishLoadoutApply(
         SDK::AWillie_BP_C* owner, std::uint64_t generation, std::optional<LoadoutPresetData> loadout,
-        LoadoutApplyResult failureResult = LoadoutApplyResult::Failure
+        LoadoutApplyResult failureResult = LoadoutApplyResult::Failure, std::string error = {}
     );
     void AdoptLoadoutDraft(LoadoutPresetData loadout, bool detachedFromRuntime);
     void ResetDraftOwner(SDK::AWillie_BP_C* owner);
