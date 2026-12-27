@@ -410,7 +410,7 @@ fn State.sure(mut s: State, a: Ask, mut fx: Fx) {
                     let next: u64 = if at + 1 < shown.len() { at + 1 } else { at - 1 }
                     s.preset = all[shown[next]].path.clone()
                     fx.focus = .Some(("preset-row-${std.num.min(at, shown.len() - 2)}", true))
-                } else { fx.focus = .Some((if all.len() > 1 { "armory-empty-clear" } else { "armory-empty-import" }, true)) }
+                } else { fx.focus = .Some((if all.len() > 1 { "armory-empty-clear" } else { "armory-import-zip" }, true)) }
             }
             s.do_errand(.Delete { path: preset.path.clone(), name: preset.name.clone(), what: .Preset }, mut fx)
         }
@@ -420,7 +420,7 @@ fn State.sure(mut s: State, a: Ask, mut fx: Fx) {
                 let at: u64 = s.pack_at(id)
                 w.packs[if at + 1 < w.packs.len() { at + 1 } else { at - 1 }].id.clone()
             } else { "" }
-            fx.focus = .Some((if next.len() > 0 { "pack-select-$next" } else { "tex-empty-import" }, true))
+            fx.focus = .Some((if next.len() > 0 { "pack-select-$next" } else { "tex-import-zip" }, true))
             s.pack = next
         }
         .OverwriteProfile => { s.save_profile(mut fx); fx.focus = .Some((Field.Profile.key(), true)) }

@@ -44,12 +44,7 @@ fn order(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe) {
         if ids.len() >= 2 { hse.parts.surface(mut u, hse.parts.Button { key: "tex-toggle-all", label: if any { "Disable all" } else { "Enable all" } }, .Shop { what: .TurnPacks { ids: ids.clone(), on: !any, all: true } }) }
     }
     if w.packs.len() == 0 {
-        let el: rune.El = hse.parts.sheet(18.0)
-        el.gap = 10.0
-        u.el(el) { mut u =>
-            u.text("No texture packs yet. Drop a .zip or folder here.", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
-            u.el(rune.El {}) { mut u => hse.parts.surface(mut u, hse.parts.Button { key: "tex-empty-import", label: "Import ZIP", icon: hse.icons.UPLOAD }, .Import { packs: true, folder: false }) }
-        }
+        hse.parts.nothing(mut u, "No texture packs yet. Drop a .zip or folder here.")
         loose(mut u, w.loose.len())
         return
     }

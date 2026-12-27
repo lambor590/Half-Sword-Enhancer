@@ -69,14 +69,12 @@ fn tab(mut u: rune.Ui<hse.Msg>, key: str, label: str, n: u64, kind: Option<hse.K
 
 fn empty(mut u: rune.Ui<hse.Msg>, waiting: bool, filtered: bool) {
     if waiting { return }
-    let el: rune.El = hse.parts.sheet(18.0)
+    if !filtered { hse.parts.nothing(mut u, "No presets yet. Save one in-game or drop a .zip here."); return }
+    let el: rune.El = hse.parts.sheet(14.0)
     el.gap = 10.0
     u.el(el) { mut u =>
-        u.text(if filtered { "No matches" } else { "No presets yet. Save one in-game or drop a .zip here." }, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
-        u.el(rune.El {}) { mut u =>
-            if filtered { hse.parts.surface(mut u, hse.parts.Button { key: "armory-empty-clear", label: "Clear filter" }, .ClearFilters) }
-            else { hse.parts.surface(mut u, hse.parts.Button { key: "armory-empty-import", label: "Import ZIP", icon: hse.icons.UPLOAD }, .Import { packs: false, folder: false }) }
-        }
+        u.text("No matches", hse.parts.wrapped(hse.theme.SECOND, hse.theme.DIM))
+        u.el(rune.El {}) { mut u => hse.parts.surface(mut u, hse.parts.Button { key: "armory-empty-clear", label: "Clear filter" }, .ClearFilters) }
     }
 }
 
