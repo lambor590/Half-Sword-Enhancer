@@ -39,14 +39,10 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     }
 }
 
-const PANEL: rune.El = rune.El { col: true, wide: 1.0, px: 16.0, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }
-
 fn group(mut u: rune.Ui<hse.Msg>, title: str, body: |mut rune.Ui<hse.Msg>| -> ()) {
     u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
         hse.parts.section(mut u, title)
-        let panel: rune.El = PANEL.clone()
-        panel.cascade = hse.parts.STEP
-        u.el(panel, body)
+        u.el(hse.parts.board(title), body)
     }
 }
 
