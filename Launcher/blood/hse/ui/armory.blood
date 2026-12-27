@@ -55,7 +55,7 @@ fn filters(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.Preset]) {
             }
         }
         u.spacer()
-        hse.parts.input(mut u, s, rune.El { w: 176.0, mb: 6.0 }, hse.parts.Input { field: .Filter, label: "Filter presets", hint: "Filter…", icon: hse.icons.SEARCH, clear: "Clear filter" }) { _ => }
+        hse.parts.input(mut u, s, rune.El { w: 168.0, mb: 6.0 }, hse.parts.Input { field: .Filter, label: "Filter presets", hint: "Filter…", icon: hse.icons.SEARCH, clear: "Clear filter" }) { _ => }
     }
 }
 

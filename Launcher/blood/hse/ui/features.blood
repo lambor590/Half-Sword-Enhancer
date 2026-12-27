@@ -32,7 +32,7 @@ fn areas(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             for (name, n) in s.areas() { area(mut u, s, name, n, name) }
         }
         u.spacer()
-        hse.parts.input(mut u, s, rune.El { w: 176.0, mb: 6.0 }, hse.parts.Input { field: .Feature, label: "Filter features", hint: "Filter…", icon: hse.icons.SEARCH, clear: "Clear filter" }) { _ => }
+        hse.parts.input(mut u, s, rune.El { w: 168.0, mb: 6.0 }, hse.parts.Input { field: .Feature, label: "Filter features", hint: "Filter…", icon: hse.icons.SEARCH, clear: "Clear filter" }) { _ => }
     }
 }
 
