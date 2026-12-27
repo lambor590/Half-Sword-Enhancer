@@ -57,7 +57,7 @@ fn State.test_entries(s: State) -> Vec<Entry> {
         let build: u64 = hse.text.number(r.build) ?? 0
         let size: u64 = 0
         if s.signed_build() == .Some(build) && s.signed is .Some(b) { for f in b.files { if f.name == MOD { size = f.size } } }
-        out.push(Entry { tag: "Build #$build", name: "Build #$build", title: r.title.trim().clone(), date: if r.date.len() > 0 { r.date.clone() } else { build_day(build) }, size, here: build > 0 && s.test_installed() == build, release: .Some(r.clone()) })
+        out.push(Entry { tag: "Build #$build", name: "Build #$build", title: if r.title == r.tag { "" } else { r.title.trim().clone() }, date: if r.date.len() > 0 { r.date.clone() } else { build_day(build) }, size, here: build > 0 && s.test_installed() == build, release: .Some(r.clone()) })
     }
     out
 }
