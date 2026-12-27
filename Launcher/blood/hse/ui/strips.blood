@@ -6,12 +6,13 @@ fn outside(s: hse.State) -> bool { if s.paths.linux is .Some(h) { h.within is .N
 
 pub fn tall(s: hse.State) -> f32 { if s.crash is .Some(_) || outside(s) { TALL } else { 0.0 } }
 
-pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32) {
+    let px: f32 = hse.parts.margin(w)
     let .Some(c) = s.crash else {
-        if outside(s) { from_steam(mut u) }
+        if outside(s) { from_steam(mut u, px) }
         return
     }
-    u.el(rune.El { key: "fatal-error-banner", wide: 1.0, h: TALL, px: 24.0, gap: 12.0, align: .Center, fill: hse.theme.DANGER_FILL, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.DANGER, enter: .Fade }) { mut u =>
+    u.el(rune.El { key: "fatal-error-banner", wide: 1.0, h: TALL, px, gap: 12.0, align: .Center, fill: hse.theme.DANGER_FILL, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.DANGER, enter: .Fade }) { mut u =>
         u.icon(hse.icons.ALERT, 14.0, hse.theme.DANGER, hse.theme.DANGER)
         u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Half Sword crashed (${c.title})", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
         if s.tab != .Doctor {
@@ -22,8 +23,8 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     }
 }
 
-fn from_steam(mut u: rune.Ui<hse.Msg>) {
-    u.el(rune.El { key: "from-steam-banner", wide: 1.0, h: TALL, px: 24.0, gap: 12.0, align: .Center, fill: hse.theme.DARK_INK, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.BRASS }) { mut u =>
+fn from_steam(mut u: rune.Ui<hse.Msg>, px: f32) {
+    u.el(rune.El { key: "from-steam-banner", wide: 1.0, h: TALL, px, gap: 12.0, align: .Center, fill: hse.theme.DARK_INK, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.BRASS }) { mut u =>
         u.icon(hse.icons.ALERT, 14.0, hse.theme.BRASS, hse.theme.BRASS)
         u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Open HSE from Steam to connect to the game", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
         hse.parts.link(mut u, hse.parts.Button { key: "from-steam-guide", label: "How" }, hse.theme.BRASS, .Visit { site: .Linux })

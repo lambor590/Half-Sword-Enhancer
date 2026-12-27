@@ -7,6 +7,9 @@ pub const CANDLELIGHT: rune.Color = hse.theme.CANDLE.alpha(0.13)
 pub const STEP: f32 = 0.036
 pub const ROW_STEP: f32 = 0.022
 
+/// What a page as wide as `w` leaves at each side.
+pub fn margin(w: f32) -> f32 { if w < 800.0 { 24.0 } else { 32.0 } }
+
 pub fn words(style: rune.layout.Style, color: rune.Color) -> rune.Words { rune.Words { style, color } }
 pub fn wrapped(style: rune.layout.Style, color: rune.Color) -> rune.Words { rune.Words { style, color, wrap: true } }
 pub fn lit(style: rune.layout.Style, color: rune.Color) -> rune.Words { rune.Words { style, color, lit: hse.theme.PARCHMENT } }
