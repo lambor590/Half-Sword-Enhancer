@@ -10,7 +10,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, width: f32) {
     let stage: hse.Stage = s.stage()
     u.el(rune.El { wide: 1.0, grow: 1.0, min_h: 0.0 }) { mut u =>
         u.el(rune.El { col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, pr: 20.0, gap: 8.0 }) { mut u => order(mut u, s, w) }
-        u.el(rune.El { key: "textures-right-scroll", col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, gap: 16.0, scroll: true, fade: 12.0 }) { mut u =>
+        u.el(rune.El { key: "textures-right-scroll", col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 12.0 }) { mut u =>
             match stage {
                 .Two { target, packs, loser } => compare(mut u, s, w, target, packs, loser, wide)
                 .One { texture } => preview(mut u, s, texture, if wide { 240.0 } else { 164.0 }, ((width - 64.0).min(1380.0)) * 0.5)
@@ -38,8 +38,7 @@ fn order(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe) {
     let any: bool = false
     let ids: Vec<str> = []
     for p in w.packs { ids.push(p.id.clone()); if p.on { any = true } }
-    u.el(rune.El { wide: 1.0, h: 28.0, gap: 8.0, align: .Center }) { mut u =>
-        hse.parts.section(mut u, "Load order")
+    titled(mut u, "Load order") { mut u =>
         u.spacer()
         if ids.len() >= 2 { hse.parts.surface(mut u, hse.parts.Button { key: "tex-toggle-all", label: if any { "Disable all" } else { "Enable all" } }, .Shop { what: .TurnPacks { ids: ids.clone(), on: !any, all: true } }) }
     }
@@ -100,7 +99,7 @@ fn megabytes(bytes: u64) -> str { let t: u64 = (bytes.to_f64() / 104857.6).round
 
 fn clashes(mut u: rune.Ui<hse.Msg>, w: hse.Wardrobe, target: str) {
     u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
-        hse.parts.section(mut u, "Conflicts")
+        titled(mut u, "Conflicts") { _ => }
         table(mut u, "Active texture conflicts") { mut u =>
             for i in 0..w.clashes.len() {
                 let c: hse.Clash = w.clashes[i]
@@ -126,7 +125,7 @@ fn files(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Pack, target: str) {
     let all: u64 = p.files.len()
     let n: u64 = if s.unrolled { all } else { std.num.min(all, FEW) }
     u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
-        hse.parts.section(mut u, "Textures in this pack")
+        titled(mut u, "Textures in this pack") { _ => }
         table(mut u, "Pack textures") { mut u =>
             for i in 0..n {
                 let f: hse.Texture = p.files[i]
@@ -144,9 +143,16 @@ fn files(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Pack, target: str) {
     }
 }
 
-fn heading(mut u: rune.Ui<hse.Msg>, text: str, about: str, whole: str) {
+/// As tall with a button beside the title as without.
+fn titled(mut u: rune.Ui<hse.Msg>, text: str, rest: |mut rune.Ui<hse.Msg>| -> ()) {
     u.el(rune.El { wide: 1.0, h: 28.0, gap: 8.0, align: .Center }) { mut u =>
         hse.parts.section(mut u, text)
+        rest(mut u)
+    }
+}
+
+fn heading(mut u: rune.Ui<hse.Msg>, text: str, about: str, whole: str) {
+    titled(mut u, text) { mut u =>
         u.spacer()
         if about.len() > 0 { u.text_in(rune.El { min_w: 0.0, help: whole.clone() }, about, hse.parts.words(hse.theme.LABEL, hse.theme.PARCHMENT_DARK)) }
         hse.parts.ghost(mut u, hse.parts.Button { key: "tex-preview-close", label: "Hide preview", icon: hse.icons.CROSS }, hse.theme.DIM, .HideTexture)

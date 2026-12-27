@@ -18,7 +18,7 @@ const NAME: f32 = 132.0
 
 fn header(mut u: rune.Ui<hse.Msg>, looking: bool) {
     hse.parts.header(mut u, "Doctor") { mut u =>
-        if looking { u.text_in(rune.El { role: .Status, pt: 7.0 }, "Checking…", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
+        if looking { u.text_in(rune.El { role: .Status }, "Checking…", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
         u.spacer()
         hse.parts.surface(mut u, hse.parts.Button { key: "doctor-copy-discord", label: "Copy for Discord", icon: hse.icons.COPY, help: "Leaves out your user name and folders" }, .Shop { what: .Examine { copy: true, zip: false, told: false } })
         hse.parts.surface(mut u, hse.parts.Button { key: "doctor-export-zip", label: "Save report", icon: hse.icons.DOWNLOAD, help: "Leaves out your user name and folders" }, .Shop { what: .Examine { copy: false, zip: true, told: false } })
@@ -114,7 +114,7 @@ const SHOWN: u64 = 5
 fn falls(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.doctor.Fall]) {
     let on: bool = s.health() == .Some(.Ready)
     u.el(rune.El { col: true, wide: 1.0, gap: 6.0 }) { mut u =>
-        u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+        u.el(rune.El { wide: 1.0, h: 28.0, gap: 10.0, align: .Center }) { mut u =>
             hse.parts.section(mut u, "Recent crashes")
             u.spacer()
             if all.len() > 0 && (on || s.vanilla()) {

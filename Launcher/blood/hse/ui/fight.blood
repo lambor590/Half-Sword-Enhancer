@@ -15,7 +15,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
 }
 
 fn table(mut u: rune.Ui<hse.Msg>, key: str, title: str, body: |mut rune.Ui<hse.Msg>| -> ()) {
-    u.el(rune.El { col: true, wide: 1.0, gap: 7.0 }) { mut u =>
+    u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
         hse.parts.section(mut u, title)
         let el: rune.El = hse.parts.shelf(title)
         el.key = "fight-$key"

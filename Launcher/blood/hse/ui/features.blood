@@ -57,7 +57,7 @@ fn list(mut u: rune.Ui<hse.Msg>, s: hse.State, shown: [u64]) {
         for n in 0..starts.len() {
             let (from, to): (u64, u64) = (starts[n], if n + 1 < starts.len() { starts[n + 1] } else { shown.len() })
             let title: str = heading(s.features[shown[from]])
-            u.el(rune.El { key: "features-group-$from", col: true, wide: 1.0, gap: 7.0 }) { mut u =>
+            u.el(rune.El { key: "features-group-$from", col: true, wide: 1.0, gap: 8.0 }) { mut u =>
                 if title.len() > 0 && title != s.features[shown[from]].name { hse.parts.section(mut u, title) }
                 u.el(hse.parts.shelf(title)) { mut u => for i in from..to { row(mut u, s, s.features[shown[i]], i, i == at) } }
             }
