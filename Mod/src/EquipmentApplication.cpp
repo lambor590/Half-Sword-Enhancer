@@ -1195,6 +1195,13 @@ namespace EquipmentApplication {
             if (error) *error = "The NPC is no longer available";
             return false;
         }
+        // Resolved again when it is applied: the classes it loads could be freed during the wait.
+        ResolvedLoadout checked;
+        std::string resolveError;
+        if (!ResolveLoadout(loadout, checked, resolveError)) {
+            if (error) *error = std::move(resolveError);
+            return false;
+        }
         auto state = std::make_shared<PendingNPCInitialization>();
         state->world = world;
         state->npc = npc;
