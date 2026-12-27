@@ -53,6 +53,36 @@ namespace {
         VirtualProtect(entry, sizeof(*entry), oldProtection, &unused);
     }
 
+    // Overlays such as Steam's inline-hook whatever Present the vtable holds each time a swap chain is created, but
+    // keep a single original. Once HSE's function is in the vtable they hook both it and DXGI's, so forwarding to DXGI
+    // comes back here and never ends. A nested call for the same swap chain is that loop.
+    class NestedCall {
+    public:
+        NestedCall(IDXGISwapChain*& active, IDXGISwapChain* swapChain) noexcept
+            : active(active), outer(std::exchange(active, swapChain)), nested(outer == swapChain) {}
+        ~NestedCall() { active = outer; }
+        NestedCall(const NestedCall&) = delete;
+        NestedCall& operator=(const NestedCall&) = delete;
+
+        explicit operator bool() const noexcept { return nested; }
+
+    private:
+        IDXGISwapChain*& active;
+        IDXGISwapChain* outer;
+        bool nested;
+    };
+
+    thread_local IDXGISwapChain* presenting = nullptr;
+    thread_local IDXGISwapChain* resizing = nullptr;
+
+    template <typename Function> Function CreateDirectEntry(Function original) {
+        return std::bit_cast<Function>(MemoryUtils::CreateUnhookedEntry(std::bit_cast<uintptr_t>(original)));
+    }
+
+    template <typename Function> void DestroyDirectEntry(Function& entry) noexcept {
+        MemoryUtils::DestroyUnhookedEntry(std::bit_cast<uintptr_t>(std::exchange(entry, nullptr)));
+    }
+
     [[nodiscard]] bool IsUnrealWindow(HWND window) noexcept {
         constexpr std::wstring_view UNREAL_WINDOW_CLASS = L"UnrealWindow";
         wchar_t className[UNREAL_WINDOW_CLASS.size() + 2]{};
@@ -97,6 +127,9 @@ namespace {
 HRESULT __fastcall HookOnPresent(IDXGISwapChain* pThis, UINT syncInterval, UINT flags) noexcept {
     auto& renderer = *g_Renderer;
     const Renderer::CallbackLease callback{renderer};
+    const NestedCall nested(presenting, pThis);
+    if (nested) return renderer.directPresent ? renderer.directPresent(pThis, syncInterval, flags) : S_OK;
+
     if (callback.DispatchHooks()) renderer.OnPresent(pThis, flags);
     const auto original = renderer.originalPresent;
     return original ? original(pThis, syncInterval, flags) : E_FAIL;
@@ -107,6 +140,12 @@ HRESULT __fastcall HookOnResizeBuffers(
 ) noexcept {
     auto& renderer = *g_Renderer;
     const Renderer::CallbackLease callback{renderer};
+    const NestedCall nested(resizing, pThis);
+    if (nested) {
+        const auto direct = renderer.directResizeBuffers;
+        return direct ? direct(pThis, bufferCount, width, height, newFormat, swapChainFlags) : E_FAIL;
+    }
+
     const bool overlayResized = callback.DispatchHooks() && renderer.BeforeResizeBuffers(pThis);
     const auto original = renderer.originalResizeBuffers;
     const HRESULT result = original ? original(pThis, bufferCount, width, height, newFormat, swapChainFlags) : E_FAIL;
@@ -120,6 +159,15 @@ HRESULT __fastcall HookOnResizeBuffers1(
 ) noexcept {
     auto& renderer = *g_Renderer;
     const Renderer::CallbackLease callback{renderer};
+    const NestedCall nested(resizing, pThis);
+    if (nested) {
+        const auto direct = renderer.directResizeBuffers1;
+        return direct ? direct(
+                            pThis, bufferCount, width, height, newFormat, swapChainFlags, creationNodeMask, presentQueue
+                        )
+                      : E_FAIL;
+    }
+
     const bool overlayResized = callback.DispatchHooks() && renderer.BeforeResizeBuffers(pThis);
     const auto original = renderer.originalResizeBuffers1;
     const HRESULT result =
@@ -871,6 +919,9 @@ void Renderer::Cleanup() noexcept {
     originalResizeBuffers = nullptr;
     resizeBuffers1VtableEntry = nullptr;
     originalResizeBuffers1 = nullptr;
+    DestroyDirectEntry(directPresent);
+    DestroyDirectEntry(directResizeBuffers);
+    DestroyDirectEntry(directResizeBuffers1);
     swapChainHooked = false;
     createSwapChainAddress = 0;
     createSwapChainForHwndAddress = 0;
@@ -974,6 +1025,9 @@ bool Renderer::HookSwapChain(IDXGISwapChain* dummySwapChain) {
         }
     }
 
+    directPresent = CreateDirectEntry(originalPresent);
+    directResizeBuffers = CreateDirectEntry(originalResizeBuffers);
+    directResizeBuffers1 = CreateDirectEntry(originalResizeBuffers1);
     return true;
 }
 

@@ -107,10 +107,13 @@ private:
 
     uintptr_t* presentVtableEntry = nullptr;
     Present originalPresent = nullptr;
+    Present directPresent = nullptr;
     uintptr_t* resizeBuffersVtableEntry = nullptr;
     ResizeBuffers originalResizeBuffers = nullptr;
+    ResizeBuffers directResizeBuffers = nullptr;
     uintptr_t* resizeBuffers1VtableEntry = nullptr;
     ResizeBuffers1 originalResizeBuffers1 = nullptr;
+    ResizeBuffers1 directResizeBuffers1 = nullptr;
     uintptr_t createSwapChainAddress = 0;
     uintptr_t createSwapChainReturnAddress = 0;
     uintptr_t createSwapChainForHwndAddress = 0;
