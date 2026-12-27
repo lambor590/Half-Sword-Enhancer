@@ -173,7 +173,6 @@ namespace {
 
     struct PossessionWillieFlags {
         int objectIndex = -1;
-        std::uint8_t actorBitPad = 0;
         std::array<bool, POSSESSION_WILLIE_FLAG_MEMBERS.size()> values{};
     };
 
@@ -183,10 +182,7 @@ namespace {
 
     PossessionWillieFlags CapturePossessionWillieFlags(SDK::AWillie_BP_C* willie) {
         if (!willie) return {};
-        PossessionWillieFlags flags{
-            .objectIndex = willie->Index,
-            .actorBitPad = static_cast<std::uint8_t>(willie->BitPad_5C_0),
-        };
+        PossessionWillieFlags flags{.objectIndex = willie->Index};
         for (std::size_t i = 0; i < POSSESSION_WILLIE_FLAG_MEMBERS.size(); ++i)
             flags.values[i] = willie->*POSSESSION_WILLIE_FLAG_MEMBERS[i];
         return flags;
@@ -196,7 +192,6 @@ namespace {
         if (!willie || flags.objectIndex < 0 || SDK::UObject::GObjects->GetByIndex(flags.objectIndex) != willie ||
             willie->IsActorBeingDestroyed())
             return;
-        willie->BitPad_5C_0 = flags.actorBitPad;
         for (std::size_t i = 0; i < POSSESSION_WILLIE_FLAG_MEMBERS.size(); ++i)
             willie->*POSSESSION_WILLIE_FLAG_MEMBERS[i] = flags.values[i];
     }
@@ -1212,7 +1207,6 @@ void PlayerAbilitiesSection::InitKeybinds() {
             [](bool active, const RuntimeContextSnapshot& runtime) {
                 auto* p = runtime.player;
                 if (!p) return;
-                p->BitPad_5C_0 = active;
                 p->Invulnerable = active;
             },
         .kind = KeybindKind::State,

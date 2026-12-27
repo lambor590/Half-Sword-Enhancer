@@ -320,10 +320,7 @@ namespace PresetApplication {
         if (o.exhaustion.enabled) player->Exhaustion = o.exhaustion.value;
         if (o.drunk.enabled) player->Drunk = o.drunk.value;
         if (o.fear.enabled) player->Fear = o.fear.value;
-        if (o.invulnerable.enabled) {
-            player->Invulnerable = o.invulnerable.value;
-            player->BitPad_5C_0 = o.invulnerable.value;
-        }
+        if (o.invulnerable.enabled) player->Invulnerable = o.invulnerable.value;
         return true;
     }
 
