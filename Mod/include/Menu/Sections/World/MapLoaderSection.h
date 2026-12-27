@@ -134,7 +134,7 @@ private:
     void SpawnAutoNPCs(
         SDK::UWorld* w, SDK::AWillie_BP_C* willie, const NPCPresetData& npcPreset,
         const std::optional<ResolvedLoadoutPresetData>& npcLoadout, int npcCount,
-        std::function<void(int)> onComplete
+        std::function<void(int, const std::string&)> onComplete
     );
     void SpawnPlayer();
     void RenderPreLoadOptions();

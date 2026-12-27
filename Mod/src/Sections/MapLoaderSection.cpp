@@ -41,14 +41,18 @@ namespace {
     struct AutoSpawnNpcBatch {
         int remaining = 0;
         int succeeded = 0;
-        std::function<void(int)> onComplete;
+        std::string error;
+        std::function<void(int, const std::string&)> onComplete;
 
-        void FinishOne(bool success) {
+        void FinishOne(const SpawnWorkflow::SpawnResult& result) {
             if (remaining <= 0) return;
-            if (success) ++succeeded;
+            if (result.success)
+                ++succeeded;
+            else if (error.empty())
+                error = result.error;
             if (--remaining != 0 || !onComplete) return;
             auto completion = std::move(onComplete);
-            completion(succeeded);
+            completion(succeeded, error);
         }
     };
 
@@ -354,23 +358,24 @@ void MapLoaderSection::FlushAutoSpawnFeedback() {
 
 void MapLoaderSection::SpawnAutoNPCs(
     SDK::UWorld* w, SDK::AWillie_BP_C* willie, const NPCPresetData& npcPreset,
-    const std::optional<ResolvedLoadoutPresetData>& npcLoadout, int npcCount, std::function<void(int)> onComplete
+    const std::optional<ResolvedLoadoutPresetData>& npcLoadout, int npcCount,
+    std::function<void(int, const std::string&)> onComplete
 ) {
     if (npcCount <= 0) {
-        onComplete(0);
+        onComplete(0, {});
         return;
     }
 
     auto baseRequestResult = SpawnWorkflow::BuildNPCSpawnParams(npcPreset, npcLoadout);
     if (!baseRequestResult) {
-        onComplete(0);
+        onComplete(0, baseRequestResult.error());
         return;
     }
     auto request = std::move(*baseRequestResult);
     auto batch = std::make_shared<AutoSpawnNpcBatch>();
     batch->remaining = npcCount;
     batch->onComplete = std::move(onComplete);
-    request.onComplete = [batch](const SpawnWorkflow::SpawnResult& result) { batch->FinishOne(result.success); };
+    request.onComplete = [batch](const SpawnWorkflow::SpawnResult& result) { batch->FinishOne(result); };
     const SDK::FTransform baseTransform = willie->GetTransform();
     const auto forward = willie->GetActorForwardVector();
     const auto forwardDistance = static_cast<float>(npcPreset.spawnDistanceForward);
@@ -406,10 +411,12 @@ void MapLoaderSection::ApplyPreparedAutoSpawn(
     const bool playerSucceeded =
         !prepared->player ||
         PresetApplication::ApplyPlayerOverridesAndRefreshBody(willie, prepared->player->overrides);
-    auto spawnNpcs = [this, world, willie, prepared, generation, playerSucceeded](bool loadoutSucceeded) {
+    auto spawnNpcs = [this, world, willie, prepared, generation,
+                      playerSucceeded](bool loadoutSucceeded, const std::string& loadoutError = {}) {
         if (!IsAutoSpawnAttemptCurrent(generation)) return;
 
-        const auto complete = [this, prepared, generation, playerSucceeded, loadoutSucceeded](int succeeded) {
+        const auto complete = [this, prepared, generation, playerSucceeded, loadoutSucceeded,
+                               loadoutError](int succeeded, const std::string& npcError) {
             if (!IsAutoSpawnAttemptCurrent(generation)) return;
             const bool partial =
                 !playerSucceeded || !loadoutSucceeded || succeeded < prepared->npcCount;
@@ -418,22 +425,30 @@ void MapLoaderSection::ApplyPreparedAutoSpawn(
                 return;
             }
             std::string message;
-            if (!playerSucceeded) message += "The player appearance could not be applied. ";
-            if (!loadoutSucceeded) message += "The player equipment could not be equipped. ";
-            if (prepared->npc && prepared->npcCount > 0) {
-                message += "Added " + std::to_string(succeeded) + "/" + std::to_string(prepared->npcCount) + " NPCs.";
-            } else {
-                message += "Some starting characters could not be added.";
+            const auto add = [&message](std::string_view sentence) {
+                if (sentence.empty()) return;
+                if (!message.empty()) message += ' ';
+                message += sentence;
+                if (!sentence.ends_with('.')) message += '.';
+            };
+            if (!playerSucceeded) add("The player appearance could not be applied.");
+            if (!loadoutSucceeded) {
+                add("The player equipment could not be equipped.");
+                add(loadoutError);
+            }
+            if (succeeded < prepared->npcCount) {
+                add("Added " + std::to_string(succeeded) + "/" + std::to_string(prepared->npcCount) + " NPCs.");
+                add(npcError);
             }
             FinishAutoSpawnAttempt(generation, std::move(message));
         };
 
         if (!prepared->npc || prepared->npcCount <= 0) {
-            complete(0);
+            complete(0, {});
             return;
         }
         if (!world || !willie) {
-            complete(0);
+            complete(0, {});
             return;
         }
         SpawnAutoNPCs(world, willie, *prepared->npc, prepared->npcLoadout, prepared->npcCount, std::move(complete));
@@ -448,7 +463,7 @@ void MapLoaderSection::ApplyPreparedAutoSpawn(
     const bool started = EquipmentApplication::ApplyPlayerLoadout(
         world, willie, *prepared->loadout, &error, [spawnNpcs](bool success) mutable { spawnNpcs(success); }
     );
-    if (!started) spawnNpcs(false);
+    if (!started) spawnNpcs(false, error);
 }
 
 void MapLoaderSection::AdvancePendingAutoSpawn(const RuntimeContextSnapshot& runtime) {
