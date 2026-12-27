@@ -154,7 +154,7 @@ fn titled(mut u: rune.Ui<hse.Msg>, text: str, rest: |mut rune.Ui<hse.Msg>| -> ()
 fn heading(mut u: rune.Ui<hse.Msg>, text: str, target: str, wide: bool) {
     titled(mut u, text) { mut u =>
         u.spacer()
-        u.text_in(rune.El { min_w: 0.0, help: target.clone() }, hse.parts.cut(texture_name(target), if wide { 42 } else { 26 }), hse.parts.words(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+        u.text_in(rune.El { min_w: 0.0, help: target.clone() }, hse.parts.cut(texture_name(target), if wide { 42 } else { 34 }), hse.parts.words(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
         hse.parts.ghost(mut u, hse.parts.Button { key: "tex-preview-close", label: "Hide preview", icon: hse.icons.CROSS }, hse.theme.DIM, .HideTexture)
     }
 }
