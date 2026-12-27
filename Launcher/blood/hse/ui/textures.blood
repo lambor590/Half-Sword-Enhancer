@@ -13,7 +13,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, width: f32) {
         u.el(rune.El { key: "textures-right-scroll", col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 12.0 }) { mut u =>
             match stage {
                 .Two { target, packs, loser } => compare(mut u, s, w, target, packs, loser, wide)
-                .One { texture } => preview(mut u, s, texture, if wide { 240.0 } else { 164.0 }, ((width - 64.0).min(1380.0)) * 0.5)
+                .One { texture } => preview(mut u, s, texture, wide, ((width - 64.0).min(1380.0)) * 0.5)
                 .Empty => {}
             }
             let target: str = match stage { .Two { target, .. } => target.clone(), .One { texture } => texture.target.clone(), .Empty => "" }
@@ -151,10 +151,10 @@ fn titled(mut u: rune.Ui<hse.Msg>, text: str, rest: |mut rune.Ui<hse.Msg>| -> ()
     }
 }
 
-fn heading(mut u: rune.Ui<hse.Msg>, text: str, about: str, whole: str) {
+fn heading(mut u: rune.Ui<hse.Msg>, text: str, target: str, wide: bool) {
     titled(mut u, text) { mut u =>
         u.spacer()
-        if about.len() > 0 { u.text_in(rune.El { min_w: 0.0, help: whole.clone() }, about, hse.parts.words(hse.theme.LABEL, hse.theme.PARCHMENT_DARK)) }
+        u.text_in(rune.El { min_w: 0.0, help: target.clone() }, hse.parts.cut(texture_name(target), if wide { 42 } else { 26 }), hse.parts.words(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
         hse.parts.ghost(mut u, hse.parts.Button { key: "tex-preview-close", label: "Hide preview", icon: hse.icons.CROSS }, hse.theme.DIM, .HideTexture)
     }
 }
@@ -175,7 +175,7 @@ fn compare(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, target: str, 
     let (won, lost): (str, str) = (w.packs[packs[0]].name.clone(), w.packs[loser].name.clone())
     let cut: f32 = side * s.split
     u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
-        heading(mut u, "Compare", hse.parts.cut(texture_name(target), if wide { 42 } else { 26 }), target)
+        heading(mut u, "Compare", target, wide)
         u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
             let percent: u32 = (s.split * 100.0).round().to_u32()
             u.press(rune.El { key: "texture-blade-stage", role: .Slider, label: "Compare conflicting textures ($percent%): $won vs $lost", focusable: true, grab: true, w: side, h: side, radius: 5.0, clip: true, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE, line_hover: hse.theme.PARCHMENT_DARK }, .SplitTexture) { mut u =>
@@ -225,10 +225,10 @@ fn side_of(mut u: rune.Ui<hse.Msg>, text: str, ink: rune.Color) {
     }
 }
 
-fn preview(mut u: rune.Ui<hse.Msg>, s: hse.State, t: hse.Texture, high: f32, width: f32) {
+fn preview(mut u: rune.Ui<hse.Msg>, s: hse.State, t: hse.Texture, wide: bool, width: f32) {
+    let high: f32 = if wide { 240.0 } else { 164.0 }
     u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
-        heading(mut u, "Preview", "", "")
-        u.text_in(rune.El { help: t.target.clone() }, texture_name(t.target), hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+        heading(mut u, "Preview", t.target, wide)
         let gone: bool = s.part(.Shown) is .None && !s.drawing[3]
         u.el(rune.El { key: "texture-single-stage", wide: 1.0, h: if gone { 120.0 } else { high }, align: .Center, middle: true, radius: 5.0, clip: true, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
             if gone { u.text("Image not found", hse.parts.words(hse.theme.MONO, hse.theme.DIM)) } else { fitted(mut u, s, .Shown, width, high) }
