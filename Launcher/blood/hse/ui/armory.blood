@@ -199,7 +199,7 @@ fn rename(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Preset) {
 fn shares(mut u: rune.Ui<hse.Msg>, p: hse.Preset) {
     let (sound, coded): (bool, bool) = (p.fault.len() == 0, p.kind.letter().len() > 0)
     if coded || !sound {
-        hse.parts.surface(mut u, hse.parts.Button { key: "preset-inspector-copy", label: "Copy ShareCode", icon: hse.icons.COPY, help: "Ctrl+C", off: !sound, why: "The preset has errors" }, .Shop { what: .CopyCode { preset: p.clone() } })
+        hse.parts.surface(mut u, hse.parts.Button { key: "preset-inspector-copy", label: "Copy ShareCode", icon: hse.icons.LINK, help: "Ctrl+C", off: !sound, why: "The preset has errors" }, .Shop { what: .CopyCode { preset: p.clone() } })
     }
     if sound {
         hse.parts.surface(mut u, hse.parts.Button { key: "preset-inspector-export", label: "Export ZIP", icon: hse.icons.DOWNLOAD }, .Export { presets: [p.clone()] })
