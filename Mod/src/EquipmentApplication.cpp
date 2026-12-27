@@ -412,7 +412,7 @@ namespace EquipmentApplication {
             for (std::size_t index = 0; index < source.weapons.size(); ++index) {
                 if (!source.weapons[index]) continue;
                 if (ResolveWeaponPreset(*source.weapons[index], result.weapons[index], error)) continue;
-                error.insert(0, "A weapon in this loadout: ");
+                error.insert(0, std::string(LoadoutPresetData::K_WEAPON_SLOT_LABELS[index]) + ": ");
                 return false;
             }
 
@@ -423,7 +423,7 @@ namespace EquipmentApplication {
                 if (!source.armor[index]) continue;
                 auto preset = *source.armor[index];
                 if (!PresetApplication::MaterializeArmorPreset(preset, &error)) {
-                    error.insert(0, "An armor piece in this loadout: ");
+                    error.insert(0, std::string(LoadoutPresetData::K_ARMOR_SLOT_LABELS[index]) + ": ");
                     return false;
                 }
                 const auto slot = preset.passport.Slot_30_7561CB484566A4512003EA96ED44F88D;

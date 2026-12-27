@@ -15,6 +15,7 @@
 #include "SDK/ModularWeaponBP_classes.hpp"
 #include "SDK/Modular_Weapon_Part_Master_classes.hpp"
 #include "SDK/Willie_BP_classes.hpp"
+#include "Utils/BlueprintRegistry.h"
 #include "Utils/EquipmentGenerator.h"
 #include "Utils/GameClass.h"
 #include "Utils/PresetUtils.h"
@@ -33,46 +34,51 @@ namespace PresetApplication {
             {
                 &WeaponClassPaths::weaponClass,
                 "ModularWeaponBP_C",
-                "weapon body",
+                "Weapon Type",
                 &SDK::FStr_Passport_Weapon1::WeaponClass_54_B478ECF7499977809745A3973AD678EC,
             },
             {
                 &WeaponClassPaths::headModule,
                 "Modular_Weapon_Part_Master_C",
-                "head",
+                "Head",
                 &SDK::FStr_Passport_Weapon1::HeadModule_11_62DF53134688807E1DA7F4A20E9F7139,
             },
             {
                 &WeaponClassPaths::guardModule,
                 "Modular_Weapon_Part_Master_C",
-                "guard",
+                "Guard",
                 &SDK::FStr_Passport_Weapon1::GuardModule_13_6DD2B06245505E53B529D090333012F0,
             },
             {
                 &WeaponClassPaths::gripModule,
                 "Modular_Weapon_Part_Master_C",
-                "grip",
+                "Grip",
                 &SDK::FStr_Passport_Weapon1::GripModule_18_F4DF51EB4E742195B8C6BAB17E4C5DB4,
             },
             {
                 &WeaponClassPaths::pommelModule,
                 "Modular_Weapon_Part_Master_C",
-                "pommel",
+                "Pommel",
                 &SDK::FStr_Passport_Weapon1::PommelModule_15_561B01324BFCD4360DAE9A95299BB9D6,
             },
             {
                 &WeaponClassPaths::subModule1,
                 "Modular_Weapon_Part_Master_C",
-                "extra part 1",
+                "Extra Head Part 1",
                 &SDK::FStr_Passport_Weapon1::HeadSubModule1_7_ABBFD017411F42A4950B1C9F2360A30D,
             },
             {
                 &WeaponClassPaths::subModule2,
                 "Modular_Weapon_Part_Master_C",
-                "extra part 2",
+                "Extra Head Part 2",
                 &SDK::FStr_Passport_Weapon1::HeadSubModule2_9_90AAA8304C7794E1BF814C9354A1A7E9,
             },
         }};
+
+        // Game updates remove parts that saved presets still name.
+        std::string MissingPart(std::string_view kind, std::string_view name) {
+            return std::string(kind) + " \"" + std::string(name) + "\" is not in this game version";
+        }
 
         SDK::UObject* LoadMeshAsset(const MeshOverridePreset& preset) {
             auto* loaded = Spawner::LoadAsset(preset.meshPath);
@@ -159,7 +165,7 @@ namespace PresetApplication {
             if (path.empty()) continue;
             auto* loadedClass = Spawner::LoadClass(path);
             if (!GameClass::IsSubclassOf(loadedClass, spec.baseName)) {
-                if (error) *error = std::string("The preset's ") + spec.label + " is unavailable";
+                if (error) *error = MissingPart(spec.label, BlueprintRegistry::CleanDisplayName(path));
                 return false;
             }
             resolvedClasses[index] = loadedClass;
@@ -189,7 +195,10 @@ namespace PresetApplication {
     bool MaterializeArmorPreset(ArmorPresetData& preset, std::string* error) {
         auto* armorClass = preset.armorCorePath.empty() ? nullptr : Spawner::LoadClass(preset.armorCorePath);
         if (!armorClass || !armorClass->ClassDefaultObject || !GameClass::IsArmor(armorClass->ClassDefaultObject)) {
-            if (error) *error = "The selected armor is unavailable";
+            if (error)
+                *error = preset.armorCorePath.empty()
+                             ? "The selected armor is unavailable"
+                             : MissingPart("Armor", BlueprintRegistry::CleanDisplayName(preset.armorCorePath));
             return false;
         }
 
