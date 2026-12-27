@@ -24,12 +24,12 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             row(mut u, name, custom, linux) { mut u => folder(mut u, s, custom) }
             if linux { return }
             row(mut u, "ShareCode links", false, false) { mut u =>
-                noted(mut u, "", 8.0) { mut u =>
+                aside(mut u) { mut u =>
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-register-proto", label: if s.links { "Repair" } else { "Turn on" } }, .RegisterLinks)
                 }
             }
             row(mut u, "Shortcuts", false, true) { mut u =>
-                noted(mut u, "", 8.0) { mut u =>
+                aside(mut u) { mut u =>
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-desktop-shortcut", label: "Desktop", icon: hse.icons.PLUS }, .AddShortcut { place: .Desktop })
                     hse.parts.surface(mut u, hse.parts.Button { key: "settings-startmenu-shortcut", label: "Start menu", icon: hse.icons.PLUS }, .AddShortcut { place: .StartMenu })
                 }
@@ -59,17 +59,17 @@ fn row(mut u: rune.Ui<hse.Msg>, label: str, high: bool, last: bool, body: |mut r
     }
 }
 
-fn switched(mut u: rune.Ui<hse.Msg>, b: hse.parts.Button, on: bool, move to: hse.Msg) { noted(mut u, "", 8.0) { mut u => hse.parts.switch(mut u, b, on, false, to.clone()) } }
+fn switched(mut u: rune.Ui<hse.Msg>, b: hse.parts.Button, on: bool, move to: hse.Msg) { aside(mut u) { mut u => hse.parts.switch(mut u, b, on, false, to.clone()) } }
 
-fn noted(mut u: rune.Ui<hse.Msg>, note: str, gap: f32, body: |mut rune.Ui<hse.Msg>| -> ()) {
-    u.el(rune.El { wide: 1.0, gap, align: .Center }) { mut u =>
-        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, note, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+fn aside(mut u: rune.Ui<hse.Msg>, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+        u.spacer()
         body(mut u)
     }
 }
 
 fn on_launch(mut u: rune.Ui<hse.Msg>, s: hse.State) {
-    u.el(rune.El { wide: 1.0 }) { mut u =>
+    aside(mut u) { mut u =>
         hse.parts.rail(mut u, "On launch behavior", true) { mut u =>
             for on in hse.ON_LAUNCH {
                 if on == .Tray && s.paths.linux is .Some(_) { continue }
@@ -127,7 +127,8 @@ fn account(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-retry", label: "Retry", icon: hse.icons.LINK }, .SignIn)
             hse.parts.link(mut u, hse.parts.Button { key: "settings-discord-dismiss", label: "Dismiss" }, hse.theme.PARCHMENT_DARK, .DismissSignInError)
         }
-        .Out => noted(mut u, "Unlocks Closed Test", 12.0) { mut u =>
+        .Out => u.el(rune.El { wide: 1.0, gap: 12.0, align: .Center }) { mut u =>
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Unlocks Closed Test", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
             hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-signin", label: "Sign in with Discord", icon: hse.icons.LINK }, .SignIn)
         }
     }
