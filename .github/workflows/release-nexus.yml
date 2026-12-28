@@ -1,6 +1,8 @@
 name: Release to Nexus Mods
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -16,11 +18,13 @@ concurrency:
 
 jobs:
   publish:
+    # The launcher and the experimental builds are releases too.
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       - name: Download published GitHub release
         shell: bash
@@ -54,7 +58,7 @@ jobs:
         uses: Nexus-Mods/upload-action@19da5c91527877cd0bfedc6e6239c911035846a0 # v1.0.0-beta.9
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
-          file_id: 408
+          file_id: 279118
           filename: release_files/HSEnhancer-Mod.zip
           version: ${{ env.NEXUS_VERSION }}
           display_name: Half Sword Enhancer - Release
