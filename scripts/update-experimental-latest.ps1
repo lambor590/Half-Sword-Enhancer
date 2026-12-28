@@ -27,10 +27,10 @@ $exe = Copy-Item -LiteralPath $Launcher -Destination (Join-Path $out 'bundle/HSE
 
 $manifest = Get-Content -LiteralPath (Join-Path $out 'mod/package.ini')
 $build = ($manifest -match '^build=')[0] -replace '^build='
-if ($manifest -notcontains 'channel=experimental' -or $build -notmatch '^[0-9a-f]{40}$') { throw 'The mod package is not an experimental one.' }
-# They want the package to have the version of the launcher in it.
+if ($build -notmatch '^[0-9a-f]{40}$') { throw 'The mod package does not name its commit.' }
+# They want an experimental package, even when it holds a stable build, with the version of the launcher in it.
 $version = $exe.VersionInfo.FileVersionRaw.ToString(3)
-$manifest = $manifest -replace '^format=.*', 'format=1' -replace '^version=.*', "version=$version"
+$manifest = $manifest -replace '^format=.*', 'format=1' -replace '^channel=.*', 'channel=experimental' -replace '^version=.*', "version=$version"
 $manifest += "HSEnhancerLauncher.exe=$((Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant())"
 $manifest | Set-Content -LiteralPath (Join-Path $files 'package.ini') -Encoding utf8NoBOM
 
@@ -38,7 +38,7 @@ $zip = Join-Path $out 'HSEnhancer.zip'
 Compress-Archive -Path (Join-Path $out 'bundle/*') -DestinationPath $zip
 $notes = Join-Path $out 'notes.md'
 @(
-    'The newest experimental build, with the launcher and the files to install it by hand.'
+    'The newest build, with the launcher and the files to install it by hand.'
     ''
     "<!-- hse-package:$build -->"
     "<!-- hse-launcher:$((Get-FileHash -Algorithm SHA1 -LiteralPath $exe).Hash.ToLowerInvariant()) -->"
