@@ -21,6 +21,7 @@
 #include "SDK/SG_GameProgress_classes.hpp"
 #include "SDK/Str_Passport_Armor1_structs.hpp"
 #include "SDK/Str_Passport_Weapon1_structs.hpp"
+#include "Utils/GameClass.h"
 
 namespace SaveEditorModel {
     namespace {
@@ -2490,6 +2491,7 @@ namespace SaveEditorModel {
         // GameProgress is mirrored in GI_Settings for the lifetime of the process. Flush that mirror first so
         // SaveDocument can apply only the user's dirty leaves on top of the newest in-session progression state.
         auto* settings = static_cast<SDK::UGI_Settings_C*>(gameInstance);
+        GameClass::EnsureCampaignLoaded(settings);
         settings->Save_Game();
 
         auto flushed = LoadDocument(K_PROGRESS_SLOT, document.userIndex);
