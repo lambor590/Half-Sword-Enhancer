@@ -16,7 +16,10 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32) {
         }
     }
     let all: std.Vec<hse.Entry> = s.entries()
-    let .Some(open) = s.opened(all) else { hse.parts.half(mut u) { mut u => hse.parts.nothing(mut u, if news == .Busy { "Checking releases…" } else { "No releases" }) }; return }
+    let .Some(open) = s.opened(all) else {
+        if !(news is .Failed { .. }) { hse.parts.half(mut u) { mut u => hse.parts.nothing(mut u, if news == .Busy { "Checking releases…" } else { "No releases" }) } }
+        return
+    }
     u.el(rune.El { key: "versions-body", wide: 1.0, grow: 1.0, min_h: 0.0, gap: 16.0 }) { mut u =>
         u.el(rune.El { key: "versions-list", role: .Options, label: "Versions", col: true, w: (w * 0.32).max(196.0).min(300.0), tall: 1.0, min_h: 0.0, gap: 2.0, scroll: true, fade: 12.0, cascade: hse.parts.ROW_STEP }) { mut u =>
             for i in 0..all.len() { row(mut u, s, all[i], i, i == open) }
