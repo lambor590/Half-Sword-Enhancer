@@ -48,7 +48,7 @@ If you use UE4SS, replace step 3:
 
 ### Half Sword Demo v0.5.2
 
-[v0.5.2 is the final version for the demo](https://github.com/lambor590/Half-Sword-Enhancer/releases/tag/v0.5.2). **Do not install or update it with the launcher.** The launcher downloads newer versions that are incompatible with the demo.
+[v0.5.2 is the final version for the demo](https://github.com/lambor590/Half-Sword-Enhancer/releases/tag/v0.5.2). The launcher does not install it.
 
 1. Close the demo and [uninstall any other HSE version](#uninstalling).
 2. Download and extract the [v0.5.2 ZIP](https://github.com/lambor590/Half-Sword-Enhancer/releases/download/v0.5.2/HSEnhancer.zip). You can also get it on [Nexus Mods](https://www.nexusmods.com/halfsword/mods/26?tab=files). In the Files tab, open Old files and choose "HS Enhancer Manual Install DEMO", version 0.5.2.
