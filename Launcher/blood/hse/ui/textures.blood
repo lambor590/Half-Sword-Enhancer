@@ -67,8 +67,8 @@ fn table(mut u: rune.Ui<hse.Msg>, label: str, body: |mut rune.Ui<hse.Msg>| -> ()
 fn pack(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, i: u64, chosen: bool) {
     let p: hse.Pack = w.packs[i]
     let (id, ask, n): (str, hse.Ask, u64) = (p.id.clone(), .DropPack { id: p.id.clone() }, i + 1)
-    let (wins, loses): (bool, bool) = (false, false)
-    for c in w.clashes { for k in 0..c.packs.len() { if c.packs[k] == i { if k == 0 { wins = true } else { loses = true } } } }
+    let (won, lost): (u64, u64) = (0, 0)
+    for c in w.clashes { for k in 0..c.packs.len() { if c.packs[k] == i { if k == 0 { won += 1 } else { lost += 1 } } } }
     let el: rune.El = hse.parts.list_row("pack-select-$id", chosen)
     el.min_h = 56.0
     el.label = "$n ${p.name} (${if p.on { "On" } else { "Off" }})"
@@ -82,7 +82,7 @@ fn pack(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, i: u64, chosen: 
         u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 2.0 }) { mut u =>
             u.text_in(rune.El { min_w: 0.0 }, p.name, hse.parts.wrapped(hse.theme.BODY_BOLD, if p.on { hse.theme.PARCHMENT } else { hse.theme.DIM }))
             let holds: str = "${hse.text.plural(p.files.len(), "texture", "textures")} · ${megabytes(p.size)}"
-            let (note, help, ink): (str, str, rune.Color) = if loses { ("Partly overridden", holds, hse.theme.BRASS) } else if wins { ("Overrides others", holds, hse.theme.SUCCESS) } else { (holds, "", hse.theme.DIM) }
+            let (note, help, ink): (str, str, rune.Color) = if lost > 0 { (if lost < p.files.len() { "Partly overridden" } else { "Overridden" }, holds, hse.theme.BRASS) } else if won > 0 { ("Overrides others", holds, hse.theme.SUCCESS) } else { (holds, "", hse.theme.DIM) }
             u.text_in(rune.El { min_w: 0.0, help }, note, hse.parts.words(hse.theme.LABEL, ink))
         }
         if chosen {
@@ -168,7 +168,7 @@ fn fitted(mut u: rune.Ui<hse.Msg>, s: hse.State, slot: hse.Slot, w: f32, h: f32)
 }
 
 fn absent(mut u: rune.Ui<hse.Msg>, left: f32, w: f32, h: f32, ink: rune.Color) {
-    u.el(rune.El { float: true, pin: [left, 0.0, rune.FREE, rune.FREE], w, h, px: 12.0, align: .Center, middle: true }) { mut u => u.text_in(rune.El { min_w: 0.0 }, "Not on disk", hse.parts.words(hse.theme.MONO, ink)) }
+    u.el(rune.El { float: true, pin: [left, 0.0, rune.FREE, rune.FREE], w, h, px: 12.0, align: .Center, middle: true }) { mut u => u.text_in(rune.El { min_w: 0.0 }, "No preview", hse.parts.words(hse.theme.MONO, ink)) }
 }
 
 fn compare(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, target: str, packs: [u64], loser: u64, wide: bool) {
@@ -232,7 +232,7 @@ fn preview(mut u: rune.Ui<hse.Msg>, s: hse.State, t: hse.Texture, wide: bool, wi
         heading(mut u, "Preview", t.target, wide)
         let gone: bool = s.part(.Shown) is .None && !s.drawing[3]
         u.el(rune.El { key: "texture-single-stage", wide: 1.0, h: if gone { 120.0 } else { high }, align: .Center, middle: true, radius: 5.0, clip: true, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
-            if gone { u.text("Image not found", hse.parts.words(hse.theme.MONO, hse.theme.DIM)) } else { fitted(mut u, s, .Shown, width, high) }
+            if gone { u.text("No preview", hse.parts.words(hse.theme.MONO, hse.theme.DIM)) } else { fitted(mut u, s, .Shown, width, high) }
         }
     }
 }
