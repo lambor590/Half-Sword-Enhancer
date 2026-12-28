@@ -66,7 +66,6 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
         .InstallRelease { release } => { s.install_release(release, mut fx); fx.focus = .Some(("versions-refresh", true)) }
         .InstallKept { package } => { s.install_kept(package, mut fx); fx.focus = .Some(("versions-refresh", true)) }
         .Refresh => { s.refresh(mut fx); s.focus_channel(mut fx) }
-        .Join => s.join(mut fx)
 
         .Type { field } => s.put(field, fx.typed)
         .Blank { field } => { s.put(field, ""); fx.focus = .Some((field.key(), true)) }

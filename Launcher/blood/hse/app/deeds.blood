@@ -486,10 +486,7 @@ fn State.mend(mut s: State, f: Fix, mut fx: Fx) {
         .Recover => { if s.idle() && s.can_change() { s.chore(.Recover, mut fx) } }
         .ClosedTest => {
             s.pick_channel(.ClosedTest, mut fx)
-            if !s.closed_test_open() {
-                s.go(.Versions)
-                fx.focus = .Some(("versions-ct-signin", true))
-            }
+            fx.focus = .Some(("play-button", true))
         }
     }
 }

@@ -128,7 +128,7 @@ fn State.mod_check(s: State) -> Check {
     }
     if s.game() is .None { return s.gameless(move name) }
     if s.vanilla() { return Check { name, says: "Off (Vanilla)", status: .Skipped } }
-    if testing && !s.closed_test_open() { return Check { name, says: "Supporter early access", status: .Locked } }
+    if testing && !s.closed_test_open() { return Check { name, says: "Closed Test locked", status: .Locked } }
     if s.health() == .Some(.Missing) {
         if s.settings.edition == .Demo { return Check { name, says: "Frozen at v0.5.2", status: .Locked } }
         return Check { name, says: "Not installed", status: .Wanted }

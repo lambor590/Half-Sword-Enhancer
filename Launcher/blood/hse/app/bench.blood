@@ -391,7 +391,7 @@ fn State.sure(mut s: State, a: Ask, mut fx: Fx) {
         .Uninstall => {
             if s.idle() && s.can_change() {
                 s.chore(.Uninstall, mut fx)
-                fx.focus = .Some((if s.settings.channel == .ClosedTest && !s.closed_test_open() { "versions-ct-signin" } else { "version-install" }, true))
+                fx.focus = .Some((if s.settings.channel == .ClosedTest && !s.closed_test_open() { "play-button" } else { "version-install" }, true))
             }
         }
         .SignOut => s.sign_out(mut fx)

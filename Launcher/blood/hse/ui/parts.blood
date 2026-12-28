@@ -129,7 +129,7 @@ pub fn channels(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     rail(mut u, "Release channel", false) { mut u =>
         for c in hse.CHANNELS {
             let locked: bool = c == .ClosedTest && !s.closed_test_open()
-            let label: str = if locked { "Closed Test (supporter early access)" } else { c.title() }
+            let label: str = if locked { "Closed Test (locked)" } else { c.title() }
             option(mut u, "home-ch", Button { key: "home-ch-${c.folder()}", label, icon: if locked { hse.icons.LOCK } else { "" }, help: c.expect(), off: s.busy() }, c.title(), s.settings.channel == c, .PickChannel { channel: c })
         }
     }

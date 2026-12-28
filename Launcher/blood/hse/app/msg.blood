@@ -59,7 +59,6 @@ pub enum Msg {
     InstallRelease { release: Release }
     InstallKept { package: Package }
     Refresh
-    Join
     HoldTorch { wide: f32 }
     SkipTorch
     CloseCrashed
