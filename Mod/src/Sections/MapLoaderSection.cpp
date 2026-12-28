@@ -231,6 +231,7 @@ bool MapLoaderSection::RunScenarioImpl(
     }
     if (needsAutoSpawn) StartAutoSpawnSubscription();
 
+    GameClass::EnsureCampaignLoaded(gi);
     gi->Fresh_Start_Map__Temp_ = options.freshStart;
     gi->Tutorial_Enabled = options.tutorial;
     gi->Free_Mode_Activated = options.freeMode;
