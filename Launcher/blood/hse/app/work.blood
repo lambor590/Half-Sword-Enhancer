@@ -89,8 +89,8 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
         }
         .Shortcut { place } => tell(out, b, .ShortcutMade { path: shortcut(place, b.exe) })
         .TakeLinks => tell(out, b, .LinksTaken { ok: hse.links.take(b.exe) })
-        .Greet { links, installer } => {
-            sweep(installer, b.exe, b.paths)
+        .Greet { links } => {
+            sweep(b.exe, b.paths)
             let ours: bool = b.exe.eq_ignore_ascii_case(b.paths.app_exe())
             if ours { hse.links.list(b.exe, VERSION.text(), if hse.files.stat(b.exe) is .Some(s) { s.len } else { 0 }) }
             if hse.files.is_file(b.paths.activation()) { tell(out, b, .Enrolled { device: hse.oathloom.device(b) }) }

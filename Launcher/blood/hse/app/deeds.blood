@@ -35,7 +35,7 @@ pub fn State.start(mut s: State, move kept: Option<Feed>, who: Option<Account>, 
     s.call = Call.parse(o.link)
     s.searching = true
     if kept is .Some(f) { s.feed = f }
-    fx.jobs.push(.Greet { links: s.settings.links, installer: o.installer.clone() })
+    fx.jobs.push(.Greet { links: s.settings.links })
     s.look(mut fx)
     if s.settings.check_updates { s.ask_news(mut fx) }
     if !s.settings.welcomed {

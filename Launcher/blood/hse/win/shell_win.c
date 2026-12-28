@@ -45,14 +45,10 @@ uint32_t hs_pick(uint64_t owner, uint32_t kind, const wchar_t *title, const wcha
 }
 
 uint32_t hs_link(uint32_t place, const wchar_t *name, const wchar_t *exe, const wchar_t *dir, const wchar_t *about, wchar_t *out, size_t cap) {
-    int len;
-    if (place == HS_HERE) len = swprintf(out, cap, L"%ls", name);
-    else {
-        wchar_t *folder = NULL;
-        if (FAILED(SHGetKnownFolderPath(place == HS_DESKTOP ? &FOLDERID_Desktop : &FOLDERID_Programs, KF_FLAG_CREATE, NULL, &folder))) return 0;
-        len = swprintf(out, cap, L"%ls\\%ls", folder, name);
-        CoTaskMemFree(folder);
-    }
+    wchar_t *folder = NULL;
+    if (FAILED(SHGetKnownFolderPath(place == HS_DESKTOP ? &FOLDERID_Desktop : &FOLDERID_Programs, KF_FLAG_CREATE, NULL, &folder))) return 0;
+    int len = swprintf(out, cap, L"%ls\\%ls", folder, name);
+    CoTaskMemFree(folder);
     if (len < 0) return 0;
     if (!*exe) return (uint32_t)len;
 

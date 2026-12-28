@@ -4,7 +4,6 @@ namespace hse
 pub struct Opened {
     pub link: str = ""
     pub after: u32 = 0
-    pub installer: str = ""
     pub confirm: str = ""
     pub portable: bool = false
     pub uninstall: bool = false
@@ -26,7 +25,6 @@ fn Opened.parse(args: [str]) -> Opened {
             "--portable" => o.portable = true
             "--uninstall" => o.uninstall = true
             "--wait-pid" => { if i + 1 < args.len() { o.after = (hse.text.number(args[i + 1]) ?? 0).to_u32() }; i += 1 }
-            "--cleanup-installer" => { if i + 1 < args.len() { o.installer = args[i + 1].clone() }; i += 1 }
             "--hse-confirm-update" => { if i + 5 < args.len() && args[i + 3].starts_with(CONFIRMED) { o.confirm = args[i + 3].clone() }; i += 5 }
             _ => {}
         }
@@ -53,21 +51,20 @@ fn own_id() -> u32 needs { Os } { Os.GetCurrentProcessId() }
 
 fn quoted(text: str) -> str { "\"${text.replace("\"", "")}\"" }
 
+fn is_newer(exe: str) -> bool needs { Os } { if hse.process.version(exe) is .Some((v, _)) { v > VERSION } else { false } }
+
 fn install_self(o: Opened, exe: str, p: Paths) -> bool needs { Os, Desk, std.sys.Fs, std.sys.Env } {
     let to: str = p.app_exe()
     if o.portable || p.linux is .Some(_) || o.after != 0 || exe.eq_ignore_ascii_case(to) || from_sources(exe) { return false }
-    let bytes: Vec<u8> = hse.files.read(exe) ?? []
-    if bytes.len() == 0 { return false }
-    try { hse.files.save(to, bytes)? } catch { std.sys.IoError { .. } => return false }
-
-    let here: str = hse.files.parent(exe)
-    let temp: str = (std.sys.Env.var_non_empty("TEMP") ?? "").ascii_lower_str()
-    let args: str = "--wait-pid ${own_id()}"
-    if temp.len() == 0 || !"${here.ascii_lower_str()}\\".starts_with("$temp\\") {
-        if shortcut_in(here, to).len() > 0 { args = "$args --cleanup-installer ${quoted(exe)}" }
+    // The download stays where it is, so it may be opened again after the installed one has updated itself.
+    if !is_newer(to) {
+        let bytes: Vec<u8> = hse.files.read(exe) ?? []
+        if bytes.len() == 0 { return false }
+        try { hse.files.save(to, bytes)? } catch { std.sys.IoError { .. } => return false }
+        hse.links.list(to, VERSION.text(), bytes.len())
+        let _ = hse.links.take(to)
     }
-    hse.links.list(to, VERSION.text(), bytes.len())
-    let _ = hse.links.take(to)
+    let args: str = "--wait-pid ${own_id()}"
     if o.link.len() > 0 { args = "$args ${quoted(o.link)}" }
     hse.process.open(to, args, hse.files.parent(to), false)
 }
@@ -108,13 +105,8 @@ pub fn come_in(o: Opened, exe: str, p: Paths) -> Option<u64> needs { Os, Desk, s
     .Some(ear)
 }
 
-fn sweep(installer: str, exe: str, p: Paths) needs { std.sys.Fs, std.sys.Clock } {
-    let gone: Vec<str> = ["$exe.old", "$exe.new"]
-    if installer.len() > 0 && !installer.eq_ignore_ascii_case(p.app_exe()) && !from_sources(installer) {
-        gone.push(installer.clone())
-        gone.push("$installer.old")
-    }
-    for path in gone {
+fn sweep(exe: str, p: Paths) needs { std.sys.Fs, std.sys.Clock } {
+    for path in ["$exe.old", "$exe.new"] {
         // Windows may take a while to let go of a program that has just ended.
         for _ in 0..10 {
             if !hse.files.is_file(path) { break }
@@ -145,8 +137,8 @@ fn replace_self(new: str, exe: str) needs { Os, std.sys.Fs, std.sys.Clock } fail
 }
 
 test "a link is the last thing heard" {
-    let o: Opened = Opened.parse(["--wait-pid", "42", "--cleanup-installer", "C:\\a b.exe", "hse://open/home", "--uninstall"])
-    assert o == Opened { link: "hse://open/home", after: 42, installer: "C:\\a b.exe" }
+    let o: Opened = Opened.parse(["--wait-pid", "42", "hse://open/home", "--uninstall"])
+    assert o == Opened { link: "hse://open/home", after: 42 }
     assert Opened.parse(["--uninstall"]).uninstall && Opened.parse(["--wait-pid"]).after == 0
 }
 

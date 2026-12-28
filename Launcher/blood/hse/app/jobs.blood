@@ -18,7 +18,7 @@ pub enum Job {
     PickFolder { edition: Edition }
     Shortcut { place: ShortcutPlace }
     TakeLinks
-    Greet { links: bool, installer: str }
+    Greet { links: bool }
     Open { what: str }
     SignIn { id: u64 }
     Meet { account: Account, asked: bool }

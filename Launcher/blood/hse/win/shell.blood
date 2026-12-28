@@ -26,8 +26,6 @@ const SHORTCUT: str = "Half Sword Enhancer.lnk"
 
 pub fn shortcut(place: ShortcutPlace, exe: str) -> str needs { Desk } { link(if place == .Desktop { 0 } else { 1 }, SHORTCUT, exe) }
 
-pub fn shortcut_in(dir: str, exe: str) -> str needs { Desk } { link(2, hse.files.join(dir, SHORTCUT), exe) }
-
 fn link(place: u32, name: str, exe: str) -> str needs { Desk } {
     let out: Vec<u16> = std.Vec.filled(1024, 0u16)
     let n: u32 = Desk.hs_link(place, wide(name), wide(exe), wide(hse.files.parent(exe)), wide("Half Sword Enhancer Launcher"), mut out)
