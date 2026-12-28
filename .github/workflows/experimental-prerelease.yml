@@ -36,11 +36,15 @@ jobs:
           $version = "$major.$minor.$patch"
 
           $sequence = [uint64]${{ github.run_id }} * 100 + [uint64]${{ github.run_attempt }}
-          $expTag = "v$version-exp.${{ github.run_number }}.${{ github.run_attempt }}"
+          $prefix = "v$version-exp."
+          $refs = gh api "repos/${{ github.repository }}/git/matching-refs/tags/$prefix" --paginate --jq ".[].ref"
+          if ($LASTEXITCODE) { throw "Failed to read the experimental tags" }
+          $last = ($refs -replace "^refs/tags/$([regex]::Escape($prefix))" -match '^\d+$' | Measure-Object -Maximum).Maximum
+          $expTag = "$prefix$([int]$last + 1)"
           "PRODUCT_VERSION=$version" >> $env:GITHUB_ENV
           "EXP_TAG=$expTag" >> $env:GITHUB_ENV
           "PACKAGE_SEQUENCE=$sequence" >> $env:GITHUB_ENV
-          "NEXUS_VERSION=$version-experimental.${{ github.run_number }}.${{ github.run_attempt }}" >> $env:GITHUB_ENV
+          "NEXUS_VERSION=$($expTag.Substring(1))" >> $env:GITHUB_ENV
           "### Experimental $expTag (${{ github.sha }})" >> $env:GITHUB_STEP_SUMMARY
 
       - uses: microsoft/setup-msbuild@v2
