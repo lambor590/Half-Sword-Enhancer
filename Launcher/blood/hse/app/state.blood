@@ -206,8 +206,8 @@ pub fn State.vanilla(s: State) -> bool { s.health() == .Some(.Vanilla) }
 pub fn State.version(s: State) -> Option<Version> {
     let .Some(g) = s.game() else { return .None }
     let .Some(v) = g.version else { return .None }
-    let build: str = if g.package is .Some(p) { p.build.clone() } else { s.settings.experimental_build.clone() }
-    for r in s.feed.releases { if build.len() > 0 && r.build == build && r.version is .Some(full) && (g.package is .Some(_) || full.leads_to(v)) { return .Some(full.clone()) } }
+    let (channel, build): (Channel, str) = if g.package is .Some(p) { (p.channel, p.build.clone()) } else { (.Experimental, s.settings.experimental_build.clone()) }
+    for r in s.feed.releases { if build.len() > 0 && r.channel == channel && r.build == build && r.version is .Some(full) && (g.package is .Some(_) || full.leads_to(v)) { return .Some(full.clone()) } }
     .Some(v.clone())
 }
 pub fn State.branch(s: State) -> Branch { if s.settings.edition == .Full && s.game() is .Some(g) { g.place.branch() } else { .Stable } }

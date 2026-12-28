@@ -202,6 +202,17 @@ test "experimental builds of one version are told apart" {
     assert s.newer() is .None
 }
 
+test "a stable build is not taken for the experimental one of the same commit" {
+    let v: Version = Version { major: 0, minor: 6, patch: 0 }
+    let have: Package = Package { channel: .Stable, version: v.clone(), build: "b1", sequence: 1, dir: "", sums: ["", "", ""] }
+    let stable: Release = Release { tag: "v0.6.0", title: "", channel: .Stable, version: .Some(v.clone()), package: .Some(Download { url: "", size: 1 }) }
+    let s: State = State { paths: a_state().paths, feed: Feed { releases: [early(1), stable] } }
+    s.games[0] = .Some(Found { place: GamePlace { edition: .Full, bin: "C:\\g", steam: .None }, health: .Ready, way: .Direct, version: .Some(v.clone()), package: .Some(have) })
+    assert s.version() == .Some(v) && s.newer() is .None
+    s.settings.channel = .Experimental
+    assert s.newer() is .None
+}
+
 test "a sign-in cancelled in the browser leaves things as they were" {
     let (s, fx): (State, Fx) = (a_state(), Fx {})
     s.sign_in(mut fx)
