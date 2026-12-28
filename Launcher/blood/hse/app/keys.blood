@@ -46,7 +46,7 @@ fn State.key(mut s: State, e: rune.Event, at: str, typing: bool, mut fx: Fx) -> 
 
 fn State.char(mut s: State, c: i32, typing: bool, mut fx: Fx) -> bool {
     if c != 0x3f { return false }
-    if typing && !(s.modal is .Some(.Help { .. }) && s.texts[Field.Help.at()].len() == 0) { return false }
+    if typing && !(s.modal == .Some(.Help) && s.texts[Field.Help.at()].len() == 0) { return false }
     s.toggle_help(mut fx)
     true
 }

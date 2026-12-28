@@ -59,8 +59,7 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
 
         .Browse { url } => { if url.starts_with("https://") { fx.jobs.push(.Open { what: url.clone() }) } }
         .TogglePalette => { if s.modal is .Some(.Palette) { s.modal = .None } else { s.open(.Palette, mut fx) } }
-        .OpenShortcuts => s.open(.Help { keys: false }, mut fx)
-        .PickHelp { keys } => { s.modal = .Some(.Help { keys }); s.put(.Help, "") }
+        .OpenShortcuts => s.open(.Help, mut fx)
         .CloseModal => s.modal = .None
         .Give { order } => s.obey(order, mut fx)
         .Read { tag } => { s.picked = tag; s.ask = .None }

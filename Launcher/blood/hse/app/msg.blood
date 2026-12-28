@@ -16,7 +16,6 @@ pub enum Msg {
     TogglePalette
     OpenShortcuts
     CloseModal
-    PickHelp { keys: bool }
     Give { order: Order }
     Ask { what: Ask }
     Sure { what: Ask }

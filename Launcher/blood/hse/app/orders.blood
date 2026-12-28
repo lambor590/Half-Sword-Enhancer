@@ -131,9 +131,9 @@ fn State.open(mut s: State, move m: Modal, mut fx: Fx) {
 
 fn State.toggle_help(mut s: State, mut fx: Fx) {
     match s.modal {
-        .Some(.Help { .. }) => s.modal = .None
+        .Some(.Help) => s.modal = .None
         .Some(_) => {}
-        .None => s.open(.Help { keys: false }, mut fx)
+        .None => s.open(.Help, mut fx)
     }
 }
 
@@ -150,7 +150,7 @@ fn State.obey(mut s: State, o: Order, mut fx: Fx) {
         .Install => s.obey_install(mut fx)
         .Refresh => s.refresh(mut fx)
         .ReloadTextures => fx.jobs.push(.ReloadTextures)
-        .Help => s.open(.Help { keys: false }, mut fx)
+        .Help => s.open(.Help, mut fx)
         .PasteCode => { s.go(.Armory); fx.paste = .Some(true) }
         .CopyReport => s.do_errand(.Examine { copy: true, zip: false, told: false }, mut fx)
         .BackUp => { s.go(.Saves); s.do_errand(.BackUp { label: s.text(.Backup) }, mut fx) }

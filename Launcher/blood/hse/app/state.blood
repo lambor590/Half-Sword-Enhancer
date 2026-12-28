@@ -64,7 +64,7 @@ pub fn Ask.key(a: Ask) -> str {
 }
 
 @derive(Eq)
-pub enum Modal { Palette, Help { keys: bool } }
+pub enum Modal { Palette, Help }
 
 @derive(Eq)
 pub enum LauncherUpdate { None, Available { release: LauncherRelease }, Downloading { version: Version, progress: Option<f32> }, Staged { version: Version, file: str } }

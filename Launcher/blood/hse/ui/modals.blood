@@ -6,7 +6,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, stage: [f32; 2]) {
     u.el(rune.El { float: true, pin: [0.0, 0.0, 0.0, 0.0], align: .Center, middle: true }) { mut u =>
         match m {
             .Palette => palette(mut u, s, stage)
-            .Help { keys } => help(mut u, s, keys, stage)
+            .Help => help(mut u, s, stage)
         }
     }
 }
@@ -78,11 +78,8 @@ fn groups() -> std.Vec<Group> {
 
 fn tips() -> std.Vec<(str, str)> {
     [
-        ("In-game Menu", "Press Insert in-game. Rebind it in Features.")
         ("Vanilla Mode", "Pauses HSE. Presets and settings are kept.")
-        ("ShareCodes & ZIPs", "Weapons and armor share as ShareCodes, loadouts and NPCs as .zip.")
         ("Texture Packs", "When two change the same texture, the top one wins.")
-        ("Closed Test", "Early builds for Patreon and Ko-fi supporters. Sign in with Discord in Settings.")
         ("UE4SS", "Used automatically if installed.")
     ]
 }
@@ -93,19 +90,14 @@ fn among(all: std.Vec<(str, str)>, asked: str) -> std.Vec<(str, str)> {
     out
 }
 
-fn help(mut u: rune.Ui<hse.Msg>, s: hse.State, keys: bool, stage: [f32; 2]) {
+fn help(mut u: rune.Ui<hse.Msg>, s: hse.State, stage: [f32; 2]) {
     let asked: str = s.text(.Help).trim().clone()
-    let asking: bool = asked.len() > 0
-    let (all, guide): (std.Vec<Group>, std.Vec<(str, str)>) = (groups(), tips())
-    if asking { guide = among(guide, asked) }
+    let guide: std.Vec<(str, str)> = among(tips(), asked)
     let shown: std.Vec<Group> = []
-    let found: u64 = 0
-    for g in all {
-        let some: std.Vec<(str, str)> = if !asking || hse.text.has_fold(g.name, asked) { g.keys.clone() } else { among(g.keys, asked) }
-        found += some.len()
+    for g in groups() {
+        let some: std.Vec<(str, str)> = if hse.text.has_fold(g.name, asked) { g.keys.clone() } else { among(g.keys, asked) }
         if some.len() > 0 { shown.push(Group { name: g.name.clone(), keys: some }) }
     }
-    let (with_guide, with_keys): (bool, bool) = ((asking || !keys) && guide.len() > 0, (asking || keys) && found > 0)
     u.el(dialog("Help and Keyboard Shortcuts", between(stage[0] * 0.64, 580.0, 800.0).min(stage[0] - 40.0), between(stage[1] * 0.76, 360.0, 660.0).min(stage[1] - 24.0))) { mut u =>
         u.el(bar(20.0, 12.0, 12.0)) { mut u =>
             hse.parts.heading(mut u, "Help & Shortcuts", hse.theme.DIALOG)
@@ -113,33 +105,22 @@ fn help(mut u: rune.Ui<hse.Msg>, s: hse.State, keys: bool, stage: [f32; 2]) {
             hse.parts.input(mut u, s, rune.El { w: 232.0 }, hse.parts.Input { field: .Help, label: "Filter help and shortcuts", hint: "Search help…", icon: hse.icons.SEARCH, clear: "Clear search", auto: true }) { _ => }
             hse.parts.surface(mut u, hse.parts.Button { key: "shortcuts-modal-close", label: "Close" }, .CloseModal)
         }
-        let el: rune.El = bar(16.0, 0.0, 4.0)
-        el.role = .Tabs
-        el.label = "Help sections"
-        u.el(el) { mut u =>
-            tab(mut u, "shortcuts-tab-guide", "Guide", !asking && !keys, .PickHelp { keys: false })
-            tab(mut u, "shortcuts-tab-keys", "Shortcuts", !asking && keys, .PickHelp { keys: true })
-        }
         u.el(scrolling("shortcuts-body-scroll", "Help and keyboard shortcuts", 20.0)) { mut u =>
-            if guide.len() == 0 && found == 0 { nothing(mut u, "No matches", 72.0) }
-            if with_guide {
-                if asking { over(mut u, "Guide") }
-                for i in 0..guide.len() {
-                    u.el(rune.El { col: true, wide: 1.0, px: 20.0, pt: if i == 0 && !asking { 14.0 } else { 6.0 }, pb: 6.0, gap: 2.0 }) { mut u =>
-                        hse.parts.heading(mut u, guide[i].0, hse.theme.BODY_BOLD)
-                        u.text(guide[i].1, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+            if guide.len() == 0 && shown.len() == 0 { nothing(mut u, "No matches", 72.0) }
+            for g in shown {
+                over(mut u, g.name)
+                for i in 0..(g.keys.len() + 1) / 2 {
+                    u.el(rune.El { wide: 1.0, px: 20.0, py: 4.0, gap: 16.0, align: .Center }) { mut u =>
+                        shortcut(mut u, g.keys[i * 2])
+                        if i * 2 + 1 < g.keys.len() { shortcut(mut u, g.keys[i * 2 + 1]) } else { u.bare(rune.El { wide: 0.5, shrink: true }) }
                     }
                 }
             }
-            if with_keys {
-                for g in shown {
-                    over(mut u, g.name)
-                    for i in 0..(g.keys.len() + 1) / 2 {
-                        u.el(rune.El { wide: 1.0, px: 20.0, py: 4.0, gap: 16.0, align: .Center }) { mut u =>
-                            shortcut(mut u, g.keys[i * 2])
-                            if i * 2 + 1 < g.keys.len() { shortcut(mut u, g.keys[i * 2 + 1]) } else { u.bare(rune.El { wide: 0.5, shrink: true }) }
-                        }
-                    }
+            if guide.len() > 0 { over(mut u, "Guide") }
+            for (name, text) in guide {
+                u.el(rune.El { col: true, wide: 1.0, px: 20.0, py: 6.0, gap: 2.0 }) { mut u =>
+                    hse.parts.heading(mut u, name, hse.theme.BODY_BOLD)
+                    u.text(text, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
                 }
             }
         }
@@ -149,12 +130,6 @@ fn help(mut u: rune.Ui<hse.Msg>, s: hse.State, keys: bool, stage: [f32; 2]) {
             hse.parts.link(mut u, hse.parts.Button { key: "shortcuts-discord", label: "Discord" }, hse.theme.PARCHMENT_DARK, .Visit { site: .Discord })
             hse.parts.link(mut u, hse.parts.Button { key: "shortcuts-github", label: "GitHub" }, hse.theme.PARCHMENT_DARK, .Visit { site: .GitHub })
         }
-    }
-}
-
-fn tab(mut u: rune.Ui<hse.Msg>, key: str, label: str, active: bool, move on: hse.Msg) {
-    u.press(rune.El { key: key.clone(), role: .Tab, label: label.clone(), checked: .Some(active), focusable: true, px: 12.0, py: 6.0, edge: rune.rule(if active { 2.0 } else { 0.0 }), line: hse.theme.CANDLE, hover: hse.theme.SURFACE_HOVERED }, on) { mut u =>
-        u.text(label, hse.parts.lit(hse.theme.SECOND_BOLD, if active { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
     }
 }
 
