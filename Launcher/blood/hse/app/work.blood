@@ -248,8 +248,7 @@ fn megabytes(n: u64) -> str {
 fn is_launcher(exe: str, version: Version) -> bool needs { Os } { if hse.process.version(exe) is .Some((v, product)) { v == version && product == "Half Sword Enhancer Launcher" } else { false } }
 
 fn fetch_launcher(id: u64, r: LauncherRelease, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> str needs { Os, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Clock } fails { Trouble } {
-    let sum: str = r.sha256.clone()
-    if sum.len() == 0 && r.sha256_url.len() > 0 { sum = sha256_of(std.text.from_utf8_lossy(hse.feed.asset(b.web, r.sha256_url) { _, _ => true }?)) }
+    let sum: str = if r.sha256_url.len() == 0 { "" } else { sha256_of(std.text.from_utf8_lossy(hse.feed.asset(b.web, r.sha256_url) { _, _ => true }?)) }
     if sum.len() == 0 { fail Trouble { why: .Unverified, text: "The new launcher has no checksum" } }
     let told: u64 = 0
     let exe: Vec<u8> = hse.feed.asset(b.web, r.binary.url) { got, size =>

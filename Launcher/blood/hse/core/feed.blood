@@ -22,7 +22,7 @@ pub struct Release {
 }
 
 @derive(Eq)
-pub struct LauncherRelease { pub version: Version, pub date: str, pub notes: str, pub binary: Download, pub sha256: str = "", pub sha256_url: str = "" }
+pub struct LauncherRelease { pub version: Version, pub date: str, pub notes: str, pub binary: Download, pub sha256_url: str = "" }
 
 @derive(Eq)
 pub struct Support { pub good: std.Vec<str> = std.Vec.new(), pub broken: std.Vec<str> = std.Vec.new(), pub notice: str = "" }
@@ -122,7 +122,7 @@ fn Feed.add_release(mut f: Feed, c: std.json.Cursor) fails { std.json.Bad } {
             if f.launcher is .Some(have) { if version <= have.version { return } }
             let .Some(binary) = asset(c, LAUNCHER_EXE)? else { return }
             let sum: str = if asset(c, "$LAUNCHER_EXE.sha256")? is .Some(a) { a.url } else { "" }
-            f.launcher = .Some(LauncherRelease { version, date, binary, sha256: marked(notes, "hse-launcher-sha256:", 64), sha256_url: sum, notes })
+            f.launcher = .Some(LauncherRelease { version, date, binary, sha256_url: sum, notes })
             return
         }
     }

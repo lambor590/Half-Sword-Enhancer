@@ -7,12 +7,12 @@ test "a feed splits the launcher's releases from the mod's" {
     let sha: str = "0123456789abcdef0123456789abcdef01234567"
     let f: Feed = feed("{\"releases\":[
         {\"tag_name\":\"launcher-v1.0.0\",\"assets\":[{\"name\":\"HSEnhancerLauncher.exe\",\"browser_download_url\":\"https://a/1\"}]},
-        {\"tag_name\":\"launcher-v1.1.0\",\"body\":\"<!-- hse-launcher-sha256:$sum -->\",\"published_at\":\"2026-11-30T12:00:00Z\",\"assets\":[{\"name\":\"HSEnhancerLauncher.exe\",\"browser_download_url\":\"https://a/2\",\"size\":9},{\"name\":\"HSEnhancerLauncher.exe.sha256\",\"browser_download_url\":\"https://a/3\"}]},
+        {\"tag_name\":\"launcher-v1.1.0\",\"published_at\":\"2026-11-30T12:00:00Z\",\"assets\":[{\"name\":\"HSEnhancerLauncher.exe\",\"browser_download_url\":\"https://a/2\",\"size\":9},{\"name\":\"HSEnhancerLauncher.exe.sha256\",\"browser_download_url\":\"https://a/3\"}]},
         {\"tag_name\":\"launcher-v2.0.0-rc1\",\"assets\":[]}, {\"tag_name\":\"v9\",\"draft\":true},
         {\"tag_name\":\"experimental-latest\",\"name\":\" \",\"body\":\"<!-- hse-package:$sha hse-launcher:$sha -->\"},
         {\"tag_name\":\"v0.7.1\",\"name\":\"HSE v0.7.1\",\"body\":null,\"published_at\":\"2026-11-27T09:00:00Z\",\"assets\":[{\"name\":\"hsenhancer-mod.zip\",\"browser_download_url\":\"https://a/m\",\"size\":5}]}]}")?
     let .Some(l) = f.launcher else { fail std.NotFound {} }
-    assert l == LauncherRelease { version: Version { major: 1, minor: 1, patch: 0 }, date: "2026-11-30", notes: l.notes.clone(), binary: Download { url: "https://a/2", size: 9 }, sha256: sum.clone(), sha256_url: "https://a/3" }
+    assert l == LauncherRelease { version: Version { major: 1, minor: 1, patch: 0 }, date: "2026-11-30", notes: l.notes.clone(), binary: Download { url: "https://a/2", size: 9 }, sha256_url: "https://a/3" }
     assert f.releases.len() == 2 && f.releases[0].channel == .Experimental && f.releases[0].title == "experimental-latest" && f.releases[0].build == sha
     assert f.latest(.Experimental) == f.latest(.Stable)
     assert f.latest(.Stable) == .Some(Release { tag: "v0.7.1", title: "HSE v0.7.1", version: .Some(Version { major: 0, minor: 7, patch: 1 }), date: "2026-11-27", package: .Some(Download { url: "https://a/m", size: 5 }) })

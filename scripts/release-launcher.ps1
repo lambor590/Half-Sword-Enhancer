@@ -23,5 +23,5 @@ Write-Host "$tag is ready in $out."
 if (-not $Publish) { return }
 
 # Launchers up to v0.5.3 take the latest release for the mod's.
-gh release create $tag $exe "$exe.sha256" --repo $repository --title "HSE Launcher v$version" --latest=false --notes "<!-- hse-launcher-sha256:$sum -->"
+gh release create $tag $exe "$exe.sha256" --repo $repository --title "HSE Launcher v$version" --latest=false --notes ''
 if ($LASTEXITCODE) { throw "$tag was not released." }
