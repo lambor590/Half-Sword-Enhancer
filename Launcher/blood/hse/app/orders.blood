@@ -113,7 +113,7 @@ pub fn State.lines(s: State) -> Vec<Line> {
             let f: Feature = s.features[i]
             let all: bool = true
             for w in words { if !hse.text.has_fold(f.name, w) && !hse.text.has_fold(f.tip, w) { all = false } }
-            if all { out.push(Line { order: .Feature { at: i }, group: "Features", title: f.name.clone(), keys: if f.key > 0 { key_name(f.key) } else { "" } }) }
+            if all { out.push(Line { order: .Feature { at: i }, group: "Features", title: f.name.clone(), keys: f.known_key() }) }
         }
     }
     if s.secret(asked) is .Some(l) { out.push(l) }

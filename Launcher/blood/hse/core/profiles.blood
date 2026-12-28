@@ -119,8 +119,6 @@ pub fn binds(config: str) -> Vec<Bind> {
     out
 }
 
-pub fn usual(key: str) -> u8 { if key.eq_ignore_ascii_case("toggle_gui_key") { 0x2d } else if key.eq_ignore_ascii_case("unbind_key") { 0x2e } else { 0 } }
-
 pub fn with_value(config: str, section: str, key: str, value: str) -> str {
     let (out, at, done): (str, str, bool) = ("", "", false)
     for raw in std.text.lines(config) {
@@ -144,19 +142,25 @@ pub fn with_value(config: str, section: str, key: str, value: str) -> str {
     out
 }
 
-pub fn with_usual_binds(config: str) -> str {
-    let (out, at): (str, str) = ("", "")
+/// `config` with the keys of `all` as the mod has them, or nothing if they are. The mod takes its own for any that isn't a number.
+pub fn with_usual_keys(config: str, all: [Feature]) -> Option<str> {
+    let (out, at, changed): (str, str, bool) = ("", "", false)
     for raw in std.text.lines(config) {
         let line: str = raw.trim()
         if opens(line) is .Some(name) { at = name }
-        else if bound(at, line) is .Some((key, n)) && key_code(n) != usual(key) {
-            out.push("$key = ${usual(key)}\n")
-            continue
+        else if hse.text.cut(line, "=") is .Some((k, v)) && v.trim() != "default" {
+            let ours: bool = false
+            for f in all { if f.id.len() > 0 && at.eq_ignore_ascii_case(f.id) && k.trim().eq_ignore_ascii_case(f.key_field) { ours = true } }
+            if ours {
+                out.push("${k.trim()} = default\n")
+                changed = true
+                continue
+            }
         }
         out.push(raw)
         out.push("\n")
     }
-    out
+    if changed { .Some(out) } else { .None }
 }
 
 pub fn shared_keys(binds: [Bind]) -> Vec<u8> {
@@ -178,7 +182,8 @@ const KEY_NAMES: [(u8, str); 40] = [
 ]
 
 pub fn key_name(vk: u8) -> str {
-    if vk == 0 || vk == 255 { return "Unbound" }
+    if vk == 0 { return "Unbound" }
+    if vk == USUAL_KEY { return "Default" }
     if (vk >= 0x30 && vk <= 0x39) || (vk >= 0x41 && vk <= 0x5a) { return std.text.from_utf8_lossy([vk]) }
     if vk >= 0x60 && vk <= 0x69 { return "Numpad ${vk - 0x60}" }
     if vk == 0x6f { return "Numpad /" }

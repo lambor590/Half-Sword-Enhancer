@@ -73,7 +73,8 @@ fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature, i: u64, chosen: bo
     el.py = 0.0
     u.press(el, .ChooseFeature { at: at.clone() }) { mut u =>
         u.text_in(rune.El { grow: 1.0, min_w: 0.0, clip: true }, f.name, hse.parts.words(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
-        if f.key > 0 { u.text(hse.key_name(f.key), hse.parts.words(hse.theme.MONO, hse.theme.DIM)) }
+        let known: str = f.known_key()
+        if known.len() > 0 { u.text(known, hse.parts.words(hse.theme.MONO, hse.theme.DIM)) }
         match f.sort {
             .State => hse.parts.switch(mut u, hse.parts.Button { key: "feature-on-$i", label: f.name.clone(), off: !s.switchable(f), help: if s.switchable(f) { "" } else { s.stuck(f) } }, f.on, true, .Flip { at: at.clone() })
             .Command => { if s.wired { hse.parts.ghost(mut u, hse.parts.Button { key: "feature-run-$i", label: "Run ${f.name}", help: "Run", icon: hse.icons.PLAY, off: !f.ready, why: s.stuck(f) }, hse.theme.PARCHMENT_DARK, .RunFeature { at: at.clone() }) } }

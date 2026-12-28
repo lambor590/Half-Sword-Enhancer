@@ -28,6 +28,12 @@ pub struct Feature {
     pub knobs: Vec<Knob> = []
 }
 
+/// Whichever the mod has for the feature.
+pub const USUAL_KEY: u8 = 255
+
+/// The key it is known to have, if any.
+pub fn Feature.known_key(f: Feature) -> str { if f.key == 0 || f.key == USUAL_KEY { "" } else { key_name(f.key) } }
+
 /// A change of one value, for the running mod or its settings file.
 @derive(Eq)
 pub struct Tune { pub section: str, pub field: str, pub grain: Grain, pub value: f64 }
@@ -70,11 +76,10 @@ fn as_kept(mut all: Vec<Feature>, config: str) {
         all[i].why = ""
         if !all[i].kept { all[i].on = false }
         for (at, key, value) in lines {
+            let ours: bool = all[i].id.len() > 0 && at.eq_ignore_ascii_case(all[i].id)
+            if ours && key.eq_ignore_ascii_case(all[i].key_field) { all[i].key = if numeral(value) is .Some(n) { key_code(n.to_i64()) } else { USUAL_KEY } }
             let Option.Some(x) = numeral(value) else { continue }
-            if all[i].id.len() > 0 && at.eq_ignore_ascii_case(all[i].id) {
-                if key.eq_ignore_ascii_case(all[i].key_field) { all[i].key = key_code(x.to_i64()) }
-                else if all[i].kept && all[i].sort == .State && key.eq_ignore_ascii_case("enabled") { all[i].on = x != 0.0 }
-            }
+            if ours && all[i].kept && all[i].sort == .State && key.eq_ignore_ascii_case("enabled") { all[i].on = x != 0.0 }
             for k in 0..all[i].knobs.len() { if at.eq_ignore_ascii_case(all[i].knobs[k].section) && key.eq_ignore_ascii_case(all[i].knobs[k].id) { all[i].knobs[k].value = x } }
         }
     }
@@ -166,6 +171,6 @@ pub fn Knob.tune(k: Knob, value: f64) -> Tune { Tune { section: k.section.clone(
 /// Which others `f` shares its key with.
 pub fn rivals(all: [Feature], f: Feature) -> str {
     let out: Vec<str> = []
-    if f.key > 0 { for o in all { if o.key == f.key && o.at() != f.at() { out.push(o.name.clone()) } } }
+    if f.known_key().len() > 0 { for o in all { if o.key == f.key && o.at() != f.at() { out.push(o.name.clone()) } } }
     std.text.join(out, ", ")
 }

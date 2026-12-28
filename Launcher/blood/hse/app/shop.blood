@@ -179,11 +179,9 @@ fn Shop.go(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.
         .GoBack => if p.go_back()? { said(.Success, "Previous settings restored", "") } else { said(.Info, "No previous settings", "") }
         .ResetBinds => {
             let was: Vec<u8> = hse.files.read(p.mod_config()) ?? []
-            let old: str = std.text.from_utf8_lossy(was)
-            let to: str = with_usual_binds(old)
-            if binds(old) == binds(to) { return said(.Info, "Already at defaults", "") }
+            let .Some(to) = with_usual_keys(std.text.from_utf8_lossy(was), p.features()) else { return said(.Info, "Already at defaults", "") }
             p.change_config(std.bytes.of_str(to))?
-            let h: Haul = said(.Success, "Keybinds reset", "")
+            let h: Haul = said(.Success, "Keys reset", "")
             h.undo = .Some(.Binds { config: was })
             h
         }

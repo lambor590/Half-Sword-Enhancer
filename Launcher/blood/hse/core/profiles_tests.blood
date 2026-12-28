@@ -8,7 +8,6 @@ test "keys change without touching the rest" {
     let to: str = with_value(ini, "Keybinds", "slow_motion_key", "113")
     assert to.contains("; mine\nslow_motion_key = 113\n") && shared_keys(binds(to)).len() == 0
     assert with_value("[A]\na=1", "Keybinds", "k_key", "5") == "[A]\na=1\n\n[Keybinds]\nk_key = 5\n"
-    assert binds(with_usual_binds(ini))[1].vk == 0
 }
 
 test "settings and saves come back" {

@@ -9,6 +9,16 @@ test "features come from the list, and their values from the settings file" {
     assert !all[0].on && all[0].key == 73 && all[0].knobs[0].value == 2500.0 && all[1].knobs[0].says() == "75%" && all[1].key == 0
 }
 
+test "the keys of features go back to those of the mod" {
+    let all: Vec<Feature> = [Feature { id: "Jump", name: "Jump", sort: .Command, key: 74 }, Feature { id: "Dash", name: "Dash", sort: .Command, key: 74 }, Feature { id: "Keybinds", name: "Menu", sort: .Key, key_field: "toggle_gui_key", key: 45 }]
+    assert rivals(all, all[0]) == "Dash"
+    let ini: str = "[Jump]\nkey = 74\nforce = 2.5\n[Dash]\nkey = 74\n[Spawner_1]\nkey = 70\n[Keybinds]\ntoggle_gui_key = 0\n"
+    let to: str = with_usual_keys(ini, all) ?? ""
+    assert to == "[Jump]\nkey = default\nforce = 2.5\n[Dash]\nkey = default\n[Spawner_1]\nkey = 70\n[Keybinds]\ntoggle_gui_key = default\n"
+    as_kept(mut all, to)
+    assert key_name(all[2].key) == "Default" && rivals(all, all[0]) == "" && with_usual_keys(to, all) is .None
+}
+
 test "values are written as the mod writes them" {
     let said: [(Grain, f64, str); 4] = [(.Switch, 1.0, "true"), (.Whole, -3.0, "-3"), (.Real, 1.35, "1.350000"), (.Real, -0.05, "-0.050000")]
     for (grain, value, text) in said { assert Tune { section: "A", field: "b", grain, value }.text() == text }
