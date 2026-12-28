@@ -22,20 +22,24 @@ pub fn State.entries(s: State) -> Vec<Entry> {
     let out: Vec<Entry> = []
     let (have, tried): (Option<Version>, u64) = (s.version(), s.test_installed())
     let kept: Vec<Package> = s.kept(s.settings.channel)
+    let from: Option<Package> = if s.game() is .Some(g) { g.package.clone() } else { .None }
+    let lead: Option<Release> = s.feed.latest(s.settings.channel)
+    if s.settings.channel == .Experimental && lead is .Some(l) && l.channel == .Stable {
+        for p in s.kept(.Stable) { if l.version == .Some(p.version.clone()) { kept.push(p.clone()) } }
+    }
     for r in s.feed.releases {
-        if r.channel != s.settings.channel || out.len() == MANY { continue }
+        if (r.channel != s.settings.channel && lead != .Some(r.clone())) || out.len() == MANY { continue }
         // Only the launchers before this one take it from there.
         if r.package is .None && r.tag.ends_with("-latest") && s.feed.latest(r.channel) is .Some(_) { continue }
         let at: Option<u64> = .None
-        for i in 0..kept.len() { if (if r.build.len() > 0 { r.package is .Some(_) && r.build == kept[i].build } else { r.version == .Some(kept[i].version.clone()) }) { at = .Some(i) } }
+        for i in 0..kept.len() { if kept[i].channel == r.channel && (if r.build.len() > 0 { r.package is .Some(_) && r.build == kept[i].build } else { r.version == .Some(kept[i].version.clone()) }) { at = .Some(i) } }
         out.push(Entry {
             tag: r.tag.clone(), name: r.called(), title: if r.tag.ends_with("-latest") { "" } else { hse.notes.title(r.title, r.tag) }, date: r.date.clone(), size: if r.package is .Some(p) { p.size } else { 0 }
-            here: tried == 0 && r.version is .Some(_) && r.version == have
+            here: tried == 0 && r.version is .Some(_) && r.version == have && (if from is .Some(it) { it.channel == r.channel } else { true })
             kept: if at is .Some(i) { .Some(kept.swap_remove(i) ?? { continue }) } else { .None }
             release: .Some(r.clone())
         })
     }
-    let from: Option<Package> = if s.game() is .Some(g) { g.package.clone() } else { .None }
     for p in kept {
         let name: str = "v${p.version.text()}"
         if p.channel == .Experimental { name.push(" (${p.build[0..std.num.min(p.build.len(), 7)]})") }

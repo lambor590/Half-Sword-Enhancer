@@ -252,8 +252,8 @@ pub fn State.newer(s: State) -> Option<Release> {
     let .Some(have) = s.version() else { return .Some(r) }
     let .Some(v) = r.version else { return .None }
     let stable: bool = s.game() is .Some(g) && g.package is .Some(p) && p.channel == .Stable
-    // Any other experimental build of the same version is an older one.
-    let early: bool = r.channel == .Experimental && have.pre.len() == 0 && !stable && v.leads_to(have)
+    // Any other build of the same version that is not the stable one is an older one.
+    let early: bool = s.settings.channel == .Experimental && have.pre.len() == 0 && !stable && v.leads_to(have)
     if v > have || early { .Some(r) } else { .None }
 }
 

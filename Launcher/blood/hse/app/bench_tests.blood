@@ -213,6 +213,38 @@ test "a stable build is not taken for the experimental one of the same commit" {
     assert s.newer() is .None
 }
 
+test "the experimental channel gets a stable build that is ahead" {
+    let v: Version = Version { major: 0, minor: 6, patch: 0 }
+    let have: Package = Package { channel: .Experimental, version: v.clone(), build: "old", sequence: 1, dir: "", sums: ["", "", ""] }
+    let stable: Release = Release { tag: "v0.6.0", title: "", channel: .Stable, version: .Some(v.clone()), package: .Some(Download { url: "", size: 1 }) }
+    let moved: Release = Release { tag: "experimental-latest", title: "", channel: .Experimental, build: "b1" }
+    let s: State = State { paths: a_state().paths, feed: Feed { releases: [stable.clone(), moved.clone()] } }
+    s.settings.channel = .Experimental
+    let game: Found = Found { place: GamePlace { edition: .Full, bin: "C:\\g", steam: .None }, health: .Ready, way: .Direct, version: .Some(v.clone()), package: .Some(have.clone()) }
+    s.packages[1] = [have.clone()]
+    s.games[0] = .Some(game.clone())
+    assert s.newer() == .Some(stable.clone())
+    let all: Vec<Entry> = s.entries()
+    assert all.len() == 2 && all[0].tag == "v0.6.0" && !all[0].here && all[0].kept is .None && all[1].here
+
+    have.channel = .Stable
+    have.build = "b1"
+    game.package = .Some(have.clone())
+    s.packages[0] = [have.clone()]
+    s.games[0] = .Some(game)
+    assert s.newer() is .None
+    let now: Vec<Entry> = s.entries()
+    assert now.len() == 2 && now[0].here && now[0].kept == .Some(have) && !now[1].here
+
+    let next: Release = Release { tag: "v0.7.0-exp.1", title: "", channel: .Experimental, version: Version.parse("0.7.0-exp.1"), build: "b7", package: .Some(Download { url: "", size: 1 }) }
+    s.feed.releases = [next.clone(), stable.clone(), early(1), moved]
+    assert s.newer() == .Some(next)
+    let ahead: Vec<Entry> = s.entries()
+    assert ahead.len() == 3 && ahead[0].tag == "v0.7.0-exp.1"
+    s.settings.channel = .Stable
+    assert s.newer() is .None && s.feed.latest(.Stable) == .Some(stable)
+}
+
 test "a sign-in cancelled in the browser leaves things as they were" {
     let (s, fx): (State, Fx) = (a_state(), Fx {})
     s.sign_in(mut fx)

@@ -172,9 +172,15 @@ pub fn Feed.parse(json: [u8]) -> Feed fails { std.json.Bad } {
 pub fn Feed.empty(f: Feed) -> bool { f.releases.len() == 0 && f.closed_tests.len() == 0 && f.closed_test_stable == 0 && f.closed_test_dev == 0 }
 
 /// The newest that can be installed: those for the launcher before this one have no package of ours.
+/// Whoever wants the experimental ones gets a stable one that is ahead of them.
 pub fn Feed.latest(f: Feed, channel: Channel) -> Option<Release> {
-    for r in f.releases { if r.channel == channel && r.package is .Some(_) { return .Some(r.clone()) } }
-    .None
+    let own: Option<Release> = .None
+    for r in f.releases { if own is .None && r.channel == channel && r.package is .Some(_) { own = .Some(r.clone()) } }
+    if channel == .Experimental && f.latest(.Stable) is .Some(s) && s.version is .Some(v) {
+        let behind: bool = if own is .Some(r) && r.version is .Some(have) { v > have } else { true }
+        if behind { return .Some(s) }
+    }
+    own
 }
 
 pub fn Feed.compatibility(f: Feed, e: Edition, build: str) -> Compatibility {
