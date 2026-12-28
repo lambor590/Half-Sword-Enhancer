@@ -68,7 +68,7 @@ fn State.ctrl_key(mut s: State, e: rune.Event, typing: bool, mut fx: Fx) -> bool
     if typing { return false }
     if e.a == rune.KEY_ENTER && !s.busy() {
         let r: Ready = s.ready()
-        if r.on { s.do_deed(r.deed, mut fx) } else { s.say(.Warning, r.headline, r.line) }
+        if r.on { s.do_deed(r.deed, mut fx) } else { s.go(.Home) }
         return true
     }
     if e.a == KEY_R { s.refresh(mut fx); return true }

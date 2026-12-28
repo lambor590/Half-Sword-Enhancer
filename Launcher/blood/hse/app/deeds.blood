@@ -84,11 +84,7 @@ fn State.renew(mut s: State, mut fx: Fx) {
             fx.jobs.push(.Update { id: s.renewal, release })
         }
         .Staged { version, file } => { if s.idle() { fx.jobs.push(.Renew { version, file }) } }
-        .Downloading { .. } => {}
-        .None => {
-            fx.jobs.push(.Open { what: "$GITHUB/releases" })
-            s.say(.Info, "Opened GitHub", "")
-        }
+        .Downloading { .. } | .None => {}
     }
 }
 
@@ -97,7 +93,6 @@ fn State.cancel_renewal(mut s: State, mut fx: Fx) {
     fx.stop = .Some((.Renewal, s.renewal))
     s.update = .None
     s.offer_update()
-    s.say(.Info, "Launcher update cancelled", "")
 }
 
 fn State.updated(mut s: State, id: u64, end: std.Result<(Version, str), Trouble>) {
@@ -105,7 +100,7 @@ fn State.updated(mut s: State, id: u64, end: std.Result<(Version, str), Trouble>
     match end {
         .Ok((version, file)) => {
             s.update = .Staged { version: version.clone(), file: file.clone() }
-            s.say(.Success, "Launcher update ready", "Restart to switch to v${version.text()}.")
+            s.say(.Success, "Launcher update ready", "")
         }
         .Err(e) => {
             s.update = .None
@@ -166,7 +161,6 @@ fn State.watch_now(mut s: State) { s.watch_at = s.now }
 
 fn State.watched(mut s: State, pid: Option<u32>, move crash: Option<Crash>, move live: Option<Live>, mut fx: Fx) {
     s.watching = false
-    let fell: bool = s.crash is .None && crash is .Some(_)
     let left: bool = s.fight is .Some(_) && pid is .None
     let before: Option<Fight> = s.fight.clone()
     let was: bool = s.live()
@@ -174,11 +168,10 @@ fn State.watched(mut s: State, pid: Option<u32>, move crash: Option<Crash>, move
     // A game that loads a map may miss one question.
     if s.fight is .Some(f) && pid == .Some(f.pid) && now is .None && f.live is .Some(_) && !s.missed { s.missed = true; now = f.live.clone() } else { s.missed = false }
     s.fight = if pid is .Some(p) { .Some(Fight { pid: p, live: now }) } else { .None }
-    fx.same = !fell && s.crash == crash && s.fight == before
+    fx.same = s.crash == crash && s.fight == before
     s.crash = crash
     s.watch_at = s.now + s.watch_pause()
     if s.live() != was || left { s.reread_features(); s.rings_at = s.now }
-    if fell { s.offer(.Danger, "Half Sword crashed", "", .Doctor) }
     if left && !s.busy() { s.look(mut fx) }
 }
 
@@ -247,8 +240,8 @@ fn State.changed(mut s: State, what: Chore, end: std.Result<(), Trouble>, seen: 
         return
     }
     match what {
-        .Vanilla => { if play { s.try_launch(mut fx) } else { s.say(.Success, "Switched to Vanilla", "") } }
-        .Enhance => s.say(.Success, "Switched to HSE", "")
+        .Vanilla => { if play { s.try_launch(mut fx) } }
+        .Enhance => {}
         .Recover => s.say(.Success, "Install recovered", "")
         .Uninstall => {
             s.forget_test(s.settings.edition, 0, mut fx)
@@ -319,7 +312,7 @@ fn State.installed(mut s: State, id: u64, e: Edition, build: u64, end: std.Resul
     match end {
         .Ok(what) => {
             s.forget_test(e, build, mut fx)
-            s.say(.Success, what, "Press Insert in-game to open the menu.")
+            s.say(.Success, what, "")
         }
         .Err(t) => {
             if s.settings.channel == .ClosedTest && (t.why == .NoAccess || t.why == .Keys) { s.lapse() }
@@ -333,7 +326,6 @@ fn State.cancel_work(mut s: State, mut fx: Fx) {
     if w.installing { return }
     fx.stop = .Some((.Work, s.works))
     s.work = .None
-    s.say(.Info, "Download cancelled", "")
 }
 
 pub fn State.launch(mut s: State, mut fx: Fx) {
@@ -343,7 +335,6 @@ pub fn State.launch(mut s: State, mut fx: Fx) {
         return
     }
     let .Some(g) = s.game() else {
-        s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
         s.go(.Settings)
         return
     }
@@ -374,7 +365,6 @@ pub fn State.try_launch(mut s: State, mut fx: Fx) {
     }
     s.go(.Home)
     fx.acts.push(rune.OPEN)
-    s.say(.Warning, r.headline, r.line)
 }
 
 fn State.answer(mut s: State, c: Call, mut fx: Fx) {
@@ -393,7 +383,7 @@ fn State.answer(mut s: State, c: Call, mut fx: Fx) {
 }
 
 fn State.end_game(mut s: State, mut fx: Fx) {
-    if s.fight is .Some(f) { fx.jobs.push(.EndGame { pids: [f.pid], crashed: false, at: s.search() }) } else { s.say(.Info, "Half Sword is already closed", "") }
+    if s.fight is .Some(f) { fx.jobs.push(.EndGame { pids: [f.pid], crashed: false, at: s.search() }) }
 }
 
 fn State.end_crashed(mut s: State, mut fx: Fx) {
@@ -406,21 +396,16 @@ fn State.end_crashed(mut s: State, mut fx: Fx) {
 fn State.game_ended(mut s: State, ok: bool, crashed: bool, seen: Seen, mut fx: Fx) {
     if !s.busy() { s.saw(seen) }
     s.watch_now()
-    if ok || crashed {
-        s.fight = .None
-        s.crash = .None
-    }
-    if crashed {
-        s.say(if ok { .Success } else { .Info }, if ok { "Half Sword closed" } else { "Half Sword is already closed" }, "")
-        s.do_errand(.Examine { copy: false, zip: false, told: false }, mut fx)
-    } else if ok { s.say(.Success, "Half Sword closed", "") }
-    else { s.say(.Danger, "Couldn't close Half Sword", "") }
+    if !ok && !crashed { s.say(.Danger, "Couldn't close Half Sword", ""); return }
+    s.fight = .None
+    s.crash = .None
+    if crashed { s.do_errand(.Examine { copy: false, zip: false, told: false }, mut fx) }
 }
 
 fn State.folder_picked(mut s: State, place: Option<GamePlace>, mut fx: Fx) {
     if !s.idle() { return }
     let .Some(g) = place else {
-        s.offer(.Danger, "Half Sword not found there", "Choose the Half Sword folder.", .Doctor)
+        s.offer(.Danger, "Half Sword not found there", "", .Doctor)
         return
     }
     s.ask = .None
@@ -429,7 +414,6 @@ fn State.folder_picked(mut s: State, place: Option<GamePlace>, mut fx: Fx) {
     fx.save = true
     s.look(mut fx)
     s.ask_news(mut fx)
-    s.say(.Success, "Found ${g.edition.title()}", g.bin)
 }
 
 fn State.forget_folder(mut s: State, mut fx: Fx) {
@@ -441,7 +425,6 @@ fn State.forget_folder(mut s: State, mut fx: Fx) {
     fx.focus = .Some(("settings-browse-folder", true))
     s.look(mut fx)
     if s.news != .Done { s.ask_news(mut fx) }
-    s.say(.Info, "Looking in Steam…", "")
 }
 
 fn State.pick_channel(mut s: State, c: Channel, mut fx: Fx) {
@@ -532,7 +515,6 @@ fn State.refresh(mut s: State, mut fx: Fx) {
     s.ask_news(mut fx)
     s.ask_newest(mut fx)
     s.restock(mut fx)
-    s.say(.Info, "Refreshed", "")
 }
 
 pub fn State.guard(mut s: State) -> bool {

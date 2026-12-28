@@ -157,24 +157,13 @@ fn State.obey(mut s: State, o: Order, mut fx: Fx) {
         .Notes => { s.picked = ""; s.go(.Versions); fx.focus = .Some(("version-row-0", true)) }
         .Go { tab } => s.go_to(tab, mut fx)
         .Feature { at } => { if at < s.features.len() { s.find_feature(s.features[at].at(), mut fx) } }
-        .Edition => {
-            s.pick_edition(s.settings.edition.other(), mut fx)
-            s.say(.Info, "Switched to ${s.settings.edition.title()}", "")
-        }
-        .Channel => {
-            s.pick_channel(s.settings.channel.after(), mut fx)
-            s.say(.Info, "Switched to ${s.settings.channel.title()}", "")
-        }
+        .Edition => s.pick_edition(s.settings.edition.other(), mut fx)
+        .Channel => s.pick_channel(s.settings.channel.after(), mut fx)
         .Torch => {
             update(mut s, .ToggleTorch, mut fx)
-            if s.settings.torch && s.settings.calm { s.say(.Warning, "Animated torch on", "Reduce motion still hides it.") }
-            else if s.settings.torch { s.say(.Info, "Animated torch on", "") }
-            else { s.say(.Info, "Animated torch off", "") }
+            if s.settings.torch && s.settings.calm { s.say(.Warning, "Reduce motion still hides the torch", "") }
         }
-        .Calm => {
-            update(mut s, .ToggleCalm, mut fx)
-            s.say(.Info, if s.settings.calm { "Reduce motion on" } else { "Reduce motion off" }, "")
-        }
+        .Calm => update(mut s, .ToggleCalm, mut fx)
         .OpenFolder => fx.jobs.push(.Open { what: s.paths.root.clone() })
         .Ghost => { s.go(.Home); s.torch.turn(.Ghost, s.now) }
         .Greek => { s.go(.Home); s.torch.turn(.Greek, s.now) }
@@ -189,7 +178,6 @@ fn State.obey_install(mut s: State, mut fx: Fx) {
     if s.install_blocked() is .Some(why) { s.say(.Warning, why, "") }
     else if s.game() is .None {
         s.go(.Settings)
-        s.say(.Warning, "Half Sword not found", "Choose its folder in Settings.")
     } else if s.locked_out() { s.join(mut fx)
     } else if s.up_to_date(r) {
         s.go(.Versions)

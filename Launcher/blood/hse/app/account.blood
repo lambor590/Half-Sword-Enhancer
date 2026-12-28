@@ -51,7 +51,6 @@ fn State.sign_in(mut s: State, mut fx: Fx) {
     s.knocks += 1
     s.login = .Starting
     fx.jobs.push(.SignIn { id: s.knocks })
-    s.say(.Info, "Continue in your browser", "")
 }
 
 /// The account from before signing in, if any.
@@ -71,7 +70,7 @@ fn State.signed_in(mut s: State, id: u64, end: std.Result<Account, Trouble>, mut
     match end {
         .Ok(a) => {
             s.become(a, mut fx)
-            s.say(.Success, "Signed in", if a.closed_test != .None { "Closed Test unlocked." } else { "" })
+            s.say(.Success, if a.closed_test != .None { "Closed Test unlocked" } else { "Signed in" }, "")
             if a.closed_test != .None { s.ask_newest(mut fx) }
         }
         .Err(e) => {
@@ -134,7 +133,6 @@ fn State.sign_out(mut s: State, mut fx: Fx) {
     s.before = .None
     s.pictures[Slot.Avatar.at()] = .None
     if s.signed_news is .Failed { .. } { s.signed_news = .Idle }
-    s.say(.Info, "Signed out", "")
 }
 
 fn State.ask_newest(mut s: State, mut fx: Fx) {

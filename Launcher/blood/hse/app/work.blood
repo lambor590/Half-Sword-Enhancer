@@ -87,7 +87,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
             let ask: Picking = Picking { title: "Choose the ${edition.title()} folder" }
             if pick(b.owner, ask) is .Some(path) { tell(out, b, .FolderPicked { place: hse.steam.at(path, .None) }) }
         }
-        .Shortcut { place } => tell(out, b, .ShortcutMade { path: shortcut(place, b.exe) })
+        .Shortcut { place } => tell(out, b, .ShortcutMade { ok: shortcut(place, b.exe).len() > 0 })
         .TakeLinks => tell(out, b, .LinksTaken { ok: hse.links.take(b.exe) })
         .Greet { links } => {
             sweep(b.exe, b.paths)

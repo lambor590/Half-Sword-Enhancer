@@ -50,7 +50,7 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
         .CopyGameFolder => {
             if s.game() is .Some(g) {
                 fx.copy = g.place.bin.clone()
-                s.say(.Info, "Path copied", g.place.bin)
+                s.say(.Info, "Path copied", "")
             }
         }
         .RegisterLinks => fx.jobs.push(.TakeLinks)
@@ -96,10 +96,7 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
             s.wanted = .Nothing
         }
         .SplitTexture => s.split = fx.at[0].max(0.12).min(0.88)
-        .RefreshTextures => {
-            s.do_errand(.Scan { presets: false, packs: true, kit: false }, mut fx)
-            s.say(.Info, "Refreshed", "")
-        }
+        .RefreshTextures => s.do_errand(.Scan { presets: false, packs: true, kit: false }, mut fx)
 
         .SaveProfile => { s.save_profile(mut fx); fx.focus = .Some((Field.Profile.key(), true)) }
         .UseProfile { profile } => s.use_profile(profile, mut fx)
@@ -185,7 +182,7 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
         .Renewed { end } => s.renewed(end, mut fx)
         .GameEnded { ok, crashed, seen } => s.game_ended(ok, crashed, seen, mut fx)
         .FolderPicked { place } => s.folder_picked(place, mut fx)
-        .ShortcutMade { path } => { if path.len() > 0 { s.say(.Success, "Shortcut created", path) } else { s.say(.Danger, "Couldn't create the shortcut", "") } }
+        .ShortcutMade { ok } => { if ok { s.say(.Success, "Shortcut created", "") } else { s.say(.Danger, "Couldn't create the shortcut", "") } }
         .LinksTaken { ok } => {
             s.links = ok
             if ok { s.say(.Success, "ShareCode links on", "") } else { s.say(.Danger, "Couldn't turn on ShareCode links", "") }

@@ -156,7 +156,7 @@ fn State.save_profile(mut s: State, mut fx: Fx) {
         s.say(.Warning, "Enter a name", "")
         return
     }
-    s.do_errand(.SaveProfile { name, again: s.profile_named(s.text(.Profile)) }, mut fx)
+    s.do_errand(.SaveProfile { name }, mut fx)
 }
 
 pub fn State.profile_named(s: State, name: str) -> bool {
@@ -165,7 +165,6 @@ pub fn State.profile_named(s: State, name: str) -> bool {
 }
 
 fn State.use_profile(mut s: State, x: Profile, mut fx: Fx) {
-    if s.kit is .Some(k) && k.applied == x.name { s.say(.Info, "${x.name} is already in use", ""); return }
     s.do_errand(.UseProfile { profile: x.clone() }, mut fx)
     fx.focus = .Some(("cfg-restore-bak", true))
 }
@@ -199,13 +198,9 @@ fn State.after_backup(s: State, path: str) -> str {
 fn State.swap(mut s: State, mut fx: Fx) {
     let Stage.Two { target, packs, loser } = s.stage() else { return }
     let .Some(w) = s.packs else { return }
-    let (won, lost): (str, str) = (w.packs[packs[0]].name.clone(), w.packs[loser].name.clone())
-    let shared: u64 = 0
-    for c in w.clashes { if c.packs.contains(loser) && c.packs.contains(packs[0]) { shared += 1 } }
-    let what: str = "$lost moved above $won${if shared > 1 { " ($shared shared textures)" } else { "" }}."
     let id: str = w.packs[loser].id.clone()
     s.wanted = .Texture { target, path: "", pack: w.packs[packs[0]].id.clone() }
-    s.do_errand(.MovePack { id, to: packs[0], said: what }, mut fx)
+    s.do_errand(.MovePack { id, to: packs[0] }, mut fx)
 }
 
 pub fn State.stage(s: State) -> Stage {
@@ -298,7 +293,7 @@ fn State.lift_pack(mut s: State, id: str, up: bool, row: bool, mut fx: Fx) {
         if w.packs[i].id != id || (if up { i == 0 } else { i + 1 == n }) { continue }
         let to: u64 = if up { i - 1 } else { i + 1 }
         let still: bool = if up { to > 0 } else { to + 1 < n }
-        s.do_errand(.MovePack { id: id.clone(), to, said: "" }, mut fx)
+        s.do_errand(.MovePack { id: id.clone(), to }, mut fx)
         s.pack = id.clone()
         fx.focus = .Some((if row { "pack-select-$id" } else if up == still { "pack-up-$id" } else { "pack-down-$id" }, true))
         return
@@ -330,16 +325,13 @@ fn State.do_errand(mut s: State, move e: Errand, mut fx: Fx) {
     if closed && !s.can_change() { return }
     // What a newer change makes wrong must not come back.
     match e {
-        .DropPack { .. } | .Undo { .. } => s.undo = .None
+        .DropPack { .. } => s.undo = .None
+        .Undo { .. } => { s.undo = .None; s.toast = .None }
         .TurnPacks { on, all, .. } => { if on && all && s.undo is .Some((.Packs { .. }, _)) { s.undo = .None } }
         _ => {}
     }
     let live: bool = if s.fight is .Some(f) { f.live is .Some(_) } else { false }
     fx.jobs.push(.Shop { what: e, live, case: hse.doctor.Case { edition: s.settings.edition, channel: s.settings.channel, game: s.game(), links: s.links, presets: 0, packs: 0 } })
-}
-
-fn State.when_worn(s: State) -> str {
-    if s.live() { "Restart Half Sword or press Reload in game to apply it." } else if s.fight is .Some(_) { "Restart Half Sword to apply it." } else { "Takes effect the next time you play." }
 }
 
 fn State.undo_last(mut s: State, mut fx: Fx) { if s.undo.clone() is .Some((it, _)) { s.do_errand(.Undo { it }, mut fx) } }
@@ -368,7 +360,10 @@ fn State.shopped(mut s: State, move h: Haul, mut fx: Fx) {
     }
     if h.copy.len() > 0 { fx.copy = h.copy.clone() }
     if h.undo is .Some(it) { s.undo = .Some((it.clone(), s.now + 60.0)) }
-    if h.packs is .Some(_) && h.title.len() > 0 && h.tone != .Danger { h.detail = "${h.detail}${if h.detail.len() == 0 { "" } else if h.detail.ends_with(".") { " " } else { ". " }}${s.when_worn()}" }
+    if h.worn is .Some(again) && s.fight is .Some(_) {
+        let how: str = if again && s.live() { "Restart Half Sword or press Reload in game to apply it" } else { "Restart Half Sword to apply it" }
+        if h.title.len() == 0 { h.title = how; h.tone = .Info } else { h.detail = "${h.detail}${if h.detail.len() > 0 { " " } else { "" }}$how." }
+    }
     if h.title.len() > 0 { s.post(h.tone, h.title, h.detail, if h.offer is .Some(_) { h.offer } else if h.undo is .Some(_) && h.tone != .Danger { .Some(.Undo) } else { .None }) }
 }
 

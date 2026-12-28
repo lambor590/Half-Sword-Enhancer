@@ -12,9 +12,9 @@ pub enum Errand {
     Rename { preset: Preset, name: str }
     AddPacks { from: Vec<str> }
     TurnPacks { ids: Vec<str>, on: bool, all: bool }
-    MovePack { id: str, to: u64, said: str }
+    MovePack { id: str, to: u64 }
     DropPack { id: str }
-    SaveProfile { name: str, again: bool }
+    SaveProfile { name: str }
     UseProfile { profile: Profile }
     GoBack
     ResetBinds
@@ -31,7 +31,7 @@ pub enum Lost { Preset, Profile, Backup }
 fn Lost.title(l: Lost) -> str { match l { .Preset => "Preset", .Profile => "Profile", .Backup => "Backup" } }
 
 @derive(Eq)
-pub enum Undo { File { path: str, bytes: Vec<u8>, name: str, what: Lost }, Packs { ids: Vec<str> }, Binds { config: Vec<u8> } }
+pub enum Undo { File { path: str, bytes: Vec<u8>, what: Lost }, Packs { ids: Vec<str> }, Binds { config: Vec<u8> } }
 
 const LARGEST_UNDO: u64 = 4 * 1024 * 1024
 
@@ -47,6 +47,8 @@ pub struct Haul {
     pub detail: str = ""
     pub offer: Option<Offer> = .None
     pub undo: Option<Undo> = .None
+    /// The packs changed, and whether a running game shows that by loading them again.
+    pub worn: Option<bool> = .None
     pub done: Option<Field> = .None
     pub pick: str = ""
     pub copy: str = ""
@@ -142,47 +144,37 @@ fn Shop.go(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.
             said(.Success, if presets.len() == 1 { "Exported ${presets[0].name}" } else { "Exported ${presets.len()} presets" }, "")
         }
         .CopyCode { preset } => {
-            let h: Haul = said(.Success, "ShareCode copied", preset.name)
+            let h: Haul = said(.Success, "ShareCode copied", "")
             h.copy = preset.code()?
             h
         }
-        .Twin { preset } => {
-            let x: Preset = preset.twin()?
-            let h: Haul = said(.Success, "Preset duplicated", x.name)
-            h.pick = x.path
-            h
-        }
-        .Rename { preset, name } => {
-            let h: Haul = said(.Success, "Preset renamed", "")
-            h.pick = preset.rename(name)?
-            h.done = .Some(.Rename)
-            h
-        }
+        .Twin { preset } => Haul { pick: preset.twin()?.path }
+        .Rename { preset, name } => Haul { pick: preset.rename(name)?, done: .Some(.Rename) }
         .AddPacks { from } => p.take_packs(from)
         .TurnPacks { ids, on, all } => {
             let turned: Vec<str> = try { p.turn(ids, on)? } catch { e => fail Trouble.of(e) }
-            let word: str = if on { "enabled" } else { "disabled" }
-            let h: Haul = said(.Info, if all { "All packs $word" } else { "Pack $word" }, "")
-            if all && !on && turned.len() > 0 { h.undo = .Some(.Packs { ids: turned }) }
+            let h: Haul = Haul { tone: .Info, worn: .Some(on) }
+            if all && !on && turned.len() > 0 {
+                h.title = "All packs disabled"
+                h.undo = .Some(.Packs { ids: turned })
+            }
             h
         }
-        .MovePack { id, to, said: what } => {
+        .MovePack { id, to } => {
             try { p.move_pack(id, to)? } catch { e => fail Trouble.of(e) }
-            said(.Info, "Load order updated", what)
+            Haul { worn: .Some(true) }
         }
         .DropPack { id } => {
             try { p.drop_pack(id)? } catch { e => fail Trouble.of(e) }
-            said(.Info, "Pack removed", "")
+            Haul { worn: .Some(false) }
         }
-        .SaveProfile { name, again } => {
+        .SaveProfile { name } => {
             let _ = p.save_profile(name)?
-            let h: Haul = said(.Success, if again { "Profile updated" } else { "Profile saved" }, "")
-            h.done = .Some(.Profile)
-            h
+            Haul { done: .Some(.Profile) }
         }
         .UseProfile { profile } => {
             p.use_profile(profile)?
-            said(.Success, "Applied ${profile.name}", "")
+            Haul {}
         }
         .GoBack => if p.go_back()? { said(.Success, "Previous settings restored", "") } else { said(.Info, "No previous settings", "") }
         .ResetBinds => {
@@ -197,17 +189,13 @@ fn Shop.go(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.
         }
         .BackUp { label } => {
             let _ = p.back_up(label)?
-            let h: Haul = said(.Success, "Save backed up", "")
-            h.done = .Some(.Backup)
-            h
+            Haul { done: .Some(.Backup) }
         }
         .KeepBout { bout, name } => {
             let _ = p.keep_bout(bout, name)?
-            let h: Haul = said(.Success, "Fight saved", "")
-            h.done = .Some(.Bout)
-            h
+            Haul { done: .Some(.Bout) }
         }
-        .Amend { to } => { p.amend(to)?; said(.Success, "Save changed", "") }
+        .Amend { to } => { p.amend(to)?; Haul {} }
         .Restore { backup } => {
             let n: u64 = p.restore(backup)?
             said(.Success, "Restored ${hse.text.plural(n, "save file", "save files")}", "")
@@ -217,23 +205,21 @@ fn Shop.go(s: Shop, e: Errand) -> Haul needs { Os, Desk, hse.sharecode.Rtl, hse.
             let bytes: Option<Vec<u8>> = if small { hse.files.read(path) } else { .None }
             try { std.sys.Fs.remove(path)? } catch { e => fail Trouble.of(e) }
             let h: Haul = said(.Info, "${what.title()} deleted", name)
-            if bytes is .Some(b) { h.undo = .Some(.File { path: path.clone(), bytes: b, name: name.clone(), what }) }
+            if bytes is .Some(b) { h.undo = .Some(.File { path: path.clone(), bytes: b, what }) }
             h
         }
         .Undo { it } => match it {
-            .File { path, bytes, name, what } => {
+            .File { path, bytes, what } => {
                 try { hse.files.save(path, bytes)? } catch { e => fail Trouble.of(e) }
-                let h: Haul = said(.Success, "${what.title()} restored", name)
-                if what == .Preset { h.pick = path.clone() }
-                h
+                Haul { pick: if what == .Preset { path.clone() } else { "" } }
             }
             .Packs { ids } => {
-                let n: u64 = (try { p.turn(ids, true)? } catch { e => fail Trouble.of(e) }).len()
-                said(.Success, "Enabled ${hse.text.plural(n, "pack", "packs")}", "")
+                let _ = try { p.turn(ids, true)? } catch { e => fail Trouble.of(e) }
+                Haul { worn: .Some(true) }
             }
             .Binds { config } => {
                 try { hse.files.save(p.mod_config(), config)? } catch { e => fail Trouble.of(e) }
-                said(.Success, "Keybinds restored", "")
+                Haul {}
             }
         }
     }
@@ -253,8 +239,11 @@ fn Paths.take_presets(p: Paths, from: [str]) -> Haul needs { hse.vault.Keys, std
 }
 
 fn Paths.take_packs(p: Paths, from: [str]) -> Haul needs { std.sys.Fs, std.sys.Clock } {
-    let (names, failed, why): (Vec<str>, u64, str) = ([], 0, "")
-    for path in from { try { names.push(p.add_pack(path)?) } catch { Trouble { why: kind, text } => { failed += 1; why = Trouble { why: kind, text }.say() } } }
-    let title: str = "Imported ${hse.text.plural(names.len(), "texture pack", "texture packs")}"
-    if names.len() == 0 { said(.Danger, "Texture import failed", why) } else if failed > 0 { said(.Warning, "$title ($failed failed)", why) } else { said(.Success, title, std.text.join(names, ", ")) }
+    let (n, failed, why): (u64, u64, str) = (0, 0, "")
+    for path in from { try { let _ = p.add_pack(path)?; n += 1 } catch { Trouble { why: kind, text } => { failed += 1; why = Trouble { why: kind, text }.say() } } }
+    if n == 0 { return said(.Danger, "Texture import failed", why) }
+    let title: str = "Imported ${hse.text.plural(n, "texture pack", "texture packs")}"
+    let h: Haul = if failed > 0 { said(.Warning, "$title ($failed failed)", why) } else { said(.Success, title, "") }
+    h.worn = .Some(true)
+    h
 }

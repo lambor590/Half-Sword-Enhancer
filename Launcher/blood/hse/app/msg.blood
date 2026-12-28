@@ -114,7 +114,7 @@ pub enum Msg {
     Renewed { end: std.Result<(), Trouble> }
     GameEnded { ok: bool, crashed: bool, seen: Seen }
     FolderPicked { place: Option<GamePlace> }
-    ShortcutMade { path: str }
+    ShortcutMade { ok: bool }
     LinksTaken { ok: bool }
     SigningIn { id: u64, login: Login }
     SignedIn { id: u64, end: std.Result<Account, Trouble> }

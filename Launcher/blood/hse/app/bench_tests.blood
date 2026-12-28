@@ -99,15 +99,20 @@ test "nothing changes what the game holds open" {
 
 test "a texture change says when the game shows it" {
     let (s, fx): (State, Fx) = (a_state(), Fx {})
-    let h: Haul = Haul { packs: .Some(Wardrobe {}), title: "Imported 1 texture pack", detail: "Steel" }
+    let h: Haul = Haul { packs: .Some(Wardrobe {}), worn: .Some(true) }
     s.shopped(h.clone(), mut fx)
-    assert s.toast is .Some(t) && t.detail == "Steel. Takes effect the next time you play."
-    s.fight = .Some(Fight { pid: 1 })
-    s.shopped(h.clone(), mut fx)
-    assert s.toast is .Some(t) && t.detail == "Steel. Restart Half Sword to apply it."
-    s.toast = .None
+    assert s.toast is .None
+    s.fight = .Some(Fight { pid: 1, live: .Some(Live {}) })
     s.shopped(Haul { packs: .Some(Wardrobe {}) }, mut fx)
     assert s.toast is .None
+    s.shopped(h.clone(), mut fx)
+    assert s.toast is .Some(t) && t.title.contains("Reload in game")
+    h.worn = .Some(false)
+    s.shopped(h.clone(), mut fx)
+    assert s.toast is .Some(t) && t.title == "Restart Half Sword to apply it"
+    h.title = "Imported 1 texture pack"
+    s.shopped(h, mut fx)
+    assert s.toast is .Some(t) && t.detail == "Restart Half Sword to apply it."
 }
 
 test "a rolling build goes by a short name" {
