@@ -13,6 +13,7 @@
 #include "Utils/SpawnWorkflow.h"
 #include "Utils/GameConstants.h"
 #include "SDK/GI_Settings_classes.hpp"
+#include "SDK/UMG_classes.hpp"
 #include "SDK/Willie_BP_classes.hpp"
 
 #include <algorithm>
@@ -247,6 +248,9 @@ bool MapLoaderSection::RunScenarioImpl(
     gi->Combatants_Amount = options.combatantsAmount;
     gi->Current_Opponent_TIer_to_Spawn = static_cast<SDK::Enum_Ranks>(options.opponentTier);
 
+    // The viewport keeps the input mode of the menu or result screen it leaves, and no arena changes it.
+    SDK::UWidgetBlueprintLibrary::SetInputMode_GameOnly(runtime.controller, true);
+    runtime.controller->bShowMouseCursor = false;
     runtime.controller
         ->ClientTravel(SDK::FString(wideName.c_str()), SDK::ETravelType::TRAVEL_Absolute, false, SDK::FGuid{});
     error.clear();
