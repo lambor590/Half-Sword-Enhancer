@@ -7,21 +7,20 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     for i in 0..checks.len() { rows.push(ready(s, r, checks[i], i)) }
     deep(mut rows, s, r)
     u.el(rune.El { col: true, wide: 1.0, gap: 16.0, cascade: hse.parts.STEP }) { mut u =>
-        header(mut u, s.report is .None)
+        header(mut u)
         u.el(hse.parts.board("Checks")) { mut u => for i in 0..rows.len() { row(mut u, s, rows[i], i + 1 == rows.len()) } }
-        falls(mut u, s, r.falls)
+        falls(mut u, s, s.report is .None, r.falls)
         footer(mut u)
     }
 }
 
 const NAME: f32 = 132.0
 
-fn header(mut u: rune.Ui<hse.Msg>, looking: bool) {
+fn header(mut u: rune.Ui<hse.Msg>) {
     hse.parts.header(mut u, "Doctor") { mut u =>
-        if looking { u.text_in(rune.El { role: .Status }, "Checking…", hse.parts.words(hse.theme.LABEL, hse.theme.DIM)) }
         u.spacer()
-        hse.parts.surface(mut u, hse.parts.Button { key: "doctor-copy-discord", label: "Copy for Discord", icon: hse.icons.COPY, help: "Leaves out your user name and folders" }, .Shop { what: .Examine { copy: true, zip: false, told: false } })
-        hse.parts.surface(mut u, hse.parts.Button { key: "doctor-export-zip", label: "Save report", icon: hse.icons.DOWNLOAD, help: "Leaves out your user name and folders" }, .Shop { what: .Examine { copy: false, zip: true, told: false } })
+        hse.parts.surface(mut u, hse.parts.Button { key: "doctor-copy-discord", label: "Copy for Discord", icon: hse.icons.COPY, help: "Leaves out your user name" }, .Shop { what: .Examine { copy: true, zip: false, told: false } })
+        hse.parts.surface(mut u, hse.parts.Button { key: "doctor-export-zip", label: "Save report", icon: hse.icons.DOWNLOAD, help: "Leaves out your user name" }, .Shop { what: .Examine { copy: false, zip: true, told: false } })
         hse.parts.tool(mut u, hse.parts.Button { key: "doctor-rescan", label: "Check again (F5)", icon: hse.icons.REFRESH }, .Rescan)
     }
 }
@@ -100,18 +99,21 @@ fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, r: Row, last: bool) {
 }
 
 fn deep(mut rows: std.Vec<Row>, s: hse.State, r: hse.doctor.Report) {
-    let found: bool = s.game() is .Some(_)
-    rows.push(if r.quarantined { Row { key: "doctor-deep-av", name: "Antivirus", word: "Quarantined", color: hse.theme.DANGER, mood: .Amiss, says: "HSEnhancer.dll is missing. Restore it or reinstall.", cure: if found { install(s, "Reinstall") } else { .None } } } else { Row { key: "doctor-deep-av", name: "Antivirus", word: "Clean", color: hse.theme.SUCCESS, says: "Clean" } })
-    let told: std.Vec<str> = []
-    for x in r.strangers { told.push("${x.file}: ${x.why}") }
-    rows.push(if told.len() == 0 { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Clean", color: hse.theme.SUCCESS, says: "None" } } else { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Conflict", color: hse.theme.BRASS, mood: .Amiss, says: std.text.join(told, " · "), cure: if found { see_folder() } else { .None } } })
+    let blank: str = if s.report is .None { "Checking…" } else if s.game() is .None { "No game" } else { "" }
+    if blank.len() > 0 { for (key, name) in [("doctor-deep-av", "Antivirus"), ("doctor-deep-dlls", "Other mods")] { rows.push(Row { key: key.clone(), name: name.clone(), word: blank.clone(), color: hse.theme.DIM, mood: .Still, says: blank.clone() }) } }
+    else {
+        rows.push(if r.quarantined { Row { key: "doctor-deep-av", name: "Antivirus", word: "Quarantined", color: hse.theme.DANGER, mood: .Amiss, says: "HSEnhancer.dll is missing. Restore it or reinstall.", cure: install(s, "Reinstall") } } else { Row { key: "doctor-deep-av", name: "Antivirus", word: "Clean", color: hse.theme.SUCCESS, says: "Clean" } })
+        let told: std.Vec<str> = []
+        for x in r.strangers { if x.file != hse.MOD { told.push("${x.file}: ${x.why}") } }
+        rows.push(if told.len() == 0 { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Clean", color: hse.theme.SUCCESS, says: "None" } } else { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Conflict", color: hse.theme.BRASS, mood: .Amiss, says: std.text.join(told, " · "), cure: see_folder() } })
+    }
     if s.paths.linux is .Some(_) { return }
     rows.push(if s.links { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Active", color: hse.theme.SUCCESS, says: "Active" } } else { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Not registered", color: hse.theme.BRASS, mood: .Amiss, says: "Not registered", cure: .Some(Cure { label: "Register links", on: .RegisterLinks }) } })
 }
 
 const SHOWN: u64 = 5
 
-fn falls(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.doctor.Fall]) {
+fn falls(mut u: rune.Ui<hse.Msg>, s: hse.State, looking: bool, all: [hse.doctor.Fall]) {
     let on: bool = s.health() == .Some(.Ready)
     u.el(rune.El { col: true, wide: 1.0, gap: 6.0 }) { mut u =>
         u.el(rune.El { wide: 1.0, h: 28.0, gap: 10.0, align: .Center }) { mut u =>
@@ -122,7 +124,7 @@ fn falls(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.doctor.Fall]) {
                 hse.parts.surface(mut u, hse.parts.Button { key: "doctor-toggle-vanilla", label: if on { "Switch to Vanilla" } else { "Switch to HSE" }, off: why.len() > 0, why }, .SetVanilla { on })
             }
         }
-        if all.len() == 0 { hse.parts.nothing(mut u, "None") } else {
+        if all.len() == 0 { hse.parts.nothing(mut u, if looking { "Checking…" } else { "None" }) } else {
             let shown: u64 = std.num.min(all.len(), SHOWN)
             u.el(hse.parts.board("Recent crash logs")) { mut u =>
                 for i in 0..shown { fall(mut u, all[i], on, i, i + 1 == shown) }

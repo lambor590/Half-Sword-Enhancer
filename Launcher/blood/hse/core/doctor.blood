@@ -23,7 +23,7 @@ pub fn quarantined(bin: str) -> bool needs { std.sys.Fs } {
 pub fn strangers(bin: str) -> std.Vec<Stranger> needs { std.sys.Fs } {
     let out: std.Vec<Stranger> = std.Vec.new()
     if quarantined(bin) { out.push(Stranger { file: hse.MOD, weight: .High, why: "missing, probably quarantined by antivirus" }) }
-    if hse.is_hse(hse.files.join(bin, hse.PROXY)) == .Some(false) { out.push(Stranger { file: hse.PROXY, weight: .Medium, why: "another mod, set aside while HSE is installed" }) }
+    if hse.is_hse(hse.files.join(bin, hse.PROXY)) == .Some(false) { out.push(Stranger { file: hse.PROXY, weight: .Medium, why: if hse.way(bin) == .Ue4ss { "another mod" } else { "another mod, set aside while HSE is installed" } }) }
     let known: bool = hse.way(bin) == .Ue4ss || hse.is_hse(hse.files.join(bin, hse.OLD_PROXY)) == .Some(true)
     for s in KNOWN { if hse.files.is_file(hse.files.join(bin, s.file)) && !(known && s.file == hse.OLD_PROXY) { out.push(s.clone()) } }
     out
