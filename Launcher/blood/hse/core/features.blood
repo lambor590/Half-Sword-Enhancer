@@ -91,17 +91,12 @@ fn numeral(text: str) -> Option<f64> {
     if x.abs() < 1000000000000.0 { .Some(x) } else { .None }
 }
 
-/// The features while the game is closed: as it last listed them, or the keys in its settings file.
+/// The features while the game is closed, as it last listed them.
 pub fn Paths.features(p: Paths) -> Vec<Feature> needs { std.sys.Fs } {
-    let config: str = hse.files.read_text(p.mod_config()) ?? ""
-    if hse.files.read(p.listed_features()) is .Some(json) {
-        let all: Vec<Feature> = try { read_features(json)? } catch { Trouble { .. } => [], std.json.Bad { .. } => [] }
-        as_kept(mut all, config)
-        if all.len() > 0 { return all }
-    }
-    let out: Vec<Feature> = []
-    for b in binds(config) { out.push(Feature { id: b.section.clone(), name: b.title(), sort: .Key, key_field: b.key.clone(), key: b.vk }) }
-    out
+    let .Some(json) = hse.files.read(p.listed_features()) else { return [] }
+    let all: Vec<Feature> = try { read_features(json)? } catch { Trouble { .. } => [], std.json.Bad { .. } => [] }
+    as_kept(mut all, hse.files.read_text(p.mod_config()) ?? "")
+    all
 }
 
 pub fn Tune.text(t: Tune) -> str { match t.grain { .Switch => if t.value != 0.0 { "true" } else { "false" }, .Whole => "${t.value.round().to_i64()}", .Real => decimal(t.value, 6) } }

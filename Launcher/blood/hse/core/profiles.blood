@@ -4,18 +4,13 @@ namespace hse
 pub struct Profile { pub name: str, pub path: str, pub size: u64 }
 
 @derive(Eq)
-pub struct Bind { pub section: str, pub key: str, pub name: str, pub vk: u8 }
-
-pub fn Bind.title(b: Bind) -> str { match b.name { "Unbind" => "Unbind Hotkey (in-game)", "Toggle GUI" | "Toggle Enhancer menu" => "Toggle HSE Menu", _ => b.name.clone() } }
-
-@derive(Eq)
 pub struct Save { pub name: str, pub path: str, pub size: u64 }
 
 @derive(Eq)
 pub struct Backup { pub label: str, pub at: u64, pub when: str = "", pub files: Vec<str>, pub path: str, pub size: u64 }
 
 @derive(Eq)
-pub struct Kit { pub profiles: Vec<Profile> = [], pub applied: str = "", pub config: bool = false, pub before: bool = false, pub binds: Vec<Bind> = [], pub saves: Vec<Save> = [], pub backups: Vec<Backup> = [], pub ledger: Vec<(str, Knob)> = [] }
+pub struct Kit { pub profiles: Vec<Profile> = [], pub applied: str = "", pub config: bool = false, pub before: bool = false, pub saves: Vec<Save> = [], pub backups: Vec<Backup> = [], pub ledger: Vec<(str, Knob)> = [] }
 
 const LARGEST_SAVE: u64 = 64 * 1024 * 1024
 const ABOUT: str = "backup.json"
@@ -39,7 +34,6 @@ pub fn Paths.kit(p: Paths) -> Kit needs { std.sys.Fs } {
     if hse.files.read(p.mod_config()) is .Some(now) {
         k.config = true
         for x in k.profiles { if x.size == now.len() && k.applied.len() == 0 && hse.files.read(x.path) == .Some(now.clone()) { k.applied = x.name.clone() } }
-        k.binds = binds(std.text.from_utf8_lossy(now))
     }
     for (name, path, size) in sized_files(p.saves(), ".sav") {
         k.saves.push(Save { name: name.clone(), path: path.clone(), size })
@@ -75,32 +69,6 @@ pub fn Paths.go_back(p: Paths) -> bool needs { std.sys.Fs } fails { Trouble } {
     true
 }
 
-const ACRONYMS: [str; 6] = ["GUI", "HUD", "UI", "NPC", "FPS", "FOV"]
-
-fn bind_name(key: str) -> str {
-    if key.eq_ignore_ascii_case("unbind_key") { return "Unbind Hotkey (in-game)" }
-    if key.eq_ignore_ascii_case("toggle_gui_key") { return "Toggle HSE Menu" }
-    let base: str = if hse.text.ends_fold(key, "_key") { key[0..key.len() - 4].clone() } else { key.clone() }
-    let out: str = ""
-    for word in std.text.split(base, "_") {
-        if word.len() == 0 { continue }
-        if out.len() > 0 { out.push(" ") }
-        let upper: str = word.ascii_upper_str()
-        out.push(if hse.text.among(upper, ACRONYMS) { upper } else { hse.text.titled(word) })
-    }
-    out
-}
-
-fn bound(section: str, line: str) -> Option<(str, i64)> {
-    if line.starts_with(";") || line.starts_with("#") { return .None }
-    let .Some((k, v)) = hse.text.cut(line, "=") else { return .None }
-    let key: str = k.trim()
-    if !section.eq_ignore_ascii_case("keybinds") && !hse.text.ends_fold(key, "_key") && !hse.text.ends_fold(key, "keybind") { return .None }
-    let said: str = v.trim()
-    let n: i64 = try { std.num.parse_i64(said)? } catch { _ => return .None }
-    .Some((key, n))
-}
-
 fn opens(line: str) -> Option<str> {
     if !line.starts_with("[") || !line.ends_with("]") { return .None }
     let name: str = line[1..line.len() - 1].clone()
@@ -108,16 +76,6 @@ fn opens(line: str) -> Option<str> {
 }
 
 fn key_code(n: i64) -> u8 { if n > 0 && n < 255 { n.to_u8() } else { 0 } }
-
-pub fn binds(config: str) -> Vec<Bind> {
-    let out: Vec<Bind> = []
-    let section: str = ""
-    for raw in std.text.lines(config) {
-        let line: str = raw.trim()
-        if opens(line) is .Some(name) { section = name } else if bound(section, line) is .Some((key, n)) { out.push(Bind { section: section.clone(), key: key.clone(), name: bind_name(key), vk: key_code(n) }) }
-    }
-    out
-}
 
 pub fn with_value(config: str, section: str, key: str, value: str) -> str {
     let (out, at, done): (str, str, bool) = ("", "", false)
@@ -161,16 +119,6 @@ pub fn with_usual_keys(config: str, all: [Feature]) -> Option<str> {
         out.push("\n")
     }
     if changed { .Some(out) } else { .None }
-}
-
-pub fn shared_keys(binds: [Bind]) -> Vec<u8> {
-    let (seen, out): (Vec<u8>, Vec<u8>) = ([], [])
-    for b in binds {
-        if b.vk == 0 { continue }
-        if seen.contains(b.vk) && !out.contains(b.vk) { out.push(b.vk) }
-        seen.push(b.vk)
-    }
-    out
 }
 
 const KEY_NAMES: [(u8, str); 40] = [

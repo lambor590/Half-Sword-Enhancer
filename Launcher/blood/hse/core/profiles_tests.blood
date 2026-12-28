@@ -1,12 +1,9 @@
 namespace hse
 
 test "keys change without touching the rest" {
-    let ini: str = "[Keybinds]\ntoggle_gui_key = 45\n; mine\nslow_motion_key = 45\n\n[Other]\nx=1\nzoom_fov_key = 300"
-    let b: Vec<Bind> = binds(ini)
-    assert b.len() == 3 && b[1].name == "Slow Motion" && b[2].name == "Zoom FOV" && b[2].vk == 0
-    assert shared_keys(b) == [45] && key_name(45) == "Insert" && key_name(0x71) == "F2" && key_name(0xe8) == "VK 0xE8"
-    let to: str = with_value(ini, "Keybinds", "slow_motion_key", "113")
-    assert to.contains("; mine\nslow_motion_key = 113\n") && shared_keys(binds(to)).len() == 0
+    let ini: str = "[Keybinds]\ntoggle_gui_key = 45\n; mine\nslow_motion_key = 45\n\n[Other]\nx=1\n"
+    assert key_name(45) == "Insert" && key_name(0x71) == "F2" && key_name(0xe8) == "VK 0xE8"
+    assert with_value(ini, "Keybinds", "slow_motion_key", "113") == ini.replace("slow_motion_key = 45", "slow_motion_key = 113")
     assert with_value("[A]\na=1", "Keybinds", "k_key", "5") == "[A]\na=1\n\n[Keybinds]\nk_key = 5\n"
 }
 
