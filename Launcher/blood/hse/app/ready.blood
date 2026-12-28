@@ -56,7 +56,7 @@ fn State.launcher_check(s: State) -> Check {
         .Downloading { version, progress } => { c = Check { name: c.name, status: .Working, says: "Updating to v${version.text()} (${percent(progress ?? 0.0)}%)…" } }
         .Available { release } => { c = Check { name: c.name, status: .Wanted, says: "v${release.version.text()} available", fix: .Some(.UpdateLauncher) } }
         .None => {
-            if s.news is .Failed { text } { c = Check { name: c.name, status: .Muted, says: "Offline", tip: text.clone(), fix: .Some(.Retry) } }
+            if s.news is .Failed { text } { c = Check { name: c.name, status: .Muted, says: "Update check failed", tip: text.clone(), fix: .Some(.Retry) } }
             else if s.news == .Busy && s.feed.releases.len() == 0 { c = Check { name: c.name, status: .Working, says: "Checking for updates…" } }
         }
     }
@@ -87,10 +87,11 @@ fn State.build_check(s: State) -> Check {
         .Good => Check { name, says: if build.len() > 0 { build } else { "Supported" }, status: .Good }
         .Untested => Check { name, says: "Newer than tested", tip: c.detail, status: .Warning }
         .Broken => Check { name, says: build, tip: c.detail, status: .Blocking, fix: .Some(.Retry) }
-        .Unknown => {
-            if s.news == .Busy { Check { name, says: "Checking…", status: .Working } }
-            else if s.news == .Idle && !s.settings.check_updates { Check { name, says: "Not checked", status: .Muted, fix: .Some(.Retry) } }
-            else { Check { name, says: "Check failed", tip: c.detail, status: .Muted, fix: if s.news is .Failed { .. } { .Some(.Retry) } else { .None } } }
+        .Unknown => match s.news {
+            .Busy => Check { name, says: "Checking…", status: .Working }
+            .Idle => Check { name, says: "Not checked", status: .Muted, fix: .Some(.Retry) }
+            .Failed { text } => Check { name, says: "Check failed", tip: text.clone(), status: .Muted, fix: .Some(.Retry) }
+            .Done => Check { name, says: "Not installed through Steam", status: .Muted }
         }
     }
 }
@@ -227,8 +228,8 @@ fn State.readiness(s: State) -> Ready {
         let there: bool = if testing { s.signed_build() is .Some(_) } else { s.feed.latest(channel) is .Some(_) || s.kept(channel).len() > 0 }
         if there { return Ready { checks, light: 6.1, phase: .Offer, headline: if testing { latest.clone() } else { "HSE $latest" }, action: "Install", deed: .Install } }
         if s.news == .Busy || (testing && s.signed_news == .Busy) { return Ready { checks, light: 5.5, phase: .Checking, headline: "HSE", action: "Checking…", on: false, deed: .Retry } }
-        let failed: bool = s.news is .Failed { .. } || (testing && s.signed_news is .Failed { .. })
-        if failed { return Ready { checks, light: 5.5, phase: .Offer, headline: "Offline", action: "Retry", deed: .Retry } }
+        let why: str = if testing && s.signed_news is .Failed { text } { text.clone() } else if s.news is .Failed { text } { text.clone() } else { "" }
+        if why.len() > 0 { return Ready { checks, light: 5.5, phase: .Offer, headline: "Check failed", line: why, action: "Retry", deed: .Retry } }
         if (if testing { s.signed_news } else { s.news }) == .Done { return Ready { checks, light: 5.5, phase: .Offer, headline: "HSE", line: "No release yet", action: PLAY, note: "Vanilla" } }
         return Ready { checks, light: 5.5, phase: .Offer, headline: "HSE", action: "Check for releases", deed: .Retry }
     }

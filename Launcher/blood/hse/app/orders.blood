@@ -181,6 +181,6 @@ fn State.obey_install(mut s: State, mut fx: Fx) {
     } else if s.locked_out() { s.join(mut fx)
     } else if s.up_to_date(r) {
         s.go(.Versions)
-        s.say(.Info, "Already up to date", "")
+        if (if s.settings.channel == .ClosedTest { s.signed_news } else { s.news }) == .Done { s.say(.Info, "Already up to date", "") }
     } else { s.install_latest(mut fx) }
 }

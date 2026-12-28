@@ -187,7 +187,7 @@ pub fn Feed.compatibility(f: Feed, e: Edition, build: str) -> Compatibility {
     let .Some(s) = f.support[e.at()] else {
         return Compatibility { fit: if build.len() == 0 { .Unknown } else { .Good } }
     }
-    let (fit, detail): (Fit, str) = if build.len() == 0 { (.Unknown, "Not installed through Steam") }
+    let (fit, detail): (Fit, str) = if build.len() == 0 { (.Unknown, "") }
         else if s.broken.contains(build) { (.Broken, "Play Vanilla until HSE updates") }
         else if s.good.len() == 0 || s.good.contains(build) { (.Good, "") }
         else { (.Untested, "If it crashes, play Vanilla") }
