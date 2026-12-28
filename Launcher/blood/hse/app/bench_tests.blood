@@ -154,7 +154,10 @@ test "without a release to install the game is played as it is" {
     s.feed.releases = [Release { tag: "v0.5.3", title: "", channel: .Stable }]
     s.games[0] = .Some(Found { place: GamePlace { edition: .Full, bin: "C:\\g", steam: .None }, health: .Missing, way: .Direct, writable: true })
     assert s.ready().deed == .Retry
+    s.news = .Failed { text: "HTTP 403" }
+    assert s.ready().deed == .Retry && s.ready().line == "HTTP 403" && s.checks()[0].says == "Update check failed"
     s.news = .Done
+    assert s.checks()[1].says == "Custom folder" && s.checks()[2].says == "Not installed through Steam"
     assert s.ready().action == PLAY && s.ready().note == "Vanilla" && s.ready().deed == .Launch && s.ready().playable()
     s.feed.releases[0].package = .Some(Download { url: "", size: 1 })
     assert s.ready().deed == .Install
