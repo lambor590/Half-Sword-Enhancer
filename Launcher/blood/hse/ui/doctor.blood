@@ -108,7 +108,7 @@ fn deep(mut rows: std.Vec<Row>, s: hse.State, r: hse.doctor.Report) {
         rows.push(if told.len() == 0 { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Clean", color: hse.theme.SUCCESS, says: "None" } } else { Row { key: "doctor-deep-dlls", name: "Other mods", word: "Conflict", color: hse.theme.BRASS, mood: .Amiss, says: std.text.join(told, " · "), cure: see_folder() } })
     }
     if s.paths.linux is .Some(_) { return }
-    rows.push(if s.links { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Active", color: hse.theme.SUCCESS, says: "Active" } } else { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Not registered", color: hse.theme.BRASS, mood: .Amiss, says: "Not registered", cure: .Some(Cure { label: "Register links", on: .RegisterLinks }) } })
+    rows.push(if s.links { Row { key: "doctor-deep-links", name: "ShareCode links", word: "On", color: hse.theme.SUCCESS, says: "On" } } else { Row { key: "doctor-deep-links", name: "ShareCode links", word: "Off", color: hse.theme.BRASS, mood: .Amiss, says: "Off", cure: .Some(Cure { label: "Turn on", on: .RegisterLinks }) } })
 }
 
 const SHOWN: u64 = 5
