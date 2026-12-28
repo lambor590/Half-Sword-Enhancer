@@ -20,7 +20,7 @@ pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, e: hse.Entry, over: str, pad:
     if tries && e.release is .Some(r) {
         u.el(rune.El { wide: 1.0, px: pad, py: 8.0, gap: 10.0, align: .Center, fill: hse.theme.SURFACE.alpha(0.65), edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
             hse.parts.experiment(mut u)
-            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, if r.experiments.len() == 0 { "May change before Stable" } else { std.text.join(r.experiments, ", ") }, hse.parts.wrapped(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, std.text.join(r.experiments, ", "), hse.parts.wrapped(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
         }
     }
     u.el(rune.El { key: "notes-${e.tag}", label: "Release notes", col: true, wide: 1.0, grow: 1.0, min_h: 0.0, scroll: true, fade: 16.0, enter: .Fade }) { mut u =>

@@ -43,7 +43,7 @@ fn order(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe) {
         if ids.len() >= 2 { hse.parts.surface(mut u, hse.parts.Button { key: "tex-toggle-all", label: if any { "Disable all" } else { "Enable all" } }, .Shop { what: .TurnPacks { ids: ids.clone(), on: !any, all: true } }) }
     }
     if w.packs.len() == 0 {
-        hse.parts.nothing(mut u, "No texture packs yet. Drop a .zip or folder here.")
+        hse.parts.nothing(mut u, "No texture packs yet")
         loose(mut u, w.loose.len())
         return
     }
@@ -75,14 +75,15 @@ fn pack(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, i: u64, chosen: 
     u.press(el, .ChoosePack { id: id.clone() }) { mut u =>
         if s.asks(ask) {
             u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Delete ${p.name}?", hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
-            hse.parts.answers(mut u, ask, "Delete forever", "This can't be undone")
+            hse.parts.answers(mut u, ask, "Delete forever", "")
             return
         }
         u.text_in(rune.El { w: 14.0 }, "$n", hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
         u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 2.0 }) { mut u =>
             u.text_in(rune.El { min_w: 0.0 }, p.name, hse.parts.wrapped(hse.theme.BODY_BOLD, if p.on { hse.theme.PARCHMENT } else { hse.theme.DIM }))
-            let (note, ink): (str, rune.Color) = if loses { ("Partly overridden", hse.theme.BRASS) } else if wins { ("Overrides others", hse.theme.SUCCESS) } else { ("${hse.text.plural(p.files.len(), "texture", "textures")} · ${megabytes(p.size)}", hse.theme.DIM) }
-            u.text_in(rune.El { min_w: 0.0, help: "${hse.text.plural(p.files.len(), "texture", "textures")} · ${megabytes(p.size)}" }, note, hse.parts.words(hse.theme.LABEL, ink))
+            let holds: str = "${hse.text.plural(p.files.len(), "texture", "textures")} · ${megabytes(p.size)}"
+            let (note, help, ink): (str, str, rune.Color) = if loses { ("Partly overridden", holds, hse.theme.BRASS) } else if wins { ("Overrides others", holds, hse.theme.SUCCESS) } else { (holds, "", hse.theme.DIM) }
+            u.text_in(rune.El { min_w: 0.0, help }, note, hse.parts.words(hse.theme.LABEL, ink))
         }
         if chosen {
             u.el(rune.El {}) { mut u =>

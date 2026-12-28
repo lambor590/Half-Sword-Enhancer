@@ -65,7 +65,7 @@ fn mode(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     let why: str = if running { "Close Half Sword first" } else { hse.parts.WAIT.clone() }
     hse.parts.rail(mut u, "Mod mode", false) { mut u =>
         hse.parts.option(mut u, "mode", hse.parts.Button { key: "mode-hse", label: "HSE", off, why: why.clone() }, "HSE", !vanilla, .SetVanilla { on: false })
-        hse.parts.option(mut u, "mode", hse.parts.Button { key: "mode-vanilla", label: "Vanilla", help: "Play without the mod", off, why: why.clone() }, "Vanilla", vanilla, .SetVanilla { on: true })
+        hse.parts.option(mut u, "mode", hse.parts.Button { key: "mode-vanilla", label: "Vanilla", off, why: why.clone() }, "Vanilla", vanilla, .SetVanilla { on: true })
     }
 }
 

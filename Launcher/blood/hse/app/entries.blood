@@ -54,7 +54,7 @@ fn State.test_entries(s: State) -> Vec<Entry> {
     let newest: u64 = s.signed_build() ?? s.feed.closed_test(s.branch())
     let told: bool = newest == 0
     for r in all { if r.build == "$newest" { told = true } }
-    if !told { all.push(Release { tag: "Build #$newest", title: "Latest Closed Test build", channel: .ClosedTest, build: "$newest", date: build_day(newest) }) }
+    if !told { all.push(Release { tag: "Build #$newest", title: "", channel: .ClosedTest, build: "$newest", date: build_day(newest) }) }
     all.sort_by(|a, b| (hse.text.number(b.build) ?? 0).cmp(hse.text.number(a.build) ?? 0))
     let out: Vec<Entry> = []
     for r in all {

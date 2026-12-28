@@ -9,8 +9,7 @@ pub fn Channel.id(c: Channel) -> str { match c { .Stable => "stable", .Experimen
 pub fn Channel.of_id(id: str) -> Option<Channel> { match id { "stable" => .Some(.Stable), "experimental" => .Some(.Experimental), "closedtest" => .Some(.ClosedTest), _ => .None } }
 pub fn Channel.folder(c: Channel) -> str { match c { .Stable => "release", .Experimental => "experimental", .ClosedTest => "closed-test" } }
 pub fn Channel.title(c: Channel) -> str { match c { .Stable => "Stable", .Experimental => "Experimental", .ClosedTest => "Closed Test" } }
-pub fn Channel.expect(c: Channel) -> str { match c { .Stable => "Recommended", .Experimental => "Preview builds", .ClosedTest => "Supporter early builds" } }
-pub fn Channel.locked(c: Channel) -> str { match c { .ClosedTest => "Supporter early access", .Stable | .Experimental => c.expect() } }
+pub fn Channel.expect(c: Channel) -> str { match c { .Stable => "Recommended", .Experimental => "Preview builds", .ClosedTest => "Supporter early access" } }
 
 @derive(Copy, Eq)
 pub enum OnLaunch { Stay, Tray, Close }

@@ -17,7 +17,7 @@ fn profiles(mut u: rune.Ui<hse.Msg>, s: hse.State, k: hse.Kit, playing: bool) {
     u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
         if k.config { hse.parts.input(mut u, s, rune.El { grow: 1.0, min_w: 0.0 }, hse.parts.Input { field: .Profile, label: "New profile name", hint: "Save current settings as…" }) { _ => } } else { closed_field(mut u, "Play with HSE once first") }
         let (name, again): (str, bool) = (s.text(.Profile), s.profile_named(s.text(.Profile)))
-        let b: hse.parts.Button = hse.parts.Button { key: "profile-save-btn", label: if again { "Overwrite" } else { "Save" }, icon: hse.icons.SAVE, h: 32.0, off: !k.config || name.trim().len() == 0, why: if k.config { "Name it first" } else { "" } }
+        let b: hse.parts.Button = hse.parts.Button { key: "profile-save-btn", label: if again { "Overwrite" } else { "Save" }, icon: hse.icons.SAVE, h: 32.0, off: !k.config || name.trim().len() == 0, why: "" }
         if again && s.asks(.OverwriteProfile) { hse.parts.answers_tall(mut u, .OverwriteProfile, "Overwrite", "", 32.0) }
         else if again { hse.parts.surface(mut u, b, .Ask { what: .OverwriteProfile }) }
         else { hse.parts.surface(mut u, b, .SaveProfile) }

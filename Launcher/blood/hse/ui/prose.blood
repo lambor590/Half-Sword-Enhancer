@@ -1,7 +1,7 @@
 namespace hse.prose
 
 pub fn view(mut u: rune.Ui<hse.Msg>, blocks: std.Vec<hse.notes.Block>, badges: bool) {
-    if blocks.len() == 0 { u.text("No release notes provided for this version.", hse.parts.words(hse.theme.BODY, hse.theme.DIM)) }
+    if blocks.len() == 0 { u.text("No release notes", hse.parts.words(hse.theme.BODY, hse.theme.DIM)) }
     for i in 0..blocks.len() {
         match blocks[i] {
             .Heading { level, text } => {

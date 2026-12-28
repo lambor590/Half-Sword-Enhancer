@@ -84,7 +84,7 @@ fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, r: Row, last: bool) {
     el.py = 6.0
     el.min_h = 40.0
     u.el(el) { mut u =>
-        u.el(rune.El { help: r.word.clone(), w: 18.0, middle: true, align: .Center }) { mut u =>
+        u.el(rune.El { w: 18.0, middle: true, align: .Center }) { mut u =>
             match r.mood {
                 .Fine => u.icon(hse.icons.CHECK, 14.0, r.color, r.color)
                 .Amiss => u.icon(hse.icons.ALERT, 14.0, r.color, r.color)

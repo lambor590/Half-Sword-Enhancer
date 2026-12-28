@@ -70,7 +70,7 @@ fn locked(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     let member: bool = s.account() is .Some(_) && !s.unenrolled()
     boxed(mut u, rune.El { key: "versions-locked", pl: 14.0, pr: 8.0, py: 8.0, gap: 12.0, align: .Center }) { mut u =>
         u.icon(hse.icons.LOCK, 14.0, hse.theme.DIM, hse.theme.DIM)
-        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, if member { "Link Patreon or Ko-fi in Discord, then re-verify." } else { "Supporter early access" }, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, if member { "Link Patreon or Ko-fi in Discord, then re-verify." } else { "For Patreon and Ko-fi supporters" }, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
         hse.parts.surface(mut u, hse.parts.Button { key: "versions-ct-signin", label: if member { "Open Settings" } else { "Sign in with Discord" }, icon: hse.icons.USER }, .Join)
     }
 }
@@ -88,7 +88,7 @@ fn channels(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     u.el(rune.El { key: "versions-channels", role: .Radios, label: "Release channel", wide: 1.0, gap: 10.0 }) { mut u =>
         for c in hse.CHANNELS {
             let (active, shut): (bool, bool) = (s.settings.channel == c, c == .ClosedTest && !s.closed_test_open())
-            let el: rune.El = rune.El { key: "channel-btn-${c.folder()}", role: .Radio, label: if shut { "Closed Test (supporter early access)" } else { c.title() }, help: if busy { hse.parts.WAIT.clone() } else if shut { c.locked() } else { "" }, checked: .Some(active), disabled: busy, focusable: !busy, col: true, grow: 1.0, min_w: 0.0, px: 14.0, py: 10.0, gap: 2.0, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }
+            let el: rune.El = rune.El { key: "channel-btn-${c.folder()}", role: .Radio, label: if shut { "Closed Test (supporter early access)" } else { c.title() }, help: if busy { hse.parts.WAIT.clone() } else if shut && !active && newest(s, c).len() > 0 { c.expect() } else { "" }, checked: .Some(active), disabled: busy, focusable: !busy, col: true, grow: 1.0, min_w: 0.0, px: 14.0, py: 10.0, gap: 2.0, radius: 8.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }
             if active {
                 el.fill = hse.theme.SURFACE_ACTIVE.alpha(if busy { 0.5 } else { 1.0 })
                 el.line = hse.theme.OLD_BRASS

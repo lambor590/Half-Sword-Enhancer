@@ -69,7 +69,7 @@ fn tab(mut u: rune.Ui<hse.Msg>, key: str, label: str, n: u64, kind: Option<hse.K
 
 fn empty(mut u: rune.Ui<hse.Msg>, waiting: bool, filtered: bool) {
     if waiting { return }
-    if !filtered { hse.parts.nothing(mut u, "No presets yet. Save one in-game or drop a .zip here."); return }
+    if !filtered { hse.parts.nothing(mut u, "No presets yet"); return }
     let el: rune.El = hse.parts.sheet(14.0)
     el.gap = 10.0
     u.el(el) { mut u =>
@@ -117,13 +117,7 @@ fn inspector(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Preset) {
         if p.fault.len() == 0 { uses(mut u, s, p) }
         u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
             let ask: hse.Ask = .DeletePreset { preset: p.clone() }
-            if s.asks(ask) {
-                u.text("Delete preset?", hse.parts.words(hse.theme.LABEL, hse.theme.BRASS))
-                u.spacer()
-                hse.parts.answers(mut u, ask, "Delete", "")
-            } else {
-                shares(mut u, p)
-            }
+            if s.asks(ask) { hse.parts.answers(mut u, ask, "Delete", "") } else { shares(mut u, p) }
         }
     }
 }
