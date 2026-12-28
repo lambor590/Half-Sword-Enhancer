@@ -36,6 +36,8 @@ jobs:
           $version = "$major.$minor.$patch"
 
           $sequence = [uint64]${{ github.run_id }} * 100 + [uint64]${{ github.run_attempt }}
+          gh release view "v$version" --repo "${{ github.repository }}" --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "v$version is already released; raise the version first" }
           $prefix = "v$version-exp."
           $refs = gh api "repos/${{ github.repository }}/git/matching-refs/tags/$prefix" --paginate --jq ".[].ref"
           if ($LASTEXITCODE) { throw "Failed to read the experimental tags" }
