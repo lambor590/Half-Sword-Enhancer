@@ -295,9 +295,9 @@ pub fn State.install_release(mut s: State, r: Release, mut fx: Fx) {
     }
     let name: str = r.name()
     let verb: str = "Installing"
-    if s.version() is .Some(have) && r.version is .Some(v) { verb = if v > have { "Updating to" } else if v < have { "Downgrading to" } else { "Reinstalling" } }
+    if s.version() is .Some(have) && r.version is .Some(v) { verb = if v > have { "Updating" } else if v < have { "Downgrading" } else { "Reinstalling" } }
     s.works += 1
-    s.work = .Some(Work { heading: "HSE $name", action: "$verb $name…", progress: .Some(0.05) })
+    s.work = .Some(Work { heading: "HSE $name", action: "$verb…", progress: .Some(0.05) })
     fx.jobs.push(.Install { id: s.works, release: r.clone(), bin: g.place.bin, at: s.search() })
 }
 

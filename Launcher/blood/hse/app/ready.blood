@@ -203,7 +203,7 @@ fn State.readiness(s: State) -> Ready {
             checks, light: 5.4 + done * 1.15, on: false, deed: .Install, progress: .Some(done)
             phase: if first { .Installing } else { .Updating }
             headline: if w.heading.len() > 0 { w.heading.clone() } else { "HSE $target" }
-            action: if w.action.len() > 0 { w.action.clone() } else if first { "Installing $target…" } else { "Updating to $target…" }
+            action: if w.action.len() > 0 { w.action.clone() } else if first { "Installing…" } else { "Updating…" }
             note: if w.detail.len() > 0 { w.detail.clone() } else if w.installing { "Verifying…" } else { "${percent(done)}%" }
         }
     }
@@ -225,7 +225,7 @@ fn State.readiness(s: State) -> Ready {
     if s.health() == .Some(.Missing) {
         if demo { return Ready { checks, light: 5.2, phase: .Offer, headline: "Half Sword Demo", action: PLAY } }
         let there: bool = if testing { s.signed_build() is .Some(_) } else { s.feed.latest(channel) is .Some(_) || s.kept(channel).len() > 0 }
-        if there { return Ready { checks, light: 6.1, phase: .Offer, headline: if testing { latest.clone() } else { "HSE $latest" }, action: "Install $latest", deed: .Install } }
+        if there { return Ready { checks, light: 6.1, phase: .Offer, headline: if testing { latest.clone() } else { "HSE $latest" }, action: "Install", deed: .Install } }
         if s.news == .Busy || (testing && s.signed_news == .Busy) { return Ready { checks, light: 5.5, phase: .Checking, headline: "HSE", action: "Checking…", on: false, deed: .Retry } }
         let failed: bool = s.news is .Failed { .. } || (testing && s.signed_news is .Failed { .. })
         if failed { return Ready { checks, light: 5.5, phase: .Offer, headline: "Offline", action: "Retry", deed: .Retry } }
@@ -234,11 +234,11 @@ fn State.readiness(s: State) -> Ready {
     }
     let have: u64 = s.test_installed()
     if !demo && !testing && have > 0 && s.feed.latest(channel) is .Some(n) {
-        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Switch to ${channel.title()} ${n.name()}", deed: .Install, instead: "Closed Test #$have" }
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Switch to ${channel.title()}", deed: .Install, instead: "Closed Test #$have" }
     }
     if s.newer() is .Some(n) {
         let old: str = if version.len() > 0 { version } else { "current build" }
-        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Update to ${n.name()}", deed: .Install, instead: old }
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Update", deed: .Install, instead: old }
     }
     let dev: bool = s.branch() == .InDevelopment
     if testing && s.signed_build() is .Some(b) && b != have {

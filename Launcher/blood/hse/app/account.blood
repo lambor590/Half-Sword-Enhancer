@@ -163,6 +163,6 @@ fn State.install_test(mut s: State, mut fx: Fx) {
     let known: Option<hse.oath.SignedBuild> = if s.signed_build() is .Some(_) { s.signed.clone() } else { .None }
     let name: str = if known is .Some(b) { "Build #${b.build}" } else { "Closed Test" }
     s.works += 1
-    s.work = .Some(Work { heading: name.clone(), action: "Installing $name…", progress: .Some(0.05) })
+    s.work = .Some(Work { heading: name, action: "Installing…", progress: .Some(0.05) })
     fx.jobs.push(.InstallTest { id: s.works, known, branch: s.branch(), bin: g.place.bin, at: s.search() })
 }
