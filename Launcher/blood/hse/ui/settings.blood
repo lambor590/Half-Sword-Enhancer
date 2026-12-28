@@ -127,7 +127,7 @@ fn account(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             hse.parts.link(mut u, hse.parts.Button { key: "settings-discord-dismiss", label: "Dismiss" }, hse.theme.PARCHMENT_DARK, .DismissSignInError)
         }
         .Out => u.el(rune.El { wide: 1.0, gap: 12.0, align: .Center }) { mut u =>
-            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Unlocks Closed Test", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Unlocks Closed Test for supporters", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
             hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-signin", label: "Sign in with Discord", icon: hse.icons.LINK }, .SignIn)
         }
     }
