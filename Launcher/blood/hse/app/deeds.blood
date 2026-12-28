@@ -233,7 +233,7 @@ fn State.changed(mut s: State, what: Chore, end: std.Result<(), Trouble>, seen: 
     let play: bool = s.play_after
     s.play_after = false
     if end is .Err(e) {
-        let title: str = match what { .Vanilla | .Enhance => "Switch failed", .Recover => "Recovery failed", .Uninstall => "Uninstall failed", .Kept { .. } => if e.why == .Unverified { "Cached build corrupted" } else { "Install failed" } }
+        let title: str = match what { .Vanilla | .Enhance => "Switch failed", .Recover => "Recovery failed", .Uninstall => "Uninstall failed", .Kept { .. } => "Install failed" }
         s.offer(.Danger, title, e.say(), .Doctor)
         return
     }

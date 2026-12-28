@@ -192,7 +192,11 @@ fn Chore.run(c: Chore, bin: str, b: Base) needs { std.sys.Fs, std.sys.Clock } fa
         .Recover => { try { recover(bin)? } catch { e => fail Trouble.of(e) } }
         .Uninstall => uninstall(bin)?
         .Kept { package } => {
-            if !package.sound() { fail Trouble { why: .Unverified, text: "The download of v${package.version.text()} is damaged. Download it again." } }
+            if !package.sound() {
+                // Without it, trying again downloads it.
+                hse.files.remove_tree(package.dir)
+                fail Trouble { why: .Unverified, text: "The download of v${package.version.text()} is damaged" }
+            }
             install(package.dir, bin)?
             finish(bin, b)?
         }
