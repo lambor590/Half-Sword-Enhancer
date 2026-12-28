@@ -110,7 +110,6 @@ fn inspector(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature) {
 fn key(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature, last: bool) {
     let (ask, clear): (hse.Ask, hse.Ask) = (.Rebind { feature: f.at() }, .Unbind { feature: f.at() })
     let rivals: str = hse.rivals(s.features, f)
-    let menu: bool = f.key_field == "toggle_gui_key"
     let fixed: str = s.fixed()
     u.el(rune.El { col: true, wide: 1.0, edge: if last { rune.ring(0.0) } else { rune.rule(1.0) }, line: hse.theme.LINE }) { mut u =>
         hse.knobs.line(mut u, "Key", "", true) { mut u =>
@@ -135,7 +134,7 @@ fn key(mut u: rune.Ui<hse.Msg>, s: hse.State, f: hse.Feature, last: bool) {
                 if f.key > 0 && f.sort != .Key { hse.parts.discard(mut u, hse.parts.Button { key: clear.key(), label: "Clear key", icon: hse.icons.CROSS }, .Sure { what: clear.clone() }) }
             }
         }
-        let note: str = if s.asks(ask) { "Space, Enter, and mouse buttons can only be bound in-game" } else if rivals.len() > 0 { "Also used by $rivals" } else if menu && f.key == 0 { "The menu won't open without a key" } else { "" }
+        let note: str = if s.asks(ask) { "Space, Enter, and mouse buttons can only be bound in-game" } else if rivals.len() > 0 { "Also used by $rivals" } else { "" }
         if note.len() > 0 { u.text_in(rune.El { min_w: 0.0, pb: 10.0 }, note, hse.parts.wrapped(hse.theme.LABEL, if s.asks(ask) { hse.theme.DIM } else { hse.theme.BRASS })) }
     }
 }
