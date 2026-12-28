@@ -196,7 +196,7 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
         .TexturesReloaded { end } => {
             match end {
                 .Ok(_) => s.say(.Success, "Textures reloaded", "")
-                .Err(e) => s.say(.Warning, "Couldn't reload textures", e.say())
+                .Err(e) => s.say(.Warning, "Couldn't reload textures", if e.why == .NoGame { "Restart Half Sword to apply them." } else { e.say() })
             }
         }
     }

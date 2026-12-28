@@ -4,7 +4,7 @@ pub struct Door { priv id: str, priv secret: str, pub page: str }
 
 fn refused(status: u32) -> hse.Trouble {
     let t: hse.Trouble = hse.Trouble.http(status)
-    if t.why == .NoAccess || t.why == .ServerDown { t } else { hse.Trouble { text: "Oathloom refused (HTTP $status)" } }
+    if t.why == .NoAccess || t.why == .ServerDown { t } else { hse.Trouble { text: "The server refused (HTTP $status)" } }
 }
 
 fn unread(what: str) -> hse.Trouble { hse.Trouble { why: .BadAnswer, text: "Oathloom's $what can't be read" } }

@@ -24,14 +24,14 @@ pub fn Trouble.http(status: u32) -> Trouble {
 pub fn Trouble.say(t: Trouble) -> str {
     match t.why {
         .Cancelled => "Cancelled."
-        .Missing => "A file is missing. Check the game folder in Settings."
+        .Missing => "A file is missing."
         .Denied => "Windows blocked writing to this folder."
         .Busy => "A file is in use. Close Half Sword and try again."
         .Full => "The disk is full."
         .Blocked => "Your antivirus may be blocking HSE. Allow it and try again."
         .Offline => "No connection to the server."
         .Untrusted => "The connection isn't secure. Check this PC's date and antivirus."
-        .Throttled => "GitHub is limiting requests. Try again in a few minutes."
+        .Throttled => "Too many requests. Try again in a few minutes."
         .NoPackage => "The download no longer exists."
         .ServerDown => "The server is down. Try again later."
         .BadZip => "The ZIP is damaged. Download it again."
@@ -40,7 +40,7 @@ pub fn Trouble.say(t: Trouble) -> str {
         .Keys => "Windows couldn't read your sign-in. Sign in again in Settings."
         .BadAnswer => "The server gave a bad answer. Try again later."
         .BadCode => "The code is incomplete or damaged."
-        .NoGame => "Restart Half Sword to apply it."
+        .NoGame => "Half Sword isn't answering."
         .Taken => t.text.clone()
         .System => "Windows reported a file error."
         .Other => t.text.clone()
