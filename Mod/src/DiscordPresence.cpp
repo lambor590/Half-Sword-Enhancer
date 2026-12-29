@@ -334,7 +334,6 @@ DiscordPresence::Session DiscordPresence::Observe(const RuntimeContextSnapshot& 
     const auto map = maps.find(runtime.world->GetName());
     if (modeIndex < modes.size()) session.mode = modes[modeIndex];
     if (map != maps.end()) session.map = map->second;
-    if (map != maps.end() && settings->Free_Mode_Activated) session.mode = "Free Mode";
 
     auto* authority = runtime.world->AuthorityGameMode;
     auto* modeClass = SDK::ABP_HalfSwordGameMode_C::StaticClass();

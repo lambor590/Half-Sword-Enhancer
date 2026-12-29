@@ -51,15 +51,11 @@ private:
     bool filterDirty = true;
     char customPathBuffer[512] = "";
 
-    bool optFreshStart = false;
-    bool optTutorial = false;
-    bool optFreeMode = false;
+    bool optFreeMode = true;
     bool optCarnage = false;
     int optFoesAmount = 3;
     int optFoeTier = 0;
     MapScenarioPresetData::Gear optGear = MapScenarioPresetData::Gear::Full;
-    int optCombatantsAmount = 3;
-    int optOpponentTier = 0;
 
     bool optAutoSpawn = false;
     struct PreparedAutoSpawn {
@@ -139,7 +135,7 @@ private:
         std::function<void(int, const std::string&)> onComplete
     );
     void SpawnPlayer();
-    void RenderPreLoadOptions();
+    void RenderPreLoadOptions(std::string_view packageName);
     void RenderMapSelector(MapRegistry& reg);
     [[nodiscard]] std::string_view CurrentPackageName(const MapRegistry& reg) const;
     [[nodiscard]] bool AutoSpawnLinksHealthy() const noexcept;

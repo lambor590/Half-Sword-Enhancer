@@ -319,9 +319,9 @@ namespace GuiUtils {
         return w;
     }
 
-    inline void RenderFreeTierCombo(const char* label, int& tier) {
+    inline void RenderFreeTierCombo(const char* label, int& tier, int maxTier = 8) {
         if (BeginSizedCombo(label, TIER_LABELS[tier], CachedTierComboWidth())) {
-            for (int t = 0; t <= 8; ++t) {
+            for (int t = 0; t <= maxTier; ++t) {
                 if (ImGui::Selectable(TIER_LABELS[t], t == tier)) tier = t;
                 if (t == tier) ImGui::SetItemDefaultFocus();
             }

@@ -26,6 +26,10 @@ namespace {
     // An arena puts its own player in about a second after it opens, in place of any other.
     constexpr double MAP_PLAYER_SECONDS = 3.0;
 
+    [[nodiscard]] bool IsAbyss(std::string_view packageName) { return packageName.contains("/Maps/Abyss/"); }
+    /// Progression has enemies here only for a fight taken in the tavern.
+    [[nodiscard]] bool IsArena(std::string_view packageName) { return packageName.contains("/Maps/Arenas/"); }
+
     [[nodiscard]] std::string FriendlyMapName(const MapRegistry& registry, std::string_view name) {
         const auto separator = name.rfind('/');
         const auto leaf = name.substr(separator == std::string_view::npos ? 0 : separator + 1);
@@ -171,12 +175,13 @@ namespace {
     /// Set as the game's own menus do before they open a map: its spawners and result screens go by it.
     void SetUpSession(SDK::UGI_Settings_C& gi, const MapScenarioPresetData& scenario, const std::wstring& package) {
         const auto& options = scenario.preLoad;
-        const bool abyss = scenario.packageName.contains("/Maps/Abyss/");
-        gi.Current_Play_Mode = abyss              ? SDK::Enum_PlayMode::NewEnumerator1
-                               : options.freeMode ? SDK::Enum_PlayMode::NewEnumerator2
-                                                  : SDK::Enum_PlayMode::NewEnumerator0;
-        gi.Free_Mode_Activated = abyss || options.freeMode;
-        if (options.freeMode && !abyss) {
+        const bool abyss = IsAbyss(scenario.packageName);
+        const bool freeMode = !abyss && (options.freeMode || IsArena(scenario.packageName));
+        gi.Current_Play_Mode = abyss      ? SDK::Enum_PlayMode::NewEnumerator1
+                               : freeMode ? SDK::Enum_PlayMode::NewEnumerator2
+                                          : SDK::Enum_PlayMode::NewEnumerator0;
+        gi.Free_Mode_Activated = abyss || freeMode;
+        if (freeMode) {
             gi.Current_Game_Mode_Enum = SDK::Enum_GameMode::NewEnumerator1;
             gi.Current_Combat_Mode = SDK::Enum_CombatEvent_Modes::NewEnumerator1;
             gi.Current_Lose_Condition = SDK::Enum_CombatEvent_LoseConditions::NewEnumerator0;
@@ -628,42 +633,26 @@ void MapLoaderSection::SpawnPlayer() {
     actionStatusToken = actionStatus.SetInfo("The player will be added when the destination opens.");
 }
 
-void MapLoaderSection::RenderPreLoadOptions() {
+void MapLoaderSection::RenderPreLoadOptions(std::string_view packageName) {
     if (!ImGui::TreeNode("Starting Conditions")) return;
 
-    ImGui::TextDisabled("Choose how the destination map should begin.");
-
-    ImGui::Checkbox("Fresh Start", &optFreshStart);
-    GuiUtils::HelpTooltip("Start the map as if entering it for the first time.");
-    (void)GuiUtils::SameLineIfFitsCheckbox("Tutorial");
-    ImGui::Checkbox("Tutorial", &optTutorial);
-    GuiUtils::HelpTooltip("Show the game's tutorial in the destination map.");
-
-    ImGui::SeparatorText("Free Mode");
-    ImGui::Checkbox("Free Mode", &optFreeMode);
-    GuiUtils::HelpTooltip("Start without a fixed campaign objective.");
-    if (!optFreeMode) ImGui::BeginDisabled();
+    const bool arena = IsArena(packageName);
+    if (!arena && !IsAbyss(packageName)) {
+        ImGui::Checkbox("Free Mode", &optFreeMode);
+        GuiUtils::HelpTooltip("Off for Progression");
+    }
+    ImGui::BeginDisabled(IsAbyss(packageName) || (!arena && !optFreeMode));
     ImGui::Checkbox("Carnage", &optCarnage);
-    GuiUtils::HelpTooltip("Use Carnage rules in Free Mode.");
     ImGui::SetNextItemWidth(GuiUtils::K_DRAG_WIDTH);
-    GuiUtils::DebouncedDragInt("Enemies", &optFoesAmount, 0.2f, 0, 7);
-    GuiUtils::HelpTooltip("Choose how many enemies appear in Free Mode (0-7).");
-    GuiUtils::RenderFreeTierCombo("Enemy Tier", optFoeTier);
-    GuiUtils::HelpTooltip("Choose the strength of Free Mode enemies.");
+    GuiUtils::DebouncedDragInt("Enemies", &optFoesAmount, 0.2f, 0, MapScenarioPresetData::K_MAX_FOES);
+    GuiUtils::RenderFreeTierCombo("Enemy Tier", optFoeTier, MapScenarioPresetData::K_MAX_FOE_TIER);
     constexpr auto& GEAR = MapScenarioPresetData::K_GEAR_NAMES;
     constexpr int GEAR_COUNT = static_cast<int>(GEAR.size());
     int gear = static_cast<int>(optGear);
     ImGui::SetNextItemWidth(GuiUtils::CalcComboWidth(GEAR.data(), GEAR_COUNT));
     if (ImGui::Combo("Gear", &gear, GEAR.data(), GEAR_COUNT)) optGear = static_cast<MapScenarioPresetData::Gear>(gear);
     GuiUtils::HelpTooltip("Choose what everyone wears in Free Mode.");
-    if (!optFreeMode) ImGui::EndDisabled();
-
-    ImGui::SeparatorText("Combat");
-    ImGui::SetNextItemWidth(GuiUtils::K_DRAG_WIDTH);
-    GuiUtils::DebouncedDragInt("Starting Fighters", &optCombatantsAmount, 0.2f, 0, 7);
-    GuiUtils::HelpTooltip("Choose how many fighters are present when the map starts (0-7).");
-    GuiUtils::RenderFreeTierCombo("Opponent Tier", optOpponentTier);
-    GuiUtils::HelpTooltip("Choose the strength of opponents present when the map starts.");
+    ImGui::EndDisabled();
 
     ImGui::SeparatorText("Starting Characters");
     ImGui::Checkbox("Add Player", &optAutoSpawn);
@@ -770,15 +759,11 @@ MapScenarioPresetData MapLoaderSection::BuildScenarioPreset(std::string packageN
     MapScenarioPresetData data;
     data.packageName = std::move(packageName);
     data.preLoad = {
-        .freshStart = optFreshStart,
-        .tutorial = optTutorial,
         .freeMode = optFreeMode,
         .carnage = optCarnage,
         .foesAmount = optFoesAmount,
         .foeTier = optFoeTier,
         .gear = optGear,
-        .combatantsAmount = optCombatantsAmount,
-        .opponentTier = optOpponentTier,
     };
     data.autoSpawn = {
         .enabled = optAutoSpawn,
@@ -792,15 +777,11 @@ MapScenarioPresetData MapLoaderSection::BuildScenarioPreset(std::string packageN
 
 PresetApplyDisposition MapLoaderSection::ApplyScenarioPreset(MapScenarioPresetData data) {
     packageOverride = std::move(data.packageName);
-    optFreshStart = data.preLoad.freshStart;
-    optTutorial = data.preLoad.tutorial;
     optFreeMode = data.preLoad.freeMode;
     optCarnage = data.preLoad.carnage;
     optFoesAmount = data.preLoad.foesAmount;
     optFoeTier = data.preLoad.foeTier;
     optGear = data.preLoad.gear;
-    optCombatantsAmount = data.preLoad.combatantsAmount;
-    optOpponentTier = data.preLoad.opponentTier;
     optAutoSpawn = data.autoSpawn.enabled;
     optAutoNPCCount = data.autoSpawn.npcCount;
     const auto& appDataRoot = ConfigManager::GetAppDataPath();
@@ -941,10 +922,10 @@ void MapLoaderSection::Render() {
 
     ImGui::Spacing();
 
-    RenderPreLoadOptions();
+    const auto packageName = CurrentPackageName(reg);
+    RenderPreLoadOptions(packageName);
     ImGui::Spacing();
 
-    const auto packageName = CurrentPackageName(reg);
     const bool linksHealthy = AutoSpawnLinksHealthy();
     const bool canLoad = !packageName.empty() && linksHealthy;
     const char* loadLabel = packageOverride.empty() ? "Play Selected Map" : "Start Scenario";

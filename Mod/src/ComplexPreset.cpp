@@ -1,6 +1,7 @@
 #include "Utils/ItemSpawnPresetSerializer.h"
 #include "Utils/MapScenarioPresetSerializer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <string>
@@ -53,11 +54,10 @@ PresetOperationResult MapScenarioPresetData::ValidateForSave() const {
     if (packageName.empty()) return {.error = "Choose a map"};
     if (auto validation = ValidateSerializedText(packageName, "Map"); !validation) return validation;
     // The engine closes the game when it is asked to travel to a file path.
-    if (packageName.contains(':')) return {.error = "Map path must look like /Game/Maps/..."};
-    if (auto validation = ValidateRange(preLoad.foesAmount, 0, 7, "Enemy count"); !validation) return validation;
-    if (auto validation = ValidateRange(preLoad.foeTier, 0, 8, "Enemy tier"); !validation) return validation;
-    if (auto validation = ValidateRange(preLoad.combatantsAmount, 0, 7, "Ally count"); !validation) return validation;
-    if (auto validation = ValidateRange(preLoad.opponentTier, 0, 8, "Ally tier"); !validation) return validation;
+    if (packageName.contains(':') || packageName.contains(".."))
+        return {.error = "Map path must look like /Game/Maps/..."};
+    if (auto validation = ValidateRange(preLoad.foesAmount, 0, K_MAX_FOES, "Enemy count"); !validation) return validation;
+    if (auto validation = ValidateRange(preLoad.foeTier, 0, K_MAX_FOE_TIER, "Enemy tier"); !validation) return validation;
     if (auto validation = ValidateRange(autoSpawn.npcCount, 0, 10, "Starting NPC count"); !validation)
         return validation;
     if (autoSpawn.enabled && autoSpawn.npcCount > 0 && IsEmptyPresetLink(autoSpawn.npcPreset))
@@ -83,25 +83,17 @@ PresetOperationResult MapScenarioPresetData::ValidateForSave(
     return {.success = true};
 }
 
-std::array<PresetFieldDescriptor, 11> MapScenarioPresetData::GetPresetFields(MapScenarioPresetData& data) {
+std::array<PresetFieldDescriptor, 7> MapScenarioPresetData::GetPresetFields(MapScenarioPresetData& data) {
     return {
         PresetField::String("Map", "packageName", &data.packageName),
         PresetField::Bool("PreLoad", "freeMode", &data.preLoad.freeMode),
         PresetField::Int("PreLoad", "foesAmount", &data.preLoad.foesAmount)
-            .Shown("", "Enemies", 0, 7)
+            .Shown("", "Enemies", 0, K_MAX_FOES)
             .When(K_IN_FREE_MODE),
-        PresetField::Int("PreLoad", "foeTier", &data.preLoad.foeTier).Shown("", "Tier", 0, 8).When(K_IN_FREE_MODE),
+        PresetField::Int("PreLoad", "foeTier", &data.preLoad.foeTier)
+            .Shown("", "Tier", 0, K_MAX_FOE_TIER)
+            .When(K_IN_FREE_MODE),
         PresetField::Bool("PreLoad", "carnage", &data.preLoad.carnage).Shown("", "Carnage").When(K_IN_FREE_MODE),
-        PresetField::Int("PreLoad", "combatantsAmount", &data.preLoad.combatantsAmount)
-            .Shown("", "Fighters", 0, 7)
-            .When(K_IN_CAMPAIGN),
-        PresetField::Int("PreLoad", "opponentTier", &data.preLoad.opponentTier)
-            .Shown("", "Tier", 0, 8)
-            .When(K_IN_CAMPAIGN),
-        PresetField::Bool("PreLoad", "freshStart", &data.preLoad.freshStart)
-            .Shown("", "Fresh Start")
-            .When(K_IN_CAMPAIGN),
-        PresetField::Bool("PreLoad", "tutorial", &data.preLoad.tutorial).Shown("", "Tutorial").When(K_IN_CAMPAIGN),
         PresetField::Bool("AutoSpawn", "enabled", &data.autoSpawn.enabled),
         PresetField::Int("AutoSpawn", "npcCount", &data.autoSpawn.npcCount).Shown("", "How Many", 1, 10),
     };
@@ -119,6 +111,7 @@ void MapScenarioPresetData::SerializeCustom(
 PresetOperationResult MapScenarioPresetData::DeserializeCustom(
     MapScenarioPresetData& data, const CSimpleIniA& ini, std::string_view sectionPrefix
 ) {
+    data.preLoad.foeTier = std::min(data.preLoad.foeTier, K_MAX_FOE_TIER);
     // Scenarios saved before this option have no gear.
     if (const char* raw = ini.GetValue(PresetSectionName(sectionPrefix, "PreLoad").c_str(), "gear", nullptr)) {
         int gear = 0;
