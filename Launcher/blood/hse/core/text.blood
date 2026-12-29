@@ -1,0 +1,65 @@
+namespace hse.text
+
+pub fn find(s: str, needle: str) -> Option<u64> { try { .Some(s.find(needle)?) } catch { std.NotFound { .. } => .None } }
+pub fn rfind(s: str, needle: str) -> Option<u64> { try { .Some(s.rfind(needle)?) } catch { std.NotFound { .. } => .None } }
+
+pub fn cut(s: str, at: str) -> Option<(str, str)> {
+    let .Some(i) = find(s, at) else { return .None }
+    .Some((s[0..i].clone(), s[i + at.len()..s.len()].clone()))
+}
+
+pub fn after(s: str, prefix: str) -> Option<str> { if s.starts_with(prefix) { .Some(s[prefix.len()..s.len()].clone()) } else { .None } }
+
+pub fn after_fold(s: str, prefix: str) -> Option<str> {
+    if s.len() < prefix.len() || !s.is_char_boundary(prefix.len()) || !s[0..prefix.len()].eq_ignore_ascii_case(prefix) { return .None }
+    .Some(s[prefix.len()..s.len()].clone())
+}
+
+pub fn has_fold(s: str, needle: str) -> bool { std.text.contains(std.text.ascii_lower_str(s), std.text.ascii_lower_str(needle)) }
+pub fn ends_fold(s: str, suffix: str) -> bool { s.len() >= suffix.len() && std.text.ends_with(std.text.ascii_lower_str(s), std.text.ascii_lower_str(suffix)) }
+pub fn order_fold(a: str, b: str) -> std.Ordering { std.text.cmp(std.text.ascii_lower_str(a), std.text.ascii_lower_str(b)) }
+
+pub fn among<T: std.Eq>(x: T, list: [T]) -> bool {
+    for y in list { if x == y { return true } }
+    false
+}
+
+pub fn number(s: str) -> Option<u64> {
+    if s.len() == 0 || !std.text.is_ascii_digit(s.byte(0)) { return .None }
+    try { .Some(std.num.parse_u64(s)?) } catch { std.Malformed { .. } => .None, std.Overflow { .. } => .None }
+}
+
+pub fn chars(s: str) -> u64 {
+    let n: u64 = 0
+    for b in std.bytes.of_str(s) { if b & 0xc0 != 0x80 { n += 1 } }
+    n
+}
+
+pub fn plural(n: u64, one: str, many: str) -> str { if n == 1 { "1 $one" } else { "$n $many" } }
+
+fn first(s: str) -> u64 {
+    let end: u64 = std.num.min(1, s.len())
+    while end < s.len() && !s.is_char_boundary(end) { end += 1 }
+    end
+}
+
+pub fn initial(s: str) -> str { std.text.upper(s[0..first(s)]) }
+pub fn titled(s: str) -> str { "${initial(s)}${s[first(s)..s.len()]}" }
+
+test "a word starts with any letter" { for (s, t) in [("élite", "Élite"), ("\u{1F600} a", "\u{1F600} a"), ("x", "X"), ("", "")] { assert titled(s) == t } }
+
+const MONTHS: [str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/// "2026-11-27" as "Nov 27, 2026", with whatever follows it.
+pub fn day(s: str) -> str {
+    if s.len() < 10 || !s.is_char_boundary(10) || s.byte(4) != '-' || s.byte(7) != '-' { return s.clone() }
+    let (m, d): (u64, u64) = (number(s[5..7]) ?? 0, number(s[8..10]) ?? 0)
+    if m < 1 || m > 12 || d == 0 { return s.clone() }
+    "${MONTHS[m - 1]} $d, ${s[0..4]}${s[10..s.len()]}"
+}
+
+test "days read as people say them" {
+    assert day("2026-11-27") == "Nov 27, 2026"
+    assert day("2025-01-04 17:00") == "Jan 4, 2025 17:00"
+    for odd in ["", "soon", "2025-13-04", "2025-xx-04"] { assert day(odd) == odd }
+}

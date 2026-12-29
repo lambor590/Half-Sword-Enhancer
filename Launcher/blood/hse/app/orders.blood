@@ -1,0 +1,186 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Order {
+    Play, Vanilla, Install, Refresh, ReloadTextures
+    Help, PasteCode, CopyReport, BackUp, Notes
+    Go { tab: Tab }
+    Feature { at: u64 }
+    Edition, Channel, Torch, Calm, OpenFolder
+    Ghost, Greek, Snuff, Cry, Restore
+}
+
+/// `also` is only searched, never shown.
+pub struct Line { pub order: Order, pub group: str, pub title: str, pub detail: str = "", pub also: str = "", pub keys: str = "" }
+
+pub fn Order.key(o: Order) -> str {
+    let name: str = match o {
+        .Play => "play", .Vanilla => "toggle-vanilla", .Install => "install", .Refresh => "refresh", .ReloadTextures => "reload-textures"
+        .Help => "help", .PasteCode => "paste-code", .CopyReport => "copy-report", .BackUp => "back-up", .Notes => "notes"
+        .Go { tab } => tab.key()
+        .Feature { at } => return "palette-row-feature-$at"
+        .Edition => "edition", .Channel => "channel", .Torch => "torch", .Calm => "calm", .OpenFolder => "folder"
+        .Ghost => "ghost", .Greek => "greek", .Snuff => "snuff", .Cry => "cry", .Restore => "restore"
+    }
+    "palette-row-$name"
+}
+
+fn State.up_to_date(s: State, r: Ready) -> bool {
+    r.phase == .Ready || (s.vanilla() && s.newer() is .None && (s.settings.channel != .ClosedTest || s.test_installed() == s.newest_test()))
+}
+
+fn State.locked_out(s: State) -> bool { s.settings.channel == .ClosedTest && !s.closed_test_open() && s.settings.edition != .Demo }
+
+const LAUNCH: str = "Launch & Mod"
+const QUICK: str = "Quick Tools"
+const PLACES_TO_GO: str = "Navigation"
+const TASTES: str = "Preferences"
+
+fn State.mod_lines(s: State, r: Ready) -> Vec<Line> {
+    let out: Vec<Line> = []
+    let vanilla: bool = s.vanilla()
+    let running: bool = s.fight is .Some(_)
+    let play: str = if s.busy() { hse.parts.WAIT.clone() } else if running { "Already running" } else if s.game() is .None { "Half Sword not found" } else if !r.playable() { r.headline.clone() } else if s.health() == .Some(.Ready) { "" } else { "Vanilla" }
+    out.push(Line { order: .Play, group: LAUNCH, title: "Play ${s.settings.edition.title()}", detail: play, keys: if r.on && r.deed == .Launch { "Ctrl+Enter" } else { "" } })
+    if !running && !s.busy() && s.health() is .Some(.Ready | .Vanilla) {
+        out.push(Line { order: .Vanilla, group: LAUNCH, title: if vanilla { "Switch to HSE" } else { "Switch to Vanilla" }, also: "toggle mod enhancer vanilla" })
+    }
+    if !s.busy() {
+        let (locked, done, member) = (s.locked_out(), s.up_to_date(r), s.account() is .Some(_) && !s.unenrolled())
+        let title: str = if locked { if member { "Check Closed Test Access" } else { "Sign in with Discord" } } else if done { "Reinstall or Switch Version" } else { "Install or Update HSE" }
+        let detail: str = if s.game() is .None { "Half Sword not found" }
+            else if s.install_blocked() is .Some(why) { why }
+            else if running && !locked && !done { "Close Half Sword first" }
+            else { "" }
+        out.push(Line { order: .Install, group: LAUNCH, title, detail, also: "enhancer mod", keys: if r.on && (r.deed == .Install || locked && r.deed == .SignIn) { "Ctrl+Enter" } else { "" } })
+    }
+    out.push(Line { order: .Refresh, group: LAUNCH, title: "Refresh", also: "status releases rescan presets", keys: "F5" })
+    if s.live() { out.push(Line { order: .ReloadTextures, group: LAUNCH, title: "Reload Textures in Game" }) }
+    out
+}
+
+pub fn State.live(s: State) -> bool { if s.fight is .Some(f) { f.live is .Some(_) } else { false } }
+
+fn State.all_lines(s: State) -> Vec<Line> {
+    let out: Vec<Line> = s.mod_lines(s.ready())
+    out.push(Line { order: .Help, group: QUICK, title: "Help & Shortcuts", also: "keyboard guide support", keys: "?" })
+    out.push(Line { order: .PasteCode, group: QUICK, title: "Import ShareCode from Clipboard", also: "paste weapon armor" })
+    out.push(Line { order: .CopyReport, group: QUICK, title: "Copy Report for Discord", also: "diagnostic" })
+    if s.kit is .Some(k) && k.saves.len() > 0 { out.push(Line { order: .BackUp, group: QUICK, title: "Back Up Saves", also: "backup savegames" }) }
+    if s.settings.edition != .Demo { out.push(Line { order: .Notes, group: QUICK, title: "View Release Notes", also: "changes changelog" }) }
+
+    let about: [(Tab, str); 9] = [
+        (.Home, "launch channel news"), (.Fight, "map arena enemies battle start free mode abyss"), (.Features, "config profiles keybinds hotkeys abilities options"), (.Armory, "weapon armor loadout npc presets"), (.Textures, "packs load order conflicts"),
+        (.Saves, "save backups"), (.Versions, "install update rollback downgrade uninstall"), (.Doctor, "health checks crash logs"), (.Settings, "discord account tray motion game folder"),
+    ]
+    for i in 0..about.len() { out.push(Line { order: .Go { tab: about[i].0 }, group: PLACES_TO_GO, title: "Go to ${about[i].0.title()}", also: about[i].1.clone(), keys: "Ctrl+${i + 1}" }) }
+
+    if !s.busy() {
+        if s.shows_editions() { out.push(Line { order: .Edition, group: TASTES, title: "Switch to ${s.settings.edition.other().title()}", also: "edition full demo" }) }
+        if s.settings.edition != .Demo { out.push(Line { order: .Channel, group: TASTES, title: "Switch to ${s.settings.channel.after().title()}", also: "release channel" }) }
+    }
+    out.push(Line { order: .Torch, group: TASTES, title: if s.settings.torch { "Disable Animated Torch" } else { "Enable Animated Torch" }, also: "fire motion" })
+    out.push(Line { order: .Calm, group: TASTES, title: if s.settings.calm { "Disable Reduce Motion" } else { "Enable Reduce Motion" }, also: "gpu animations transitions" })
+    out.push(Line { order: .OpenFolder, group: TASTES, title: "Open Data Folder", also: "enhancer" })
+    out
+}
+
+fn Channel.after(c: Channel) -> Channel { match c { .Stable => .Experimental, .Experimental => .ClosedTest, .ClosedTest => .Stable } }
+
+fn State.secret(s: State, asked: str) -> Option<Line> {
+    let torch: bool = s.torch_on()
+    match asked {
+        "ghost" | "ghostflame" => if torch { .Some(Line { order: .Ghost, group: TASTES, title: "Ignite Ghostflame" }) } else { .None }
+        "wildfire" | "greek" | "greek fire" => if torch { .Some(Line { order: .Greek, group: TASTES, title: "Ignite Greek Fire" }) } else { .None }
+        "snuff" | "sleep" | "extinguish" | "relight" => if torch { .Some(Line { order: .Snuff, group: TASTES, title: if s.torch.out { "Relight Torch" } else { "Snuff Torch" } }) } else { .None }
+        "willie" | "taunt" => .Some(Line { order: .Cry, group: TASTES, title: "Willie's Battle Cry" })
+        "amber" | "restore vigil" => if s.torch.strange() { .Some(Line { order: .Restore, group: TASTES, title: "Restore Vigil" }) } else { .None }
+        _ => .None
+    }
+}
+
+pub fn State.lines(s: State) -> Vec<Line> {
+    let asked: str = s.texts[Field.Palette.at()].trim().ascii_lower_str()
+    let words: Vec<str> = std.text.split(asked, " ")
+    let out: Vec<Line> = []
+    for l in s.all_lines() {
+        let all: bool = true
+        for w in words { if w.len() > 0 && !hse.text.has_fold(l.title, w) && !hse.text.has_fold(l.detail, w) && !hse.text.has_fold(l.also, w) && !hse.text.has_fold(l.group, w) { all = false } }
+        if all { out.push(l.clone()) }
+    }
+    if asked.len() > 1 {
+        for i in 0..s.features.len() {
+            let f: Feature = s.features[i]
+            let all: bool = true
+            for w in words { if !hse.text.has_fold(f.name, w) && !hse.text.has_fold(f.tip, w) { all = false } }
+            if all { out.push(Line { order: .Feature { at: i }, group: "Features", title: f.name.clone(), keys: f.known_key() }) }
+        }
+    }
+    if s.secret(asked) is .Some(l) { out.push(l) }
+    out
+}
+
+fn State.open(mut s: State, move m: Modal, mut fx: Fx) {
+    let _ = s.torch.settle()
+    if s.ask is .Some(.Rebind { .. }) { s.ask = .None }
+    s.put(.Palette, "")
+    s.put(.Help, "")
+    s.modal = .Some(m)
+    s.stock(mut fx)
+}
+
+fn State.toggle_help(mut s: State, mut fx: Fx) {
+    match s.modal {
+        .Some(.Help) => s.modal = .None
+        .Some(_) => {}
+        .None => s.open(.Help, mut fx)
+    }
+}
+
+fn State.go_to(mut s: State, tab: Tab, mut fx: Fx) {
+    s.go(tab)
+    fx.focus = .Some((tab.key(), true))
+}
+
+fn State.obey(mut s: State, o: Order, mut fx: Fx) {
+    s.modal = .None
+    match o {
+        .Play => s.try_launch(mut fx)
+        .Vanilla => s.set_vanilla(!s.vanilla(), mut fx)
+        .Install => s.obey_install(mut fx)
+        .Refresh => s.refresh(mut fx)
+        .ReloadTextures => fx.jobs.push(.ReloadTextures)
+        .Help => s.open(.Help, mut fx)
+        .PasteCode => { s.go(.Armory); fx.paste = .Some(true) }
+        .CopyReport => s.do_errand(.Examine { copy: true, zip: false, told: false }, mut fx)
+        .BackUp => { s.go(.Saves); s.do_errand(.BackUp { label: s.text(.Backup) }, mut fx) }
+        .Notes => { s.picked = ""; s.go(.Versions); fx.focus = .Some(("version-row-0", true)) }
+        .Go { tab } => s.go_to(tab, mut fx)
+        .Feature { at } => { if at < s.features.len() { s.find_feature(s.features[at].at(), mut fx) } }
+        .Edition => s.pick_edition(s.settings.edition.other(), mut fx)
+        .Channel => s.pick_channel(s.settings.channel.after(), mut fx)
+        .Torch => {
+            update(mut s, .ToggleTorch, mut fx)
+            if s.settings.torch && s.settings.calm { s.say(.Warning, "Reduce motion still hides the torch", "") }
+        }
+        .Calm => update(mut s, .ToggleCalm, mut fx)
+        .OpenFolder => fx.jobs.push(.Open { what: s.paths.root.clone() })
+        .Ghost => { s.go(.Home); s.torch.turn(.Ghost, s.now) }
+        .Greek => { s.go(.Home); s.torch.turn(.Greek, s.now) }
+        .Snuff => { s.go(.Home); let flame: Flame = s.torch.flame; if s.torch.out { s.torch.turn(flame, s.now) } else { s.torch.snuff(1.0, s.now) } }
+        .Cry => { s.go(.Home); s.torch.shout_next(s.now) }
+        .Restore => { s.go(.Home); s.torch.reset(s.now) }
+    }
+}
+
+fn State.obey_install(mut s: State, mut fx: Fx) {
+    let r: Ready = s.ready()
+    if s.install_blocked() is .Some(why) { s.say(.Warning, why, "") }
+    else if s.game() is .None {
+        s.go(.Settings)
+    } else if s.locked_out() { s.join(mut fx)
+    } else if s.up_to_date(r) {
+        s.go(.Versions)
+        if (if s.settings.channel == .ClosedTest { s.signed_news } else { s.news }) == .Done { s.say(.Info, "Already up to date", "") }
+    } else { s.install_latest(mut fx) }
+}

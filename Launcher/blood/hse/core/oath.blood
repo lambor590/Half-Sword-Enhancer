@@ -1,0 +1,216 @@
+namespace hse.oath
+
+@derive(Eq)
+pub struct Device {
+    pub id: Vec<u8>
+    pub certificate: Vec<u8>
+    pub issuer: Vec<u8>
+    /// The token changes each time it is used, and this counts them.
+    pub generation: u64
+    pub token: Vec<u8>
+    pub pending: Option<Pending> = .None
+}
+
+/// A lease that was asked for, kept until the answer is so that either program can ask again.
+@derive(Eq)
+pub struct Pending { pub request: str, pub rotation: Vec<u8>, pub proof: Vec<u8>, pub until: i64, pub build: u64, pub variant: u64, pub release: bool }
+
+const DEVICE: str = "HSEACT\0\0"
+const LARGEST_DEVICE: u64 = 65536
+const LARGEST_REQUEST: u64 = 16384
+const LARGEST_CERTIFICATE: u64 = 1024
+
+fn sized(b: [u8], most: u64) -> bool { b.len() > 0 && b.len() <= most }
+
+fn put(mut w: std.bytes.Writer, b: [u8]) {
+    w.push_u32_le(b.len().to_u32())
+    w.push_bytes(b)
+}
+
+pub fn Device.bytes(d: Device) -> Option<Vec<u8>> {
+    if d.id.len() != 16 || d.token.len() != 32 || !sized(d.certificate, LARGEST_CERTIFICATE) || !sized(d.issuer, LARGEST_CERTIFICATE) { return .None }
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    w.push_bytes(std.bytes.of_str(DEVICE))
+    w.push_u16_le(4)
+    w.push_bytes(d.id)
+    put(mut w, d.certificate)
+    put(mut w, d.issuer)
+    w.push_u64_le(d.generation)
+    w.push_bytes(d.token)
+    match d.pending {
+        .None => w.push_u8(0)
+        .Some(p) => {
+            if !sized(std.bytes.of_str(p.request), LARGEST_REQUEST) || p.rotation.len() != 16 || p.proof.len() != 32 { return .None }
+            w.push_u8(1)
+            put(mut w, std.bytes.of_str(p.request))
+            w.push_bytes(p.rotation)
+            w.push_bytes(p.proof)
+            w.push_u64_le(p.until.to_u64())
+            w.push_u64_le(p.build)
+            w.push_u64_le(p.variant)
+            w.push_u8(if p.release { 1 } else { 0 })
+        }
+    }
+    if w.len() > LARGEST_DEVICE { return .None }
+    .Some(std.bytes.Writer.into_vec(move w))
+}
+
+struct Short {}
+
+fn some(mut r: std.bytes.Reader, n: u64) -> Vec<u8> fails { Short } { if r.take(n) is .Some(b) { std.slice.to_vec(b) } else { fail Short {} } }
+fn counted(mut r: std.bytes.Reader, most: u64) -> Vec<u8> fails { Short } {
+    let .Some(n) = r.u32_le() else { fail Short {} }
+    if n == 0 || n.to_u64() > most { fail Short {} }
+    some(mut r, n.to_u64())?
+}
+fn count(mut r: std.bytes.Reader) -> u64 fails { Short } { if r.u64_le() is .Some(n) { n } else { fail Short {} } }
+
+pub fn Device.read(b: [u8]) -> Option<Device> {
+    if b.len() > LARGEST_DEVICE { return .None }
+    let r: std.bytes.Reader = std.bytes.Reader.new(b)
+    try {
+        if some(mut r, 8)? != std.slice.to_vec(std.bytes.of_str(DEVICE)) || r.u16_le() != .Some(4) { return .None }
+        let d: Device = Device { id: some(mut r, 16)?, certificate: counted(mut r, LARGEST_CERTIFICATE)?, issuer: counted(mut r, LARGEST_CERTIFICATE)?, generation: count(mut r)?, token: some(mut r, 32)? }
+        match r.u8() {
+            .Some(0) => {}
+            .Some(1) => {
+                let request: str = std.text.from_utf8_lossy(counted(mut r, LARGEST_REQUEST)?)
+                d.pending = .Some(Pending { request, rotation: some(mut r, 16)?, proof: some(mut r, 32)?, until: count(mut r)?.to_i64(), build: count(mut r)?, variant: count(mut r)?, release: some(mut r, 1)?[0] != 0 })
+            }
+            _ => { return .None }
+        }
+        if r.is_empty() { .Some(d) } else { .None }
+    } catch { Short { .. } => .None }
+}
+
+/// The variant of a build, as `ClosedTestBuildVariant.h` derives it.
+@overflow(wrap)
+pub fn variant(build: u64) -> u64 {
+    let v: u64 = (build ^ 0x4853454354564152) + 0x9e3779b97f4a7c15
+    v = (v ^ (v >> 30)) * 0xbf58476d1ce4e5b9
+    v = (v ^ (v >> 27)) * 0x94d049bb133111eb
+    let out: u64 = (v ^ (v >> 31)) & 0x7fffffffffffffff
+    if out == 0 { 1 } else { out }
+}
+
+pub fn uuid(text: str) -> Option<Vec<u8>> {
+    let bytes: Vec<u8> = try { std.enc.hex_decode_vec(text.replace("-", ""))? } catch { std.Malformed { .. } => { return .None } }
+    if bytes.len() == 16 { .Some(bytes) } else { .None }
+}
+
+pub fn uuid_text(b: [u8]) -> str {
+    let h: str = std.enc.hex_str(b)
+    "${h[0..8]}-${h[8..12]}-${h[12..16]}-${h[16..20]}-${h[20..32]}"
+}
+
+pub fn challenge_proof(id: [u8], nonce: [u8]) -> Vec<u8> {
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    w.push_bytes(std.bytes.of_str("HSE-CT-DEVICE-PROOF-CHALLENGE-REQUEST\0"))
+    w.push_bytes(id)
+    w.push_bytes(nonce)
+    std.bytes.Writer.into_vec(move w)
+}
+
+pub fn lease_proof(challenge_id: [u8], challenge: [u8], rotation: [u8], generation: u64, token: [u8], build: u64) -> Vec<u8> {
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    w.push_bytes(std.bytes.of_str("HSE-CT-RUNTIME-LEASE-REQUEST\0"))
+    w.push_bytes(challenge_id)
+    w.push_bytes(std.crypto.sha256(challenge))
+    w.push_bytes(rotation)
+    w.push_u64_le(generation)
+    w.push_bytes(std.crypto.sha256(token))
+    w.push_u64_le(build)
+    w.push_u64_le(variant(build))
+    w.push_u8(1)
+    std.bytes.Writer.into_vec(move w)
+}
+
+@derive(Eq)
+pub struct SignedFile { pub name: str, pub sha256: str, pub size: u64, pub from: str }
+
+@derive(Eq)
+pub struct SignedBuild { pub branch: hse.Branch, pub build: u64, pub launcher: Option<hse.Version>, pub files: Vec<SignedFile>, pub proof: [Vec<u8>; 3] }
+
+/// The key that vouches for those that sign builds; its private half isn't here.
+struct Root { id: str, key: str, from: i64, to: i64 }
+const ROOT: Root = Root { id: "2661b8b3-da0f-4701-a575-da5bb1303599", key: "BKJIrFC2RliD1VekE3KpRB/veVluZJedwtnkByydK4NyrYdHZO7YxpLqcQNWZ6e55Q+xseiHqvIu1lQAJHmbyWo=", from: 1784570540, to: 2099930840 }
+
+fn unsigned(text: str) -> hse.Trouble { hse.Trouble { why: .Unverified, text: text.clone() } }
+fn garbled(text: str) -> hse.Trouble { hse.Trouble { why: .BadAnswer, text: text.clone() } }
+
+pub fn base64(text: str) -> Vec<u8> fails { hse.Trouble } { try { std.enc.base64_decode_vec(std.bytes.of_str(text.trim()), .Standard)? } catch { std.Malformed { .. } => fail garbled("bad base64") } }
+pub fn base64url(text: str) -> Vec<u8> fails { hse.Trouble } { try { std.enc.base64_decode_vec(std.bytes.of_str(text.trim()), .UrlNoPad)? } catch { std.Malformed { .. } => fail garbled("bad base64url") } }
+
+fn covered(domain: str, payload: [u8]) -> Vec<u8> {
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    w.push_bytes(std.bytes.of_str("$domain\0"))
+    put(mut w, payload)
+    std.bytes.Writer.into_vec(move w)
+}
+
+const ENVELOPE: u64 = 16
+const PAYLOAD: u64 = 114
+
+fn vouch(root: Root, certificate: [u8], manifest: [u8], signature: [u8], now: i64, check: |[u8], [u8], [u8]| -> bool) fails { hse.Trouble } {
+    if signature.len() != 64 || manifest.len() == 0 { fail unsigned("The manifest has no signature") }
+    if certificate.len() != ENVELOPE + PAYLOAD + 64 { fail unsigned("Malformed signer certificate") }
+    let r: std.bytes.Reader = std.bytes.Reader.new(certificate)
+    if r.take(8) is .Some(magic) { if std.slice.to_vec(magic) != std.slice.to_vec(std.bytes.of_str("HSECT\0\0\0")) { fail unsigned("Malformed signer certificate") } }
+    if r.u16_le() != .Some(4) || r.u16_le() != .Some(5) || r.u32_le() != .Some(PAYLOAD.to_u32()) { fail unsigned("Malformed signer certificate") }
+
+    // Its id, its role, its key, from when and until when it holds, and who vouches for it.
+    let payload: Vec<u8> = std.slice.to_vec(certificate[ENVELOPE..ENVELOPE + PAYLOAD])
+    if payload[16] != 1 || payload[17] != 4 { fail unsigned("The certificate is not for signing builds") }
+    let from: i64 = whole(payload, 82)
+    let to: i64 = whole(payload, 90)
+    if from < 0 || to <= from || now < from || now >= to { fail unsigned("The signer certificate is expired or not yet valid") }
+    if uuid_text(payload[98..114]) != root.id { fail unsigned("The signer certificate has an untrusted root") }
+    if now < root.from || now >= root.to { fail unsigned("The root key is expired or not yet valid") }
+
+    let key: Vec<u8> = base64(root.key)?
+    if !check(covered("HSE-CT-SIGNING-CERTIFICATE", payload), certificate[ENVELOPE + PAYLOAD..certificate.len()], key[1..65]) { fail unsigned("The signer certificate's signature is wrong") }
+    if !check(covered("HSE-CT-RELEASE-MANIFEST", manifest), signature, payload[18..82]) { fail unsigned("The manifest's signature is wrong") }
+}
+
+fn whole(b: [u8], at: u64) -> i64 {
+    let n: u64 = 0
+    for i in 0..8 { n = n | (b[at + i].to_u64() << (i * 8)) }
+    n.to_i64()
+}
+
+pub fn SignedBuild.read(json: [u8], branch: hse.Branch, now: i64, check: |[u8], [u8], [u8]| -> bool) -> SignedBuild fails { hse.Trouble } {
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        let manifest: Vec<u8> = base64(c.field("manifest")?.as_str()?)?
+        let signature: Vec<u8> = base64(c.field("manifest_signature")?.as_str()?)?
+        let certificate: Vec<u8> = base64(c.field("signer_certificate")?.as_str()?)?
+        vouch(ROOT, certificate, manifest, signature, now, check)?
+        let m: std.json.Cursor = std.json.Cursor.new(manifest)
+        let build: u64 = m.field("build_id")?.as_u64()?
+        let least: u64 = m.field("minimum_allowed_build_id")?.as_u64()?
+        if c.field("build_id")?.as_u64()? != build || least == 0 || least > build { fail unsigned("The manifest is for another build") }
+        if m.field("channel")?.as_str()? != branch.closed_test() { fail unsigned("The manifest is for another channel") }
+        let module: std.json.Cursor = m.field("module")?
+        let s: SignedBuild = SignedBuild { branch, build, launcher: hse.Version.parse(m.field("minimum_launcher_version")?.as_str()?), files: [SignedFile { name: hse.MOD.clone(), sha256: module.field("sha256")?.as_str()?, size: module.field("size")?.as_u64()?, from: c.field("module_endpoint")?.as_str()? }], proof: [manifest.clone(), signature, certificate] }
+        let places: std.json.Cursor = c.field("shared_files")?
+        while places.next_elem()? is .Some(place) {
+            let name: str = place.field("name")?.as_str()?
+            if m.opt_field("shared_files")? is .Some(shared) {
+                let all: std.json.Cursor = shared
+                while all.next_elem()? is .Some(f) {
+                    if f.field("name")?.as_str()? == name { s.files.push(SignedFile { name: name.clone(), sha256: f.field("sha256")?.as_str()?, size: f.field("size")?.as_u64()?, from: place.field("endpoint")?.as_str()? }) }
+                }
+            }
+        }
+        s
+    } catch {
+        std.json.Bad { .. } => fail garbled("Invalid closed test release")
+        hse.Trouble { why, text } => fail hse.Trouble { why, text }
+    }
+}
+
+pub fn at_origin(origin: str, from: str) -> str fails { hse.Trouble } {
+    if from.starts_with("/") && !from.starts_with("//") { return "$origin$from" }
+    if from.starts_with("$origin/") { return from.clone() }
+    fail unsigned("Refusing to send the release token to $from")
+}

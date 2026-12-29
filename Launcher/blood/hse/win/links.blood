@@ -1,0 +1,32 @@
+namespace hse.links
+
+const HSE: str = "Software\\Classes\\hse"
+const INSTALLED: str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\HalfSwordEnhancerLauncher"
+
+pub fn take(exe: str) -> bool needs { hse.Os } {
+    hse.registry.put(HSE, "", "URL:Half Sword Enhancer Protocol")
+        && hse.registry.put(HSE, "URL Protocol", "")
+        && hse.registry.put("$HSE\\DefaultIcon", "", "\"$exe\",0")
+        && hse.registry.put("$HSE\\shell\\open\\command", "", "\"$exe\" \"%1\"")
+}
+
+pub fn are_ours(exe: str) -> bool needs { hse.Os } { hse.registry.text("$HSE\\shell\\open\\command", "").eq_ignore_ascii_case("\"$exe\" \"%1\"") }
+
+pub fn taker() -> str needs { hse.Os, std.sys.Fs } {
+    let said: Vec<str> = std.text.split(hse.registry.text("$HSE\\shell\\open\\command", ""), "\"")
+    if said.len() > 1 && hse.files.is_file(said[1]) { said[1].clone() } else { "" }
+}
+
+pub fn list(exe: str, version: str, bytes: u64) needs { hse.Os } {
+    for (name, value) in [("DisplayName", "Half Sword Enhancer Launcher"), ("DisplayVersion", version.clone()), ("Publisher", "The Ghost"), ("DisplayIcon", "$exe,0"), ("InstallLocation", hse.files.parent(exe)), ("UninstallString", "\"$exe\" --uninstall"), ("URLInfoAbout", "https://halfswordenhancer.com")] {
+        let _ = hse.registry.put(INSTALLED, name, value)
+    }
+    hse.registry.put_number(INSTALLED, "NoModify", 1)
+    hse.registry.put_number(INSTALLED, "NoRepair", 1)
+    hse.registry.put_number(INSTALLED, "EstimatedSize", std.num.max(bytes / 1024, 1).to_u32())
+}
+
+pub fn forget() needs { hse.Os } {
+    hse.registry.remove(HSE)
+    hse.registry.remove(INSTALLED)
+}

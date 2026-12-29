@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("All", "Launcher", "Mod", "Proxy")]
+    [ValidateSet("All", "Mod", "Proxy")]
     [string]$Project = "All",
 
     [ValidateSet("Release", "Release Experimental", "Debug")]
@@ -18,11 +18,6 @@ $repoRoot = Split-Path -Parent $scriptDir
 Set-Location $repoRoot
 
 $ProjectSpecs = @{
-    Launcher = @{
-        Name = "Launcher"
-        IncludeDirs = @("Launcher/include", "ext")
-        Defines = @("NOMINMAX", "WIN32_LEAN_AND_MEAN", "_CONSOLE")
-    }
     Mod = @{
         Name = "Mod"
         IncludeDirs = @("Mod/include", "Mod/include/imgui", "Mod/ext", "Mod/SDK", "ext")
@@ -101,7 +96,9 @@ function Import-VisualStudioEnvironment {
         throw "VsDevCmd.bat not found at $devCmd."
     }
 
-    $environment = cmd.exe /s /c "`"$devCmd`" -arch=x64 -host_arch=x64 >nul && set"
+    # VsDevCmd helpers call vswhere by name, so expose the installer directory to avoid a spurious error.
+    $installerDir = Split-Path -Parent $vswhere
+    $environment = cmd.exe /s /c "set `"PATH=%PATH%;$installerDir`" && `"$devCmd`" -arch=x64 -host_arch=x64 >nul && set"
     foreach ($line in $environment) {
         $separator = $line.IndexOf("=")
         if ($separator -le 0) {
@@ -127,7 +124,6 @@ function Get-ProjectForFile {
         $normalized = $normalized.Substring($clangRepoRoot.Length + 1)
     }
 
-    if ($normalized -like "Launcher/*") { return "Launcher" }
     if ($normalized -like "Mod/*") { return "Mod" }
     if ($normalized -like "Proxy/*") { return "Proxy" }
 
@@ -166,7 +162,7 @@ function Invoke-TidyForProject {
             -DefinitionFile (Join-Path $repoRoot "Proxy/src/winmm.def") `
             -CppOutput (Join-Path $generatedDir "winmm_exports.generated.h") `
             -AsmOutput (Join-Path $generatedDir "winmm_exports.generated.inc") `
-            -ModuleDefinitionOutput (Join-Path $generatedDir "winmm.generated.def") | Out-Null
+            -ModuleDefinitionOutput (Join-Path $generatedDir "winmm.generated.def") 6>$null | Out-Null
     }
 
     $sources = @(Get-SourceFiles $Spec)
@@ -253,7 +249,7 @@ Import-VisualStudioEnvironment
 Write-Host "Running clang-tidy analysis..."
 Write-Host ""
 
-$projectNames = if ($Project -eq "All") { @("Launcher", "Mod", "Proxy") } else { @($Project) }
+$projectNames = if ($Project -eq "All") { @("Mod", "Proxy") } else { @($Project) }
 $totalIssues = 0
 foreach ($projectName in $projectNames) {
     $spec = $ProjectSpecs[$projectName]

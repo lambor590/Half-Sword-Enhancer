@@ -1,0 +1,48 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Why { Cancelled, Missing, Denied, Busy, Full, Blocked, Offline, Untrusted, Throttled, NoPackage, ServerDown, BadZip, Unverified, NoAccess, Keys, BadAnswer, BadCode, Taken, NoGame, System, Other }
+
+@derive(Eq)
+pub struct Trouble { pub why: Why = Why.Other, pub text: str }
+
+pub fn Trouble.of(e: std.sys.IoError) -> Trouble {
+    let why: Why = match e.kind {
+        std.sys.IoKind.NotFound => .Missing
+        std.sys.IoKind.Denied => .Denied
+        std.sys.IoKind.Other { code } => if code == std.os.EBUSY { .Busy } else if code == std.os.ENOSPC { .Full } else if code == std.os.EIO { .Blocked } else { .System }
+        _ => .System
+    }
+    Trouble { why, text: "$e" }
+}
+
+pub fn Trouble.http(status: u32) -> Trouble {
+    let why: Why = match status { 429 => .Throttled, 404 => .NoPackage, 401 | 403 => .NoAccess, _ => if status >= 500 { .ServerDown } else { .Other } }
+    Trouble { why, text: "HTTP $status" }
+}
+
+pub fn Trouble.say(t: Trouble) -> str {
+    match t.why {
+        .Cancelled => "Cancelled."
+        .Missing => "A file is missing."
+        .Denied => "Windows blocked writing to this folder."
+        .Busy => "A file is in use. Close Half Sword and try again."
+        .Full => "The disk is full."
+        .Blocked => "Your antivirus may be blocking HSE. Allow it and try again."
+        .Offline => "No connection to the server."
+        .Untrusted => "The connection isn't secure. Check this PC's date and antivirus."
+        .Throttled => "Too many requests. Try again in a few minutes."
+        .NoPackage => "The download no longer exists."
+        .ServerDown => "The server is down. Try again later."
+        .BadZip => "The ZIP is damaged. Download it again."
+        .Unverified => "The download is damaged. Try again."
+        .NoAccess => "No Closed Test access. Sign in again in Settings."
+        .Keys => "Windows couldn't read your sign-in. Sign in again in Settings."
+        .BadAnswer => "The server gave a bad answer. Try again later."
+        .BadCode => "The code is incomplete or damaged."
+        .NoGame => "Half Sword isn't answering."
+        .Taken => t.text.clone()
+        .System => "Windows reported a file error."
+        .Other => t.text.clone()
+    }
+}

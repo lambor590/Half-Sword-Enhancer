@@ -1,0 +1,36 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Slot { Avatar, Winner, Loser, Shown }
+fn Slot.at(s: Slot) -> u64 { match s { .Avatar => 0, .Winner => 1, .Loser => 2, .Shown => 3 } }
+
+/// Premultiplied RGBA.
+@derive(Eq)
+pub struct Picture { pub w: u32 = 0, pub h: u32 = 0, pub pixels: Vec<u8> = [] }
+
+pub fn picture(bytes: [u8], most: u32) -> Option<Picture> needs { Desk } {
+    let pixels: Vec<u8> = []
+    let size: u32 = Desk.hs_picture(bytes, most, mut pixels)
+    let (w, h): (u32, u32) = (size >> 16, size % 0x10000)
+    pixels = std.Vec.zeroed_u8((w * h * 4).to_u64())
+    if size == 0 || Desk.hs_picture(bytes, most, mut pixels) != size { return .None }
+    .Some(Picture { w, h, pixels })
+}
+
+fn seal(side: u32) -> Picture needs { Desk } {
+    let none: Vec<u8> = []
+    let png: Vec<u8> = std.Vec.zeroed_u8(Desk.hs_icon(side, mut none).to_u64())
+    let _ = Desk.hs_icon(side, mut png)
+    picture(png, side) ?? Picture {}
+}
+
+/// Its place in the renderer, where the seal is first, and its size.
+pub fn State.part(s: State, slot: Slot) -> Option<(u32, f32, f32)> {
+    let .Some(p) = s.pictures[slot.at()] else { return .None }
+    .Some((slot.at().to_u32() + 1, p.w.to_f32(), p.h.to_f32()))
+}
+
+fn State.show(mut s: State, slot: Slot, move picture: Option<Picture>) {
+    s.fresh[slot.at()] = true
+    s.pictures[slot.at()] = picture
+}

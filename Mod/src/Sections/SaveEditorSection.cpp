@@ -360,7 +360,7 @@ const std::filesystem::path& SaveEditorSection::SaveGameDirectory() {
 }
 
 const std::filesystem::path& SaveEditorSection::BackupRootDirectory() {
-    static const std::filesystem::path DIRECTORY = ConfigManager::GetAppDataPath() / "save_backups";
+    static const std::filesystem::path DIRECTORY = ConfigManager::GetAppDataPath() / "backups";
     return DIRECTORY;
 }
 

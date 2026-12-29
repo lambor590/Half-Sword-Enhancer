@@ -18,7 +18,7 @@ struct ArmorRuntimeProps {
 };
 
 struct ArmorPresetData : PresetDataBase {
-    static constexpr const char* K_PRESETS_SUBDIR = "armor_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/armor";
     static constexpr const char* K_PRESET_KIND = "armor";
 
     SDK::FStr_Passport_Armor1 passport{};

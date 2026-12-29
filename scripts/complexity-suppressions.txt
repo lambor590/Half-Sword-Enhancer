@@ -15,7 +15,6 @@ WorldActionsSection::InitKeybinds
 BlueprintRegistry::CategorizeByPath
 
 # Installer flow with ifdef experimental/stable split
-HSELauncher::CheckAndInstallMod
 
 # Type-dispatch switch (one self-contained case per UE property type)
 PropertyBrowser::RenderPropertyWidget
@@ -67,4 +66,3 @@ PresetUtils::SanitizeFilename
 Gui::WndProc
 
 # False positive: line range spans multiple already-separated functions
-HSELauncher::DisplayBanner

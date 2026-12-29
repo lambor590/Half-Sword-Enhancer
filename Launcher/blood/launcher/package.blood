@@ -1,0 +1,11 @@
+Package {
+    name: "launcher"
+    version: "1.0.2"
+    deps: [Dep { name: "hse", allow_ffi: true }, Dep { name: "rune", allow_ffi: true }]
+    ffi: .Some { value: Ffi {
+        symbols: ["rn_*"]
+        windows: Link {
+            ld_flags: ["win/launcher.res", "-Wl,/SUBSYSTEM:WINDOWS", "-Wl,/ENTRY:mainCRTStartup"]
+        }
+    } }
+}

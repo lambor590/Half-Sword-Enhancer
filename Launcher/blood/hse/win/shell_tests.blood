@@ -1,0 +1,8 @@
+namespace hse.shell_tests
+
+test "makes a shortcut" {
+    provide { hse.Desk, std.sys.Fs = std.sys.SystemFs } {
+        let at: str = hse.shortcut(.StartMenu, "")
+        assert at.ends_with("Programs\\Half Sword Enhancer.lnk")
+    }
+}

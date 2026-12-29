@@ -1,0 +1,28 @@
+#include <winver.h>
+
+1 ICON "../../../assets/logo.ico"
+1 24 "launcher.manifest"
+
+
+1 VERSIONINFO
+FILEVERSION VERSION_QUAD
+PRODUCTVERSION VERSION_QUAD
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904B0"
+        {
+            VALUE "CompanyName", "The Ghost"
+            VALUE "FileDescription", "Half Sword Enhancer Launcher"
+            VALUE "FileVersion", VERSION_TEXT
+            VALUE "InternalName", "HSEnhancerLauncher"
+            VALUE "LegalCopyright", "Copyright (C) 2026 The Ghost"
+            VALUE "OriginalFilename", "HSEnhancerLauncher.exe"
+            VALUE "ProductName", "Half Sword Enhancer Launcher"
+            VALUE "ProductVersion", VERSION_TEXT
+        }
+    }
+    BLOCK "VarFileInfo" { VALUE "Translation", 0x0409, 0x04B0 }
+}

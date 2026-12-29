@@ -1,0 +1,16 @@
+Package {
+    name: "hse"
+    version: "1.0.2"
+    deps: [
+        Dep { name: "rune", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["rn_*", "Reg*", "Process32*", "CreateToolhelp32Snapshot", "OpenProcess", "TerminateProcess", "WaitForSingleObject", "CloseHandle", "OpenEventW", "SetEvent", "GetCurrentProcessId", "GetModuleFileNameW", "ExitProcess", "FindWindowExW", "GetWindow*", "IsWindowVisible", "AllowSetForegroundWindow", "SystemParametersInfoW", "ShellExecuteW", "MessageBoxW", "GetFileVersionInfo*", "FileTimeToSystemTime", "SystemTimeToTzSpecificLocalTime", "NCrypt*", "BCrypt*", "CreateMutexW", "ReleaseMutex", "Rtl*", "WinHttp*", "GetLastError", "hs_*"]
+        windows: Link {
+            c_sources: ["win/shell_win.c", "win/picture_win.c", "win/vault_win.c"]
+            include_dirs: ["win"]
+            c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS"]
+            libs: ["advapi32", "kernel32", "user32", "shell32", "ole32", "windowscodecs", "uuid", "version", "winhttp", "bcrypt", "ncrypt", "crypt32", "ntdll", "dxgi"]
+        }
+    } }
+}

@@ -1,0 +1,261 @@
+namespace hse.textures
+
+const FEW: u64 = 10
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, width: f32) {
+    let wide: bool = width >= 1220.0
+    header(mut u, s.live())
+    if s.dropping { hse.parts.drop_here(mut u, "Drop to import") }
+    let .Some(w) = s.packs else { return }
+    let stage: hse.Stage = s.stage()
+    u.el(rune.El { wide: 1.0, grow: 1.0, min_h: 0.0 }) { mut u =>
+        u.el(rune.El { col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, pr: 20.0, gap: 8.0 }) { mut u => order(mut u, s, w) }
+        u.el(rune.El { key: "textures-right-scroll", col: true, wide: 0.5, tall: 1.0, min_w: 0.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 12.0 }) { mut u =>
+            match stage {
+                .Two { target, packs, loser } => compare(mut u, s, w, target, packs, loser, wide)
+                .One { texture } => preview(mut u, s, texture, wide, ((width - 64.0).min(1380.0)) * 0.5)
+                .Empty => {}
+            }
+            let target: str = match stage { .Two { target, .. } => target.clone(), .One { texture } => texture.target.clone(), .Empty => "" }
+            if w.clashes.len() > 0 { clashes(mut u, w, target) }
+            if w.packs.len() > 0 { files(mut u, s, w.packs[s.chosen_pack()], target) }
+        }
+    }
+}
+
+fn header(mut u: rune.Ui<hse.Msg>, live: bool) {
+    hse.parts.header(mut u, "Textures") { mut u =>
+        u.spacer()
+        if live { hse.parts.surface(mut u, hse.parts.Button { key: "tex-hot-reload", label: "Reload in game", icon: hse.icons.PLAY }, .ReloadTextures) }
+        hse.parts.surface(mut u, hse.parts.Button { key: "tex-import-zip", label: "Import ZIP", icon: hse.icons.UPLOAD, help: "Or drop it here" }, .Import { packs: true, folder: false })
+        hse.parts.surface(mut u, hse.parts.Button { key: "tex-import-folder", label: "Import folder", icon: hse.icons.UPLOAD }, .Import { packs: true, folder: true })
+        hse.parts.tool(mut u, hse.parts.Button { key: "tex-open-active", label: "Open folder", icon: hse.icons.FOLDER }, .OpenShelf { shelf: .Overrides })
+        hse.parts.tool(mut u, hse.parts.Button { key: "tex-refresh", label: "Refresh (F5)", icon: hse.icons.REFRESH }, .RefreshTextures)
+    }
+}
+
+fn order(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe) {
+    let any: bool = false
+    let ids: Vec<str> = []
+    for p in w.packs { ids.push(p.id.clone()); if p.on { any = true } }
+    titled(mut u, "Load order") { mut u =>
+        u.spacer()
+        if ids.len() >= 2 { hse.parts.surface(mut u, hse.parts.Button { key: "tex-toggle-all", label: if any { "Disable all" } else { "Enable all" } }, .Shop { what: .TurnPacks { ids: ids.clone(), on: !any, all: true } }) }
+    }
+    if w.packs.len() == 0 {
+        hse.parts.nothing(mut u, "No texture packs yet")
+        loose(mut u, w.loose.len())
+        return
+    }
+    let at: u64 = s.chosen_pack()
+    u.el(rune.El { key: "textures-left-scroll", col: true, wide: 1.0, min_h: 0.0, shrink: true, gap: 8.0, scroll: true, fade: 12.0 }) { mut u =>
+        table(mut u, "Texture pack load order") { mut u => for i in 0..w.packs.len() { pack(mut u, s, w, i, i == at) } }
+        loose(mut u, w.loose.len())
+    }
+}
+
+fn loose(mut u: rune.Ui<hse.Msg>, n: u64) {
+    if n > 0 { u.text("${hse.text.plural(n, "loose file", "loose files")}", hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM)) }
+}
+
+fn table(mut u: rune.Ui<hse.Msg>, label: str, body: |mut rune.Ui<hse.Msg>| -> ()) {
+    let el: rune.El = hse.parts.shelf(label)
+    el.role = .Options
+    u.el(el, body)
+}
+
+fn pack(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, i: u64, chosen: bool) {
+    let p: hse.Pack = w.packs[i]
+    let (id, ask, n): (str, hse.Ask, u64) = (p.id.clone(), .DropPack { id: p.id.clone() }, i + 1)
+    let (won, lost): (u64, u64) = (0, 0)
+    for c in w.clashes { for k in 0..c.packs.len() { if c.packs[k] == i { if k == 0 { won += 1 } else { lost += 1 } } } }
+    let el: rune.El = hse.parts.list_row("pack-select-$id", chosen)
+    el.min_h = 56.0
+    el.label = "$n ${p.name} (${if p.on { "On" } else { "Off" }})"
+    u.press(el, .ChoosePack { id: id.clone() }) { mut u =>
+        if s.asks(ask) {
+            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Delete ${p.name}?", hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+            hse.parts.answers(mut u, ask, "Delete forever", "")
+            return
+        }
+        u.text_in(rune.El { w: 14.0 }, "$n", hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
+        u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 2.0 }) { mut u =>
+            u.text_in(rune.El { min_w: 0.0 }, p.name, hse.parts.wrapped(hse.theme.BODY_BOLD, if p.on { hse.theme.PARCHMENT } else { hse.theme.DIM }))
+            let holds: str = "${hse.text.plural(p.files.len(), "texture", "textures")} · ${megabytes(p.size)}"
+            let (note, help, ink): (str, str, rune.Color) = if lost > 0 { (if lost < p.files.len() { "Partly overridden" } else { "Overridden" }, holds, hse.theme.BRASS) } else if won > 0 { ("Overrides others", holds, hse.theme.SUCCESS) } else { (holds, "", hse.theme.DIM) }
+            u.text_in(rune.El { min_w: 0.0, help }, note, hse.parts.words(hse.theme.LABEL, ink))
+        }
+        if chosen {
+            u.el(rune.El {}) { mut u =>
+                hse.parts.ghost(mut u, hse.parts.Button { key: "pack-up-$id", label: "Move up (Alt+Up)", icon: hse.icons.UP, off: i == 0 }, hse.theme.PARCHMENT_DARK, .LiftPack { id: id.clone(), up: true })
+                hse.parts.ghost(mut u, hse.parts.Button { key: "pack-down-$id", label: "Move down (Alt+Down)", icon: hse.icons.DOWN, off: n == w.packs.len() }, hse.theme.PARCHMENT_DARK, .LiftPack { id: id.clone(), up: false })
+                hse.parts.discard(mut u, hse.parts.Button { key: ask.key(), label: "Delete (Del)", icon: hse.icons.TRASH }, .Ask { what: ask.clone() })
+            }
+        }
+        hse.parts.switch(mut u, hse.parts.Button { key: "pack-toggle-$id", label: "Use ${p.name}", help: if p.on { "Turn off (Space)" } else { "Turn on (Space)" } }, p.on, true, .Shop { what: .TurnPacks { ids: [id.clone()], on: !p.on, all: false } })
+    }
+}
+
+fn megabytes(bytes: u64) -> str { let t: u64 = (bytes.to_f64() / 104857.6).round().to_u64(); "${t / 10}.${t % 10} MB" }
+
+fn clashes(mut u: rune.Ui<hse.Msg>, w: hse.Wardrobe, target: str) {
+    u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
+        titled(mut u, "Conflicts") { _ => }
+        table(mut u, "Active texture conflicts") { mut u =>
+            for i in 0..w.clashes.len() {
+                let c: hse.Clash = w.clashes[i]
+                let on: bool = c.target == target
+                let losers: Vec<str> = []
+                for k in 1..c.packs.len() { losers.push(w.packs[c.packs[k]].name.clone()) }
+                let (name, won, lost): (str, str, str) = (texture_name(c.target), w.packs[c.packs[0]].name.clone(), std.text.join(losers, ", "))
+                let el: rune.El = hse.parts.list_row("tex-conflict-$i", on)
+                el.label = "Compare $name: $won overrides $lost"
+                el.help = c.target.clone()
+                u.press(el, .Compare { target: c.target.clone() }) { mut u =>
+                    u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 2.0 }) { mut u =>
+                        u.text(name, hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+                        u.text("$won over $lost", hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM))
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn files(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Pack, target: str) {
+    let all: u64 = p.files.len()
+    let n: u64 = if s.unrolled { all } else { std.num.min(all, FEW) }
+    u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
+        titled(mut u, "Textures in this pack") { _ => }
+        table(mut u, "Pack textures") { mut u =>
+            for i in 0..n {
+                let f: hse.Texture = p.files[i]
+                let on: bool = f.target == target
+                let el: rune.El = hse.parts.list_row("pack-file-$i", on)
+                el.label = "Preview ${texture_name(f.target)}"
+                el.help = f.target.clone()
+                el.py = 8.0
+                u.press(el, .ShowTexture { target: f.target.clone(), path: f.path.clone() }) { mut u =>
+                    u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, texture_name(f.target), hse.parts.wrapped(hse.theme.SECOND, if on { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
+                }
+            }
+        }
+        if all > FEW { u.el(rune.El { pl: 14.0 - hse.parts.LINK_PAD }) { mut u => hse.parts.link(mut u, hse.parts.Button { key: "pack-files-toggle-all", label: if s.unrolled { "Show fewer" } else { "Show ${all - FEW} more" } }, hse.theme.BRASS, .Unroll) } }
+    }
+}
+
+/// As tall with a button beside the title as without.
+fn titled(mut u: rune.Ui<hse.Msg>, text: str, rest: |mut rune.Ui<hse.Msg>| -> ()) {
+    u.el(rune.El { wide: 1.0, h: 28.0, gap: 8.0, align: .Center }) { mut u =>
+        hse.parts.section(mut u, text)
+        rest(mut u)
+    }
+}
+
+fn heading(mut u: rune.Ui<hse.Msg>, text: str, target: str, wide: bool) {
+    titled(mut u, text) { mut u =>
+        u.spacer()
+        u.text_in(rune.El { min_w: 0.0, help: target.clone() }, hse.parts.cut(texture_name(target), if wide { 42 } else { 34 }), hse.parts.words(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+        hse.parts.ghost(mut u, hse.parts.Button { key: "tex-preview-close", label: "Hide preview", icon: hse.icons.CROSS }, hse.theme.DIM, .HideTexture)
+    }
+}
+
+fn fitted(mut u: rune.Ui<hse.Msg>, s: hse.State, slot: hse.Slot, w: f32, h: f32) {
+    if s.part(slot) is .Some((at, pw, ph)) {
+        let k: f32 = (w / pw).min(h / ph)
+        u.picture(rune.El { float: true, pin: [(w - pw * k) * 0.5, (h - ph * k) * 0.5, rune.FREE, rune.FREE], w: pw * k, h: ph * k }, at)
+    }
+}
+
+fn absent(mut u: rune.Ui<hse.Msg>, left: f32, w: f32, h: f32, ink: rune.Color) {
+    u.el(rune.El { float: true, pin: [left, 0.0, rune.FREE, rune.FREE], w, h, px: 12.0, align: .Center, middle: true }) { mut u => u.text_in(rune.El { min_w: 0.0 }, "No preview", hse.parts.words(hse.theme.MONO, ink)) }
+}
+
+fn compare(mut u: rune.Ui<hse.Msg>, s: hse.State, w: hse.Wardrobe, target: str, packs: [u64], loser: u64, wide: bool) {
+    let side: f32 = if wide { 188.0 } else { 134.0 }
+    let (won, lost): (str, str) = (w.packs[packs[0]].name.clone(), w.packs[loser].name.clone())
+    let cut: f32 = side * s.split
+    u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
+        heading(mut u, "Compare", target, wide)
+        u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+            let percent: u32 = (s.split * 100.0).round().to_u32()
+            u.press(rune.El { key: "texture-blade-stage", role: .Slider, label: "Compare conflicting textures ($percent%): $won vs $lost", focusable: true, grab: true, w: side, h: side, radius: 5.0, clip: true, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE, line_hover: hse.theme.PARCHMENT_DARK }, .SplitTexture) { mut u =>
+                fitted(mut u, s, .Loser, side, side)
+                if s.part(.Loser) is .None && !s.drawing[2] { absent(mut u, cut, side - cut, side, hse.theme.DIM) }
+                u.el(rune.El { float: true, pin: [0.0, 0.0, rune.FREE, rune.FREE], w: cut, h: side, clip: true, fill: hse.theme.DARK_INK, edge: [0.0, 2.0, 0.0, 0.0], line: hse.theme.CANDLE }) { mut u =>
+                    fitted(mut u, s, .Winner, side, side)
+                    if s.part(.Winner) is .None && !s.drawing[1] { absent(mut u, 0.0, cut, side, hse.theme.PARCHMENT_DARK) }
+                }
+                u.el(rune.El { float: true, pin: [cut - 9.0, (side - 24.0) * 0.5, rune.FREE, rune.FREE], w: 16.0, h: 24.0 }) { mut u =>
+                    u.bare(rune.El { float: true, pin: [4.0, 0.0, rune.FREE, rune.FREE], w: 8.0, h: 24.0, fill: hse.theme.DARK_INK })
+                    u.drawing(rune.El { w: 16.0, h: 24.0 }, "M4 0 L12 0 L12 24 L4 24 Z M8 6 L8 18", 1.2, hse.theme.CANDLE)
+                }
+            }
+            legend(mut u, won, lost, side, packs.len() > 2)
+        }
+    }
+}
+
+fn legend(mut u: rune.Ui<hse.Msg>, won: str, lost: str, high: f32, more: bool) {
+    let el: rune.El = hse.parts.sheet(8.0)
+    el.wide = 0.0
+    el.grow = 1.0
+    el.min_w = 0.0
+    el.min_h = high
+    el.gap = 4.0
+    u.el(el) { mut u =>
+        u.el(rune.El { col: true, wide: 1.0, pb: 4.0, gap: 1.0, edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
+            side_of(mut u, "Left", hse.theme.CANDLE)
+            u.text_in(rune.El { min_w: 0.0 }, won, hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+        }
+        u.el(rune.El { col: true, wide: 1.0, gap: 1.0 }) { mut u =>
+            side_of(mut u, "Right", hse.theme.DIM)
+            u.text_in(rune.El { min_w: 0.0 }, lost, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
+            u.el(rune.El { pt: 3.0, gap: 6.0, align: .Center }) { mut u =>
+                hse.parts.surface(mut u, hse.parts.Button { key: "tex-conflict-swap", label: "Use this one" }, .SwapWinner)
+                if more { hse.parts.link(mut u, hse.parts.Button { key: "tex-conflict-next-loser", label: "Next" }, hse.theme.PARCHMENT_DARK, .NextLoser) }
+            }
+        }
+    }
+}
+
+fn side_of(mut u: rune.Ui<hse.Msg>, text: str, ink: rune.Color) {
+    u.el(rune.El { wide: 1.0, gap: 6.0, align: .Center }) { mut u =>
+        u.bare(rune.El { w: 6.0, h: 6.0, radius: 3.0, fill: ink })
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, text, hse.parts.wrapped(hse.theme.LABEL, hse.theme.DIM))
+    }
+}
+
+fn preview(mut u: rune.Ui<hse.Msg>, s: hse.State, t: hse.Texture, wide: bool, width: f32) {
+    let high: f32 = if wide { 240.0 } else { 164.0 }
+    u.el(rune.El { col: true, wide: 1.0, gap: 8.0 }) { mut u =>
+        heading(mut u, "Preview", t.target, wide)
+        let gone: bool = s.part(.Shown) is .None && !s.drawing[3]
+        u.el(rune.El { key: "texture-single-stage", wide: 1.0, h: if gone { 120.0 } else { high }, align: .Center, middle: true, radius: 5.0, clip: true, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
+            if gone { u.text("No preview", hse.parts.words(hse.theme.MONO, hse.theme.DIM)) } else { fitted(mut u, s, .Shown, width, high) }
+        }
+    }
+}
+
+const MAPS: [(str, str); 16] = [("D", "Diffuse"), ("BC", "Diffuse"), ("BaseColor", "Diffuse"), ("Albedo", "Diffuse"), ("Diffuse", "Diffuse"), ("N", "Normal"), ("Normal", "Normal"), ("R", "Roughness"), ("Roughness", "Roughness"), ("M", "Metallic"), ("Metallic", "Metallic"), ("ORM", "Material Map"), ("ARM", "Material Map"), ("MRA", "Material Map"), ("AO", "AO"), ("E", "Emissive")]
+
+fn texture_name(target: str) -> str {
+    let raw: str = if hse.text.rfind(target, "/") is .Some(i) { target[i + 1..].clone() } else { target.clone() }
+    if hse.text.cut(raw, ".") is .Some((first, _)) { raw = first.clone() }
+    let bare: str = hse.text.after(raw, "T_") ?? hse.text.after(raw, "MI_") ?? hse.text.after(raw, "M_") ?? raw.clone()
+    let words: Vec<str> = []
+    for part in std.text.split(bare, "_") { if part.len() > 0 { words.push(part.clone()) } }
+    if words.len() == 0 { return raw }
+    let map: str = ""
+    if words.len() > 1 {
+        let last: str = words[words.len() - 1].clone()
+        for (short, long) in MAPS { if last == short || last == "Emissive" && short == "E" { map = long.clone() } }
+        if map.len() > 0 { words.truncate(words.len() - 1) }
+    }
+    let name: str = std.text.join(words, " ")
+    if map.len() > 0 { "$name ($map)" } else { name }
+}
+
+test "textures read as names" {
+    for (target, name) in [("/Game/A/T_Longsword_Blade_D.T_Longsword_Blade_D", "Longsword Blade (Diffuse)"), ("/Game/A/MI_Plate_ORM.x", "Plate (Material Map)"), ("/Game/A/Fire_Emissive", "Fire (Emissive)"), ("T_D", "D"), ("Cloth", "Cloth")] { assert texture_name(target) == name }
+}

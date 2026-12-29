@@ -1,0 +1,145 @@
+namespace rune
+
+pub const AUTO: f32 = -1.0
+pub const FREE: f32 = 1000000000.0
+pub const CLEAR: Color = Color {}
+pub const NOTHING: u32 = 0xffffffff
+
+@derive(Copy, Eq)
+pub enum Side { Stretch, Start, Center, End }
+
+@derive(Copy, Eq)
+pub enum Role { None, Button, Tab, Tabs, Radio, Radios, Switch, Status, Heading, List, Item, Options, Option, Dialog, Slider, Input, Link, Text }
+
+@derive(Copy, Eq)
+pub enum Drag { None, Move, North, South, West, East, NorthWest, NorthEast, SouthWest, SouthEast }
+
+@derive(Copy, Eq)
+pub enum Enter { None, Fade, Rise, Grow }
+
+/// In points. A row unless `col`; its children stretch across it, and neither grow nor shrink unless they say so.
+pub struct El {
+    pub key: str = ""
+    pub col: bool = false
+    pub gap: f32 = 0.0
+    pub px: f32 = 0.0
+    pub py: f32 = 0.0
+    pub pl: f32 = rune.AUTO
+    pub pr: f32 = rune.AUTO
+    pub pt: f32 = rune.AUTO
+    pub pb: f32 = rune.AUTO
+    pub mt: f32 = 0.0
+    pub mb: f32 = 0.0
+    pub w: f32 = rune.AUTO
+    pub h: f32 = rune.AUTO
+    /// Its share of its parent's width and height; 0 leaves them to `w` and `h`.
+    pub wide: f32 = 0.0
+    pub tall: f32 = 0.0
+    pub min_w: f32 = rune.AUTO
+    pub min_h: f32 = rune.AUTO
+    pub max_w: f32 = rune.FREE
+    /// Its share of the room left along its parent; its content then only sets a floor.
+    pub grow: f32 = 0.0
+    pub shrink: bool = false
+    pub fit: bool = false
+    pub align: Side = rune.Side.Stretch
+    pub middle: bool = false
+    pub float: bool = false
+    /// Left, top, right, bottom.
+    pub pin: [f32; 4] = [rune.FREE, rune.FREE, rune.FREE, rune.FREE]
+    pub dx: f32 = 0.0
+    pub dy: f32 = 0.0
+
+    pub fill: Color = rune.CLEAR
+    /// Eases a change of its fill and line alone.
+    pub tint: rune.motion.Curve = rune.motion.Curve.Now
+    pub hover: Color = rune.CLEAR
+    pub press: Color = rune.CLEAR
+    /// Border widths: top, right, bottom, left. They take no room.
+    pub edge: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    pub line: Color = rune.CLEAR
+    pub line_hover: Color = rune.CLEAR
+    pub radius: f32 = 0.0
+    pub clip: bool = false
+    pub scroll: bool = false
+    pub fade: f32 = 0.0
+    /// The torch burns here.
+    pub effect: bool = false
+
+    pub role: Role = rune.Role.None
+    pub label: str = ""
+    pub help: str = ""
+    pub checked: Option<bool> = .None
+    pub focusable: bool = false
+    pub autofocus: bool = false
+    pub disabled: bool = false
+    pub quiet: bool = false
+    pub drag: Drag = rune.Drag.None
+    /// Means its press again wherever the pointer goes while it is held.
+    pub grab: bool = false
+    pub sink: f32 = 1.0
+    pub smooth: rune.motion.Curve = rune.motion.Curve.Now
+    /// Comes along the window, `smooth`, from where the element of this name last stood.
+    pub glide: str = ""
+    /// Paints what glides in it under everything else in it.
+    pub bed: bool = false
+    pub enter: Enter = rune.Enter.None
+    /// Seconds between the arrivals of its children, one after another; 0 has them all there at once.
+    pub cascade: f32 = 0.0
+    /// Light that follows the pointer across it.
+    pub glow: Color = rune.CLEAR
+    /// Light that spreads from its middle.
+    pub shine: Color = rune.CLEAR
+}
+
+pub fn ring(w: f32) -> [f32; 4] { [w, w, w, w] }
+pub fn rule(w: f32) -> [f32; 4] { [0.0, 0.0, w, 0.0] }
+
+pub struct Mark {
+    pub at: rune.layout.Span
+    pub color: Color = rune.CLEAR
+    pub under: Color = rune.CLEAR
+    pub strike: Color = rune.CLEAR
+    pub back: Color = rune.CLEAR
+    pub link: str = ""
+}
+
+pub struct Words {
+    pub style: rune.layout.Style
+    pub color: Color
+    pub lit: Color = rune.CLEAR
+    pub wrap: bool = false
+    pub align: rune.layout.Align = rune.layout.Align.Start
+    pub marks: Vec<Mark> = []
+}
+
+@derive(Copy)
+pub struct Drawing { pub path: u32, pub view: f32, pub width: f32 }
+
+enum Leaf {
+    None
+    Text { text: str, words: Words, key: u64 }
+    Icon { drawing: Drawing, color: Color, lit: Color }
+    /// What the renderer was last given for `slot`.
+    Picture { slot: u32 }
+    Field { text: str, hint: str, words: Words, faint: Color }
+    Link { mark: u64, color: Color, under: Color }
+}
+
+@derive(Copy)
+struct Memo { w: f32, h: f32, room: f32, size: (f32, f32) }
+
+pub struct Node {
+    el: El
+    leaf: Leaf
+    /// Its key's hash under its parent's, or its place among its siblings.
+    pub id: u64
+    pub parent: u32
+    pub end: u32
+    pub press: u32 = rune.NOTHING
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub w: f32 = 0.0
+    pub h: f32 = 0.0
+    memos: Vec<Memo> = []
+}

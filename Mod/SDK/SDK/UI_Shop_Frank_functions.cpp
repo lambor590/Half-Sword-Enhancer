@@ -21,10 +21,8 @@ SDK_NAMESPACE_START
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent_0_OnButtonClickedEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent_0_OnButtonClickedEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent_0_OnButtonClickedEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -35,10 +33,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -49,10 +45,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_0_K2Node_ComponentBoundEvent
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_8_OnButtonHoverEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_8_OnButtonHoverEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_8_OnButtonHoverEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -63,10 +57,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_8
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_9_OnButtonClickedEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_9_OnButtonClickedEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_9_OnButtonClickedEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -80,10 +72,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Button_K2Node_ComponentBoundEvent_9
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_5_OnListEntryInitializedDynamic__DelegateSignature(class UObject* Item, class UUserWidget* Widget)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_5_OnListEntryInitializedDynamic__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_5_OnListEntryInitializedDynamic__DelegateSignature", FnName));
 
 	Params::UI_Shop_Frank_C_BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_5_OnListEntryInitializedDynamic__DelegateSignature Parms{};
 
@@ -101,10 +91,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentB
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_6_SimpleListItemEventDynamic__DelegateSignature(class UObject* Item)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_6_SimpleListItemEventDynamic__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_6_SimpleListItemEventDynamic__DelegateSignature", FnName));
 
 	Params::UI_Shop_Frank_C_BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_6_SimpleListItemEventDynamic__DelegateSignature Parms{};
 
@@ -122,10 +110,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentB
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_7_OnItemIsHoveredChangedDynamic__DelegateSignature(class UObject* Item, bool bIsHovered)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_7_OnItemIsHoveredChangedDynamic__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_7_OnItemIsHoveredChangedDynamic__DelegateSignature", FnName));
 
 	Params::UI_Shop_Frank_C_BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentBoundEvent_7_OnItemIsHoveredChangedDynamic__DelegateSignature Parms{};
 
@@ -144,10 +130,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Player_Items_List_K2Node_ComponentB
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature(class UObject* Item, class UUserWidget* Widget)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature", FnName));
 
 	Params::UI_Shop_Frank_C_BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_1_OnListEntryInitializedDynamic__DelegateSignature Parms{};
 
@@ -165,10 +149,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentB
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_2_SimpleListItemEventDynamic__DelegateSignature(class UObject* Item)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_2_SimpleListItemEventDynamic__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_2_SimpleListItemEventDynamic__DelegateSignature", FnName));
 
 	Params::UI_Shop_Frank_C_BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_2_SimpleListItemEventDynamic__DelegateSignature Parms{};
 
@@ -186,10 +168,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentB
 
 void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_4_OnItemIsHoveredChangedDynamic__DelegateSignature(class UObject* Item, bool bIsHovered)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_4_OnItemIsHoveredChangedDynamic__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_4_OnItemIsHoveredChangedDynamic__DelegateSignature", FnName));
 
 	Params::UI_Shop_Frank_C_BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentBoundEvent_4_OnItemIsHoveredChangedDynamic__DelegateSignature Parms{};
 
@@ -207,10 +187,8 @@ void UUI_Shop_Frank_C::BndEvt__UI_Shop_Frank_Trader_Items_List_K2Node_ComponentB
 
 void UUI_Shop_Frank_C::ExecuteUbergraph_UI_Shop_Frank(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "ExecuteUbergraph_UI_Shop_Frank");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "UI_Shop_Frank_C", "ExecuteUbergraph_UI_Shop_Frank", FuncInfo);
 
 	Params::UI_Shop_Frank_C_ExecuteUbergraph_UI_Shop_Frank Parms{};
 
@@ -227,10 +205,8 @@ void UUI_Shop_Frank_C::ExecuteUbergraph_UI_Shop_Frank(int32 EntryPoint)
 
 class FText UUI_Shop_Frank_C::GetText()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "GetText");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText", FnName));
 
 	Params::UI_Shop_Frank_C_GetText Parms{};
 
@@ -247,10 +223,8 @@ class FText UUI_Shop_Frank_C::GetText()
 
 void UUI_Shop_Frank_C::PreConstruct(bool IsDesignTime)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "PreConstruct");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"PreConstruct", FnName));
 
 	Params::UI_Shop_Frank_C_PreConstruct Parms{};
 
@@ -265,10 +239,8 @@ void UUI_Shop_Frank_C::PreConstruct(bool IsDesignTime)
 
 void UUI_Shop_Frank_C::Renew_Stock_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "Renew Stock Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Renew Stock Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -283,10 +255,8 @@ void UUI_Shop_Frank_C::Renew_Stock_Event()
 
 void UUI_Shop_Frank_C::Set_Up_Trader_Item(class UObject* Item, class UObject* Widget, bool Trader)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "Set Up Trader Item");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Trader Item", FnName));
 
 	Params::UI_Shop_Frank_C_Set_Up_Trader_Item Parms{};
 
@@ -305,10 +275,8 @@ void UUI_Shop_Frank_C::Set_Up_Trader_Item(class UObject* Item, class UObject* Wi
 
 void UUI_Shop_Frank_C::Spawn_Hovered_Item(class UObject* Object)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Shop_Frank_C", "Spawn Hovered Item");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Spawn Hovered Item", FnName));
 
 	Params::UI_Shop_Frank_C_Spawn_Hovered_Item Parms{};
 

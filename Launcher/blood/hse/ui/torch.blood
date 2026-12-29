@@ -1,0 +1,169 @@
+namespace hse.torch
+
+@derive(Copy)
+pub struct Place { pub x: f32, pub y: f32, pub scale: f32, tall: f32 }
+
+fn part(x: f32, from: f32, span: f32) -> f32 { ((x - from) / span).max(0.0).min(1.0) }
+
+pub fn place(w: f32, h: f32) -> Place {
+    let grown: f32 = part(h, 620.0, 420.0).min(part(w, 480.0, 500.0)) * 0.34
+    let scale: f32 = (part(h, 468.0, 112.0) * 0.22 + 0.78).min(part(w, 360.0, 120.0) * 0.16 + 0.84) + grown
+    Place { x: w * 0.5, y: (h * 0.455).max(198.0).min(520.0), scale, tall: h }
+}
+
+/// How far the firelight reaches: the readier the game, the more it lights.
+pub fn Place.light(p: Place, reach: f32) -> f32 { (p.tall * (0.09 + 0.077 * reach)).max(52.0).min(76.0 * reach + 70.0) }
+
+fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+fn blend(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] { [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)] }
+fn times(a: [f32; 3], k: f32) -> [f32; 3] { [a[0] * k, a[1] * k, a[2] * k] }
+fn unit(x: f32) -> f32 { x.max(0.0).min(1.0) }
+fn step(from: f32, to: f32, x: f32) -> f32 {
+    let t: f32 = unit((x - from) / (to - from))
+    t * t * (3.0 - 2.0 * t)
+}
+fn hump(t: f32) -> f32 { std.f32.sin(unit(t) * std.f32.PI) }
+fn late(t: f32) -> f32 {
+    let left: f32 = 1.0 - unit(t)
+    1.0 - left * left * left
+}
+
+pub fn chance(x: f32, y: f32) -> f32 {
+    let (a, b) = ((x * 0.1031).fract(), (y * 0.1031).fract())
+    let d: f32 = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33)
+    (((a + d) + (b + d)) * (a + d)).fract()
+}
+
+struct Hues { ramp: [[f32; 3]; 5], light: [f32; 3], glint: [f32; 3], young: [f32; 3] }
+
+const AMBER: Hues = Hues { ramp: [[0.24, 0.020, 0.004], [0.78, 0.145, 0.015], [0.92, 0.440, 0.085], [1.05, 0.780, 0.280], [1.25, 1.120, 0.840]], light: [0.871, 0.462, 0.112], glint: [1.08, 0.64, 0.22], young: [1.20, 0.85, 0.32] }
+const GHOST: Hues = Hues { ramp: [[0.015, 0.055, 0.220], [0.055, 0.340, 0.780], [0.220, 0.720, 1.040], [0.580, 0.960, 1.180], [0.950, 1.160, 1.320]], light: [0.240, 0.620, 0.940], glint: [0.38, 0.78, 1.12], young: [0.88, 1.32, 1.65] }
+const GREEK: Hues = Hues { ramp: [[0.012, 0.140, 0.022], [0.045, 0.540, 0.085], [0.180, 0.920, 0.200], [0.540, 1.140, 0.360], [0.960, 1.280, 0.800]], light: [0.220, 0.820, 0.260], glint: [0.36, 1.02, 0.36], young: [0.85, 1.45, 0.58] }
+
+fn hues(f: hse.Flame) -> Hues { match f { .Amber => AMBER.clone(), .Ghost => GHOST.clone(), .Greek => GREEK.clone() } }
+
+fn Hues.at(h: Hues, heat: f32) -> [f32; 3] {
+    let c: [f32; 3] = blend(h.ramp[0], h.ramp[1], step(0.06, 0.30, heat))
+    c = blend(c, h.ramp[2], step(0.28, 0.56, heat))
+    c = blend(c, h.ramp[3], step(0.54, 0.80, heat))
+    blend(c, h.ramp[4], step(0.78, 0.98, heat))
+}
+
+/// What the air and the coals do this frame.
+@derive(Copy)
+pub struct Air {
+    pub past: f32 = 0.0
+    pub still: bool = false
+    pub draught: f32 = 0.0
+    /// Where something moves through the air, and how fast.
+    pub stir: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    pub sparks: f32 = 0.0
+    pub speed: f32 = 0.0
+}
+
+pub struct Scene {
+    pub window: [f32; 2]
+    pub dpi: f32
+    pub round: f32
+    pub top: f32
+    pub place: Place
+    pub reach: f32
+    pub time: f32
+    pub now: f64
+    pub air: Air
+}
+
+const WHOLE: u64 = 35 * 4
+
+fn put(mut b: Vec<f32>, at: u64, v: [f32; 4]) { for i in 0..4 { b[at * 4 + i] = v[i] } }
+fn ink(mut b: Vec<f32>, at: u64, c: [f32; 3], a: f32) { put(mut b, at, [c[0], c[1], c[2], a]) }
+
+fn wave(time: f32, speed: f32, start: f32) -> f32 { std.f32.sin(time * speed + start) }
+fn sure(on: bool) -> f32 { if on { 1.0 } else { 0.0 } }
+
+pub fn block(t: hse.Torch, s: Scene) -> Vec<f32> {
+    let b: Vec<f32> = std.Vec.filled(WHOLE, 0.0f32)
+    let time: f32 = s.time
+    let lit: f32 = t.lit
+    let flare: f32 = t.flare(s.now)
+    let dim: f32 = t.dim(s.now)
+    let big: f32 = s.place.scale.max(0.45)
+
+    let lean: f32 = 0.65 * wave(time, 3.1, 0.0) + 0.35 * wave(time, 6.7, 0.8)
+    let breath: f32 = 0.78 + 0.22 * wave(time, 2.2, 0.0) + 0.10 * wave(time, 5.1, 0.7)
+
+    let turned: f32 = t.turned(s.now)
+    let turning: bool = turned < 0.999 && t.flame != t.flame_was
+    let phase: f32 = t.phase(s.now)
+    let gust: f32 = t.gust(s.now)
+    let dying: bool = gust != 0.0
+    let waking: bool = !dying && phase < 0.999
+    let blown: f32 = if dying { hump(phase / 0.65) * (1.0 - 0.35 * phase) } else { 0.0 }
+    let struck: f32 = if waking { hump(phase / 0.26) } else { 0.0 }
+
+    let spark: f32 = hump((lit - 0.10) / 0.22).max(struck * 0.88)
+    let caught: f32 = late((lit - 0.10) / 0.26)
+    let surge: f32 = hump((lit - 0.12) / 0.28) * 0.26 + 0.26 * flare + (if turning { hump(turned / 0.72) * 0.24 } else { 0.0 }) + (if waking { hump((phase - 0.06) / 0.62) * 0.32 } else { 0.0 })
+    let sputter: f32 = if dying { 1.0 + 0.14 * std.f32.sin(phase * 26.0) * (1.0 - phase) } else { 1.0 }
+    let power: f32 = (caught * (1.0 + surge)).max(0.0).min(1.48) * (1.0 - dim) * sputter
+    let around: f32 = power.max(caught * (0.025 + 0.16 * blown) * dim)
+
+    let open: f32 = step(0.26, 0.50, lit)
+    let sweep: f32 = if lit >= 0.995 { 1.0 } else { std.f32.pow(unit((lit - 0.48) / 0.50), 1.28) }
+    let settle: f32 = step(0.92, 0.99, lit)
+    let (tx, ty) = (s.place.x, s.place.y + s.top)
+    let far: f32 = std.f32.hypot(tx.max(s.window[0] - tx), ty.max(s.window[1] - ty)) + 72.0
+    let core: f32 = 84.0 * big
+    let front: f32 = mix(12.0, core, open) + (far - core).max(0.0) * sweep
+
+    let light: f32 = s.place.light(s.reach)
+    let lit_r: f32 = (light * (0.34 + 0.66 * unit(open * 0.14 + sweep * 0.86))).max(82.0)
+    let coal_turn: f32 = if turning { step(0.0, 0.28, turned) } else { 1.0 }
+    let coal_flash: f32 = if turning { hump(turned / 0.40) * 0.55 } else { 0.0 }
+    let coal_gust: f32 = if dying { hump(phase) * 0.42 } else { 0.0 }
+    let pulse: f32 = unit((lit - 0.12) / 0.32)
+    let pulse_amp: f32 = if pulse > 0.005 && pulse < 0.995 { (1.0 - pulse) * step(0.0, 0.16, pulse) } else { 0.0 }
+    let melt: f32 = std.f32.pow(unit((lit - 0.16) / 0.46), 1.82)
+    let wax: f32 = 1.0 - step(0.52, 0.62, lit)
+    let wax_flick: f32 = 1.0 + 0.085 * (0.55 * wave(time, 7.3, 0.0) + 0.30 * wave(time, 13.9, 1.4) + 0.15 * wave(time, 23.7, 2.9))
+
+    let (to, was) = (hues(t.flame), hues(t.flame_was))
+    let hot: [f32; 3] = to.at(0.32)
+
+    // The wind takes the flame off the coals long before the light is gone.
+    let fuel: f32 = if t.out { power * (1.0 - phase * 4.5).max(0.0) } else { power }
+    let coals: f32 = step(0.25, 0.90, dim) * step(0.10, 0.20, lit)
+    let wind: f32 = gust * hump(phase / 0.75) * 300.0 + s.air.draught
+    let pose: f32 = if !s.air.still { 0.0 } else if t.out { 2.0 } else { 1.0 }
+
+    put(mut b, 0, [s.window[0], s.window[1], tx, ty])
+    put(mut b, 1, [s.top, dim, time, lit])
+    put(mut b, 2, [1.0 / s.dpi.max(0.5), big, 1.0 / big, s.round])
+    put(mut b, 3, [turned, phase, s.air.past, if lit < 1.0 { 0.0 } else { 100.0 }])
+    put(mut b, 4, [fuel, coals, wind, pose])
+    put(mut b, 5, s.air.stir)
+    put(mut b, 6, [s.air.sparks, s.air.speed, step(0.10, 0.24, lit), breath])
+    put(mut b, 7, [power, around, mix(1.0, 0.36, dim), 1.0 / (lit_r * 1.48)])
+    put(mut b, 8, [front, step(0.96, 0.995, lit), mix(15.0, 0.75, settle * settle), mix(-6.0, -0.75, settle * settle)])
+    put(mut b, 9, [1.0 - settle, settle, step(0.46, 0.55, lit) * (1.0 - settle), step(0.24, 0.36, lit)])
+    put(mut b, 10, [spark, step(0.10, 0.22, lit) * step(0.62, 0.38, lit), mix(18.0, 120.0, late(pulse)), pulse_amp])
+    put(mut b, 11, [sure(turning), sure(dying), sure(waking), 1.0 / (lit_r * 1.12).max(165.0)])
+    put(mut b, 12, [if turning { hump(turned) } else { 0.0 }, coal_turn, coal_gust, power.max(caught * (0.34 + coal_gust) * dim) + coal_flash])
+    put(mut b, 13, [1.0 / (36.0 * (0.65 + 0.35 * power)), 1.0 / (115.0 * (0.55 + 0.45 * power)), (tx.min(ty) / big - 8.0).max(56.0), 1.0 / std.f32.hypot(s.window[0] * 0.55, s.window[1] * 0.55).max(360.0)])
+    put(mut b, 14, [melt, wax, wax_flick, lean * 0.075])
+    put(mut b, 15, [mix(-0.32, 1.56, std.f32.pow(melt, 0.94)), step(0.09, 0.25, lit) * (1.0 - step(0.38, 0.52, lit)), step(0.02, 0.18, melt) * wax, step(0.10, 0.28, lit) * (1.0 - melt * 0.52) * wax_flick * wax])
+    ink(mut b, 16, to.light, 0.84 + 0.16 * wave(time, 2.2, 0.0) + 0.07 * wave(time, 5.1, 0.7))
+    ink(mut b, 17, to.glint, 0.0)
+    ink(mut b, 18, was.light, 0.0)
+    ink(mut b, 19, was.glint, 0.0)
+    ink(mut b, 20, to.at(0.28), 0.0)
+    ink(mut b, 21, if turning { blend(was.at(0.32), hot, coal_turn) } else { hot }, 0.0)
+    ink(mut b, 22, to.at(0.46), 0.0)
+    ink(mut b, 23, was.at(0.46), 0.0)
+    ink(mut b, 24, blend([1.40, 1.08, 0.56], times(to.young, 1.15), if waking { 0.65 } else { 0.0 }), 0.0)
+    for i in 0..5 {
+        ink(mut b, 25 + i, to.ramp[i], 0.0)
+        ink(mut b, 30 + i, was.ramp[i], 0.0)
+    }
+    b
+}

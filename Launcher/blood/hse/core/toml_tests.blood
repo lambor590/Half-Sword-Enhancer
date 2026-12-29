@@ -1,0 +1,12 @@
+namespace hse.toml
+
+test "what the launchers write is read back" {
+    let odd: str = "C:\\Half \"Sword\"\n\té"
+    let .Some(t) = read("# hi\r\na = ${quoted(odd)} # end\nb = 'C:\\x'\nn = -12\non = true\nroles = [\n  \"x\",\n  'y',\n]\nu = \"\\u00e9\"\n\n[[p]]\nid = \"1\"\n[[p]]\nid = \"2\"\n[w]\nx = 5") else { assert false; return }
+    assert t.text("", "a") == odd && t.text("", "b") == "C:\\x" && t.whole("", "n") == -12 && t.flag("", "on", false) && t.list("", "roles") == ["x", "y"] && t.text("", "u") == "é"
+    assert t.many("p") == 2 && t.text("p#1", "id") == "2" && t.whole("w", "x") == 5 && t.has("w") && !t.has("z")
+}
+
+test "broken files aren't half read" {
+    for bad in ["a = [", "a", "a = \"x", "[t", "a = 1 b = 2", "a = \"\\q\"", "= 1"] { assert read(bad) is .None }
+}

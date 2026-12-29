@@ -1,7 +1,10 @@
+#include <algorithm>
 #include <bit>
+#include <utility>
 #include "Render/Renderer.h"
 #include "MemoryUtils.h"
 #include "Gui.h"
+#include "Utils/LauncherRemote.h"
 
 using namespace Microsoft::WRL;
 
@@ -50,6 +53,43 @@ namespace {
         VirtualProtect(entry, sizeof(*entry), oldProtection, &unused);
     }
 
+    // Overlays such as Steam's inline-hook whatever Present the vtable holds each time a swap chain is created, but
+    // keep a single original. Once HSE's function is in the vtable they hook both it and DXGI's, so forwarding to DXGI
+    // comes back here and never ends. A nested call for the same swap chain is that loop.
+    class NestedCall {
+    public:
+        NestedCall(IDXGISwapChain*& active, IDXGISwapChain* swapChain) noexcept
+            : active(active), outer(std::exchange(active, swapChain)), nested(outer == swapChain) {}
+        ~NestedCall() { active = outer; }
+        NestedCall(const NestedCall&) = delete;
+        NestedCall& operator=(const NestedCall&) = delete;
+
+        explicit operator bool() const noexcept { return nested; }
+
+    private:
+        IDXGISwapChain*& active;
+        IDXGISwapChain* outer;
+        bool nested;
+    };
+
+    thread_local IDXGISwapChain* presenting = nullptr;
+    thread_local IDXGISwapChain* resizing = nullptr;
+
+    template <typename Function> Function CreateDirectEntry(Function original) {
+        return std::bit_cast<Function>(MemoryUtils::CreateUnhookedEntry(std::bit_cast<uintptr_t>(original)));
+    }
+
+    template <typename Function> void DestroyDirectEntry(Function& entry) noexcept {
+        MemoryUtils::DestroyUnhookedEntry(std::bit_cast<uintptr_t>(std::exchange(entry, nullptr)));
+    }
+
+    [[nodiscard]] bool IsUnrealWindow(HWND window) noexcept {
+        constexpr std::wstring_view UNREAL_WINDOW_CLASS = L"UnrealWindow";
+        wchar_t className[UNREAL_WINDOW_CLASS.size() + 2]{};
+        const int length = GetClassNameW(window, className, static_cast<int>(std::size(className)));
+        return std::wstring_view(className, length > 0 ? static_cast<std::size_t>(length) : 0) == UNREAL_WINDOW_CLASS;
+    }
+
     struct D3D11OutputStateGuard {
         ID3D11DeviceContext* context = nullptr;
         ID3D11RenderTargetView* renderTargets[D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT] = {};
@@ -87,6 +127,9 @@ namespace {
 HRESULT __fastcall HookOnPresent(IDXGISwapChain* pThis, UINT syncInterval, UINT flags) noexcept {
     auto& renderer = *g_Renderer;
     const Renderer::CallbackLease callback{renderer};
+    const NestedCall nested(presenting, pThis);
+    if (nested) return renderer.directPresent ? renderer.directPresent(pThis, syncInterval, flags) : S_OK;
+
     if (callback.DispatchHooks()) renderer.OnPresent(pThis, flags);
     const auto original = renderer.originalPresent;
     return original ? original(pThis, syncInterval, flags) : E_FAIL;
@@ -97,10 +140,16 @@ HRESULT __fastcall HookOnResizeBuffers(
 ) noexcept {
     auto& renderer = *g_Renderer;
     const Renderer::CallbackLease callback{renderer};
-    if (callback.DispatchHooks()) renderer.BeforeResizeBuffers();
+    const NestedCall nested(resizing, pThis);
+    if (nested) {
+        const auto direct = renderer.directResizeBuffers;
+        return direct ? direct(pThis, bufferCount, width, height, newFormat, swapChainFlags) : E_FAIL;
+    }
+
+    const bool overlayResized = callback.DispatchHooks() && renderer.BeforeResizeBuffers(pThis);
     const auto original = renderer.originalResizeBuffers;
     const HRESULT result = original ? original(pThis, bufferCount, width, height, newFormat, swapChainFlags) : E_FAIL;
-    if (callback.DispatchHooks()) renderer.AfterResizeBuffers(result);
+    if (overlayResized) renderer.AfterResizeBuffers(result);
     return result;
 }
 
@@ -110,16 +159,25 @@ HRESULT __fastcall HookOnResizeBuffers1(
 ) noexcept {
     auto& renderer = *g_Renderer;
     const Renderer::CallbackLease callback{renderer};
-    if (callback.DispatchHooks()) renderer.BeforeResizeBuffers();
+    const NestedCall nested(resizing, pThis);
+    if (nested) {
+        const auto direct = renderer.directResizeBuffers1;
+        return direct ? direct(
+                            pThis, bufferCount, width, height, newFormat, swapChainFlags, creationNodeMask, presentQueue
+                        )
+                      : E_FAIL;
+    }
+
+    const bool overlayResized = callback.DispatchHooks() && renderer.BeforeResizeBuffers(pThis);
     const auto original = renderer.originalResizeBuffers1;
     const HRESULT result =
         original
             ? original(pThis, bufferCount, width, height, newFormat, swapChainFlags, creationNodeMask, presentQueue)
             : E_FAIL;
     if (callback.DispatchHooks() && SUCCEEDED(result) && presentQueue && bufferCount > 0) {
-        renderer.CaptureCommandQueue(presentQueue[0]);
+        renderer.RememberSwapChainQueue(pThis, presentQueue[0]);
     }
-    if (callback.DispatchHooks()) renderer.AfterResizeBuffers(result);
+    if (overlayResized) renderer.AfterResizeBuffers(result);
     return result;
 }
 
@@ -132,7 +190,8 @@ HRESULT __fastcall HookOnCreateSwapChain(
         renderer.createSwapChainReturnAddress ? renderer.createSwapChainReturnAddress : renderer.createSwapChainAddress
     );
     const HRESULT result = original ? original(pThis, pDevice, pDesc, ppSwapChain) : E_FAIL;
-    if (callback.DispatchHooks() && SUCCEEDED(result)) renderer.CaptureCommandQueue(pDevice);
+    if (callback.DispatchHooks() && SUCCEEDED(result) && ppSwapChain)
+        renderer.RememberSwapChainQueue(*ppSwapChain, pDevice);
     return result;
 }
 
@@ -149,7 +208,8 @@ HRESULT __fastcall HookOnCreateSwapChainForHwnd(
     );
     const HRESULT result =
         original ? original(pThis, pDevice, hWnd, pDesc, pFullscreenDesc, pRestrictToOutput, ppSwapChain) : E_FAIL;
-    if (callback.DispatchHooks() && SUCCEEDED(result)) renderer.CaptureCommandQueue(pDevice);
+    if (callback.DispatchHooks() && SUCCEEDED(result) && ppSwapChain)
+        renderer.RememberSwapChainQueue(*ppSwapChain, pDevice);
     return result;
 }
 
@@ -303,19 +363,27 @@ void Renderer::OnPresent(IDXGISwapChain* pThis, UINT flags) noexcept {
         if (flags & DXGI_PRESENT_TEST) [[unlikely]]
             return;
 
-        if (swapChain.Get() && pThis != swapChain.Get()) [[unlikely]] {
-            logger.Log("Swap chain changed, recreating overlay resources");
-            ReleaseD3DResourcesForResize();
+        if (pThis != swapChain.Get()) [[unlikely]] {
+            if (!IsOverlaySwapChain(pThis)) return;
+            if (swapChain.Get()) {
+                logger.Log("Swap chain changed, recreating overlay resources");
+                ReleaseD3DResourcesForResize();
+            }
         }
 
         if (state.needsInit) [[unlikely]] {
-            if (!InitD3DResources(pThis)) [[unlikely]]
+            const ULONGLONG nowMs = GetTickCount64();
+            if (nowMs < state.initRetryAtMs) return;
+            if (!InitD3DResources(pThis)) [[unlikely]] {
+                state.initRetryAtMs = nowMs + 1000;
                 return;
+            }
             state.needsInit = false;
         }
 
         if (!state.imguiRendererReady) [[unlikely]]
             return;
+        LauncherRemote::Pump();
         if (!Gui::NeedsRendering()) [[likely]]
             return;
 
@@ -326,52 +394,60 @@ void Renderer::OnPresent(IDXGISwapChain* pThis, UINT flags) noexcept {
     } catch (...) {
         state.needsInit = true;
         ReleaseD3DResourcesForResize();
+        ReleaseImGuiRenderer();
     }
 }
 
-bool Renderer::CaptureCommandQueue(ID3D12CommandQueue* newQueue) noexcept {
-    if (!newQueue) [[unlikely]]
-        return false;
+bool Renderer::IsOverlaySwapChain(IDXGISwapChain* candidate) noexcept {
+    if (candidate == ignoredSwapChain.load(std::memory_order_relaxed)) return false;
 
-    const D3D12_COMMAND_QUEUE_DESC desc = newQueue->GetDesc();
-    if (desc.Type != D3D12_COMMAND_LIST_TYPE_DIRECT) return false;
-
-    ComPtr<ID3D12Device> queueDevice;
-    if (FAILED(newQueue->GetDevice(IID_PPV_ARGS(&queueDevice))) ||
-        (d3d12Device.Get() && queueDevice.Get() != d3d12Device.Get())) {
-        if (!state.dx12QueueMismatchLogged) {
-            logger.Log("D3D12 command queue ignored: device mismatch");
-            state.dx12QueueMismatchLogged = true;
-        }
-        return false;
-    }
-
-    if (commandQueue.Get() == newQueue) [[likely]]
-        return false;
-
-    commandQueue = newQueue;
-    state.dx12QueueMismatchLogged = false;
-    state.dx12QueueMissingLogged = false;
-    return true;
+    // Slate popups such as notifications present their own swap chains every frame; following them would rebuild
+    // the overlay twice per frame. Other in-process windows, such as the UE4SS GUI console, share the hooked DXGI
+    // vtable and must never own the overlay.
+    DXGI_SWAP_CHAIN_DESC desc{};
+    const bool knownWindow = windowHandle && IsWindow(windowHandle);
+    const bool overlayWindow =
+        SUCCEEDED(candidate->GetDesc(&desc)) &&
+        (knownWindow ? desc.OutputWindow == windowHandle : IsUnrealWindow(desc.OutputWindow));
+    if (!overlayWindow) ignoredSwapChain.store(candidate, std::memory_order_relaxed);
+    return overlayWindow;
 }
 
-bool Renderer::CaptureCommandQueue(IUnknown* queueCandidate) noexcept {
-    if (!queueCandidate) return false;
+void Renderer::RememberSwapChainQueue(IDXGISwapChain* owner, IUnknown* queueCandidate) noexcept {
+    // A new swap chain can reuse the address of an ignored one.
+    if (owner && owner == ignoredSwapChain.load(std::memory_order_relaxed))
+        ignoredSwapChain.store(nullptr, std::memory_order_relaxed);
 
-    ComPtr<ID3D12CommandQueue> newQueue;
-    if (FAILED(queueCandidate->QueryInterface(IID_PPV_ARGS(&newQueue)))) return false;
-    return CaptureCommandQueue(newQueue.Get());
+    ComPtr<ID3D12CommandQueue> queue;
+    if (!owner || !queueCandidate || FAILED(queueCandidate->QueryInterface(IID_PPV_ARGS(&queue))) ||
+        queue->GetDesc().Type != D3D12_COMMAND_LIST_TYPE_DIRECT)
+        return;
+
+    const std::scoped_lock lock(swapChainQueueMutex);
+    auto slot = std::ranges::find(swapChainQueues, owner, &SwapChainQueue::swapChain);
+    if (slot == swapChainQueues.end()) slot = std::ranges::min_element(swapChainQueues, {}, &SwapChainQueue::sequence);
+    *slot = {owner, std::move(queue), ++swapChainQueueSequence};
 }
 
-void Renderer::BeforeResizeBuffers() noexcept {
+ComPtr<ID3D12CommandQueue> Renderer::FindSwapChainQueue(IDXGISwapChain* owner) noexcept {
+    const std::scoped_lock lock(swapChainQueueMutex);
+    const auto match = std::ranges::find(swapChainQueues, owner, &SwapChainQueue::swapChain);
+    if (match != swapChainQueues.end()) return match->queue;
+    return std::ranges::max_element(swapChainQueues, {}, &SwapChainQueue::sequence)->queue;
+}
+
+bool Renderer::BeforeResizeBuffers(IDXGISwapChain* resized) noexcept {
+    if (!resized || resized != overlaySwapChain.load(std::memory_order_acquire)) return false;
     state.inResize = true;
 
     ReleaseD3DResourcesForResize();
+    return true;
 }
 
 void Renderer::AfterResizeBuffers(HRESULT result) noexcept {
     state.inResize = false;
     state.needsInit = true;
+    state.initRetryAtMs = 0;
 
     if (FAILED(result)) [[unlikely]] {
         logger.Log("ResizeBuffers failed: 0x%08X", result);
@@ -490,6 +566,7 @@ bool Renderer::InitOrReinitImGui() noexcept {
         bool rendererReady = false;
         if (state.backend == RenderBackend::D3D11) {
             rendererReady = ImGui_ImplDX11_Init(d3d11Device.Get(), d3d11Context.Get());
+            if (rendererReady) imguiD3D11Device = d3d11Device.Get();
         } else {
             ImGui_ImplDX12_InitInfo initInfo{};
             initInfo.Device = d3d12Device.Get();
@@ -504,6 +581,7 @@ bool Renderer::InitOrReinitImGui() noexcept {
             if (rendererReady) {
                 imguiD3D12RenderTargetFormat = d3d12RenderTargetFormat;
                 imguiD3D12BufferCount = state.bufferCount;
+                imguiD3D12CommandQueue = commandQueue.Get();
             }
         }
         if (!rendererReady) [[unlikely]] {
@@ -579,15 +657,15 @@ void Renderer::ReleaseRenderTargets() noexcept {
     d3d12FrameTargets.clear();
     d3d12RtvHeap.Reset();
     d3d12SkipLogCount = 0;
-    state.dx12QueueMismatchLogged = false;
 }
 
 bool Renderer::InitD3DResources(IDXGISwapChain* sc) {
     swapChain = sc;
+    overlaySwapChain.store(sc, std::memory_order_release);
 
     ComPtr<ID3D11Device> newD3D11Device;
     if (SUCCEEDED(sc->GetDevice(IID_PPV_ARGS(&newD3D11Device)))) [[likely]] {
-        d3d11Device = newD3D11Device;
+        d3d11Device = std::move(newD3D11Device);
         state.backend = RenderBackend::D3D11;
         return InitD3D11();
     }
@@ -599,7 +677,7 @@ bool Renderer::InitD3DResources(IDXGISwapChain* sc) {
             ReleaseImGuiRenderer();
             d3d12SrvHeap.Reset();
         }
-        d3d12Device = newD3D12Device;
+        d3d12Device = std::move(newD3D12Device);
         state.backend = RenderBackend::D3D12;
         return InitD3D12();
     }
@@ -624,19 +702,18 @@ bool Renderer::InitD3D11() {
         return false;
     }
 
+    if (state.imguiRendererReady && imguiD3D11Device != d3d11Device.Get()) ReleaseImGuiRenderer();
     if (!InitOrReinitImGui()) [[unlikely]]
         return false;
     return true;
 }
 
 bool Renderer::InitD3D12() {
-    if (commandQueue.Get()) {
-        ComPtr<ID3D12Device> queueDevice;
-        if (FAILED(commandQueue->GetDevice(IID_PPV_ARGS(&queueDevice))) || queueDevice.Get() != d3d12Device.Get()) {
-            logger.Log("D3D12 command queue reset: device changed");
-            commandQueue.Reset();
-            state.dx12QueueMismatchLogged = false;
-        }
+    commandQueue = FindSwapChainQueue(swapChain.Get());
+    ComPtr<ID3D12Device> queueDevice;
+    if (commandQueue.Get() &&
+        (FAILED(commandQueue->GetDevice(IID_PPV_ARGS(&queueDevice))) || queueDevice.Get() != d3d12Device.Get())) {
+        commandQueue.Reset();
     }
 
     if (!commandQueue.Get()) {
@@ -646,6 +723,7 @@ bool Renderer::InitD3D12() {
         }
         return false;
     }
+    state.dx12QueueMissingLogged = false;
 
     if (!fence.Get() && FAILED(d3d12Device->CreateFence(fenceValue, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))))
         [[unlikely]] {
@@ -679,7 +757,8 @@ bool Renderer::InitD3D12() {
     d3d12RenderTargetFormat = desc.BufferDesc.Format;
     const bool imguiBackendNeedsReset =
         state.imguiRendererReady &&
-        (imguiD3D12RenderTargetFormat != d3d12RenderTargetFormat || imguiD3D12BufferCount != state.bufferCount);
+        (imguiD3D12RenderTargetFormat != d3d12RenderTargetFormat || imguiD3D12BufferCount != state.bufferCount ||
+         imguiD3D12CommandQueue != commandQueue.Get());
     if (imguiBackendNeedsReset) ReleaseImGuiRenderer();
 
     if (!d3d12SrvHeap.Get() && !CreateD3D12SrvHeap()) [[unlikely]] {
@@ -739,6 +818,7 @@ void Renderer::ReleaseGraphicsResources() noexcept {
     d3d12SrvHeap.Reset();
     imguiD3D12RenderTargetFormat = DXGI_FORMAT_UNKNOWN;
     imguiD3D12BufferCount = 0;
+    imguiD3D12CommandQueue = nullptr;
     fence.Reset();
     if (fenceEvent) {
         CloseHandle(fenceEvent);
@@ -747,15 +827,10 @@ void Renderer::ReleaseGraphicsResources() noexcept {
 }
 
 void Renderer::ReleaseD3DResourcesForResize() noexcept {
+    // ImGui's pipeline and textures do not reference the back buffers, so they survive resizes; Init* resets them
+    // only when the device, format, buffer count or queue changes.
     const RenderBackend backend = state.backend;
     if (backend == RenderBackend::D3D12) SignalAndWait();
-
-    if (state.imguiRendererReady && backend == RenderBackend::D3D12) {
-        ImGui_ImplDX12_InvalidateDeviceObjects();
-    } else if (state.imguiRendererReady) {
-        ReleaseImGuiRenderer();
-    }
-
     if (backend == RenderBackend::D3D11) ReleaseContextState();
 
     ReleaseRenderTargets();
@@ -767,6 +842,7 @@ void Renderer::ReleaseD3DResourcesForResize() noexcept {
 
     swapChain.Reset();
     swapChain3.Reset();
+    overlaySwapChain.store(nullptr, std::memory_order_release);
 
     state.backend = RenderBackend::Unknown;
     state.bufferCount = 0;
@@ -780,8 +856,10 @@ void Renderer::ReleaseImGuiRenderer() noexcept {
         ImGui_ImplDX12_Shutdown();
         imguiD3D12RenderTargetFormat = DXGI_FORMAT_UNKNOWN;
         imguiD3D12BufferCount = 0;
+        imguiD3D12CommandQueue = nullptr;
     } else {
         ImGui_ImplDX11_Shutdown();
+        imguiD3D11Device = nullptr;
     }
     state.imguiRendererReady = false;
     state.imguiBackend = RenderBackend::Unknown;
@@ -841,11 +919,18 @@ void Renderer::Cleanup() noexcept {
     originalResizeBuffers = nullptr;
     resizeBuffers1VtableEntry = nullptr;
     originalResizeBuffers1 = nullptr;
+    DestroyDirectEntry(directPresent);
+    DestroyDirectEntry(directResizeBuffers);
+    DestroyDirectEntry(directResizeBuffers1);
     swapChainHooked = false;
     createSwapChainAddress = 0;
     createSwapChainForHwndAddress = 0;
 
     ReleaseGraphicsResources();
+    {
+        const std::scoped_lock queueLock(swapChainQueueMutex);
+        swapChainQueues = {};
+    }
 
     if (state.imguiContextReady) [[likely]] {
         Gui::Get().Shutdown();
@@ -940,6 +1025,9 @@ bool Renderer::HookSwapChain(IDXGISwapChain* dummySwapChain) {
         }
     }
 
+    directPresent = CreateDirectEntry(originalPresent);
+    directResizeBuffers = CreateDirectEntry(originalResizeBuffers);
+    directResizeBuffers1 = CreateDirectEntry(originalResizeBuffers1);
     return true;
 }
 

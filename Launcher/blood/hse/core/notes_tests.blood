@@ -1,0 +1,26 @@
+namespace hse.notes
+
+test "blocks of a release's notes" {
+    let all: std.Vec<Block> = parse("<!-- hidden -->\n## Highlights ##\n\n- First **item**\n  - Nested `code`\n1. Ordered step\n\n> Forged\n> note\n> \n\n> [!EXPERIMENT] Try it\n\n```ini\nkey=1\n```\n\n---\n\nFinal paragraph\ncontinues here.")
+    assert all.len() == 9
+    assert all[0] == .Heading { level: 2, text: Rich { text: "Highlights" } }
+    assert all[1] == .Item { depth: 0, number: "", text: Rich { text: "First item", spans: [(6, 10, .Bold)] }, experiment: false }
+    assert all[2] is .Item { depth, .. } && depth == 1
+    assert all[3] is .Item { number, .. } && number == "1"
+    assert all[4] is .Quote { text } && text.text.trim() == "Forged note"
+    assert all[5] == .Experiment { text: Rich { text: "Try it" } }
+    assert all[6] == .Code { lang: "ini", code: "key=1" }
+    assert all[7] == .Rule && all[8] == .Plain { text: Rich { text: "Final paragraph continues here." } }
+}
+
+test "text set differently" {
+    let r: Rich = rich("Use **Anvil** with *smooth* `winmm.dll`, ~~old~~, \\*a* and [Docs](https://example.com/docs) or https://b.example/x.")
+    assert r.text == "Use Anvil with smooth \u{202f}winmm.dll\u{202f}, old, *a* and Docs or https://b.example/x."
+    let want: std.Vec<(str, Style)> = [("Anvil", .Bold), ("smooth", .Italic), ("winmm.dll", .Code), ("old", .Strike), ("Docs", .Link { url: "https://example.com/docs" }), ("https://b.example/x", .Link { url: "https://b.example/x" })]
+    assert r.spans.len() == want.len()
+    for i in 0..want.len() { assert r.text[r.spans[i].0..r.spans[i].1] == want[i].0 && r.spans[i].2 == want[i].1 }
+}
+
+test "titles lose what the tag already says" {
+    for (name, left) in [("Half Sword Enhancer v1.2.0 — The Anvil", "The Anvil"), ("v1.2.0", ""), ("HSE 1.2.0", ""), ("Winter", "Winter")] { assert title(name, "v1.2.0") == left }
+}

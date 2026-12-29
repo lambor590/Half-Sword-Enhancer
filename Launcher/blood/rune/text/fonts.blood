@@ -1,0 +1,50 @@
+namespace rune.fonts
+
+@derive(Copy, Eq)
+pub enum Family { Sans, Mono, Serif }
+
+struct Stack { family: Family, weight: u32, italic: bool, fonts: Vec<u32> }
+
+/// Installed fonts by name, best first. Those of `sans` stand in for the others.
+pub struct Fonts {
+    pub sans: Vec<str>
+    pub serif: Vec<str> = []
+    pub mono: Vec<str> = []
+    stacks: Vec<Stack> = []
+}
+
+fn Fonts.stack(mut f: Fonts, family: Family, weight: u32, italic: bool) -> u64 needs { rune.Win } {
+    for i in 0..f.stacks.len() {
+        if f.stacks[i].family == family && f.stacks[i].weight == weight && f.stacks[i].italic == italic { return i }
+    }
+    let names: Vec<str> = match family { .Sans => [], .Mono => f.mono.clone(), .Serif => f.serif.clone() }
+    for name in f.sans { names.push(name.clone()) }
+    let fonts: Vec<u32> = []
+    for name in names {
+        let wide: Vec<u16> = std.utf16.utf8_to_utf16(name)
+        wide.push(0)
+        let font: u32 = rune.Win.rn_font_family(wide, weight, if italic { 1 } else { 0 })
+        if font != 0 { fonts.push(font) }
+    }
+    f.stacks.push(Stack { family, weight, italic, fonts: move fonts })
+    f.stacks.len() - 1
+}
+
+pub fn Fonts.primary(mut f: Fonts, family: Family, weight: u32, italic: bool) -> u32 needs { rune.Win } {
+    let i: u64 = f.stack(family, weight, italic)
+    if f.stacks[i].fonts.len() > 0 { f.stacks[i].fonts[0] } else { 0 }
+}
+
+pub fn Fonts.covering(mut f: Fonts, family: Family, weight: u32, italic: bool, code: u32, rest: [u16]) -> u32 needs { rune.Win } {
+    let i: u64 = f.stack(family, weight, italic)
+    for font in f.stacks[i].fonts { if rune.Win.rn_font_covers(font, code) != 0 { return font } }
+    let font: u32 = rune.Win.rn_font_fallback(rest, weight, if italic { 1 } else { 0 })
+    if font != 0 { font } else { f.primary(family, weight, italic) }
+}
+
+/// How far a line of `font` reaches above and below its baseline, in whole pixels.
+pub fn reach(font: u32, size: f32) -> (f32, f32) needs { rune.Win } {
+    let (up, down): (f32, f32) = (0.0, 0.0)
+    rune.Win.rn_font_reach(font, size, mut up, mut down)
+    (up.round(), down.round())
+}

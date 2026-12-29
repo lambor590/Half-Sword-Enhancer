@@ -1,0 +1,77 @@
+/// On Linux everything goes through Wine, which has all of the PC in its drive Z.
+namespace hse.linux
+
+/// The game Steam opened this one for. Each has a Windows of its own, and only in there can the mod be reached.
+@derive(Eq)
+pub struct Host { pub within: Option<hse.Edition> = .None, pub steam: str = "", pub wine: str = "", prefix: str = "" }
+
+const STEAMS: [str; 5] = [".local\\share\\Steam", ".steam\\steam", ".var\\app\\com.valvesoftware.Steam\\.local\\share\\Steam", ".var\\app\\com.valvesoftware.Steam\\data\\Steam", "snap\\steam\\common\\.local\\share\\Steam"]
+
+pub fn drive(path: str) -> str {
+    let p: str = hse.steam.tidy(path)
+    if p.starts_with("\\") && !p.starts_with("\\\\") { "Z:$p" } else { p }
+}
+
+fn var(name: str) -> str needs { std.sys.Env } { std.sys.Env.var_non_empty(name) ?? "" }
+
+/// Wine's own come as `\??\unix\home\ann`, or as `\??\Z:\home\ann` where there is a Z.
+fn own(name: str) -> str needs { std.sys.Env } {
+    let .Some(at) = hse.text.after(var(name), "\\??\\") else { return "" }
+    drive(hse.text.after(at, "unix") ?? at)
+}
+
+fn Host.read(wine: str) -> Host needs { std.sys.Env, std.sys.Fs } {
+    let h: Host = Host { wine: wine.clone(), prefix: own("WINECONFIGDIR") }
+    for e in hse.EDITIONS { if var("SteamAppId") == e.app() { h.within = .Some(e) } }
+    let places: Vec<str> = [drive(var("STEAM_COMPAT_CLIENT_INSTALL_PATH"))]
+    let home: str = own("WINEHOMEDIR")
+    if home.len() > 0 { for inside in STEAMS { places.push(hse.files.join(home, inside)) } }
+    for at in places { if h.steam.len() == 0 && hse.files.is_file(hse.files.join(at, hse.steam.SHELVES)) { h.steam = at.clone() } }
+    h
+}
+
+pub fn paths(wine: str) -> hse.Paths needs { std.sys.Env, std.sys.Fs } {
+    let h: Host = Host.read(wine)
+    let p: hse.Paths = hse.Paths.system()
+    if h.within is .None {
+        for shelf in hse.steam.shelves(h.steam) {
+            let theirs: str = hse.files.join(shelf, "steamapps\\compatdata\\${hse.Edition.Full.app()}\\pfx\\drive_c\\users\\steamuser\\AppData\\Local")
+            if hse.files.is_dir(theirs) { p.root = hse.files.join(theirs, hse.APP_FOLDER) }
+        }
+    }
+    p.linux = .Some(h)
+    p
+}
+
+/// As the rest of Linux knows it.
+pub fn Host.native(h: Host, path: str) -> str {
+    let p: str = if hse.text.after(path, "C:\\") is .Some(inside) { hse.files.join(h.prefix, "drive_c\\$inside") } else { path.clone() }
+    (hse.text.after(p, "Z:") ?? p).replace("\\", "/")
+}
+
+pub fn Host.text(h: Host) -> str { "${h.wine}, ${if h.within is .Some(e) { "opened by Steam for ${e.title()}" } else { "not opened by Steam" }}, Steam ${if h.steam.len() > 0 { "found" } else { "not found" }}" }
+
+/// Without this the window would stay empty, and nobody could tell why.
+pub fn Host.blind(h: Host, p: hse.Paths, error: u32) needs { hse.Os, std.sys.Fs, std.sys.Clock } {
+    let what: str = "Direct3D 11 didn't start (0x${std.text.to_hex([(error >> 24).to_u8(), ((error >> 16) & 0xff).to_u8(), ((error >> 8) & 0xff).to_u8(), (error & 0xff).to_u8()])})"
+    hse.log.add(p, .Error, "$what on ${h.text()}")
+    let _ = hse.Os.MessageBoxW(0, hse.wide("$what.\n\n${if h.within is .None { "Open HSE from Steam, with Proton." } else { "Try another version of Proton." }}\n\nIf it still fails, send us this file on Discord:\n${h.native(p.log())}"), hse.wide("Half Sword Enhancer"), 0x10)
+}
+
+/// The explorer of Wine would keep the prefix, and with it the game in Steam, going for as long as it is open.
+pub fn show(p: hse.Paths, what: str) -> bool needs { hse.Os } { if p.linux is .Some(_) { hse.process.open("winebrowser.exe", "\"$what\"", "", false) } else { hse.process.open(what, "", "", false) } }
+
+/// Steam doesn't open a game while something else runs in its prefix, so from in there it is up to us.
+pub fn Host.play(h: Host, e: hse.Edition, bin: str) -> str needs { hse.Os, std.sys.Fs } fails { hse.Trouble } {
+    if h.within != .Some(e) {
+        if !hse.process.open("winebrowser.exe", "steam://rungameid/${e.app()}", "", false) { fail hse.Trouble { text: "Couldn't open Steam." } }
+        return "${e.title()}, through Steam"
+    }
+    // Wine prefers its own DLLs to those beside the game, which are what loads the mod.
+    for dll in ["winmm", "dwmapi"] { let _ = hse.registry.put("Software\\Wine\\AppDefaults\\${hse.GAME_EXE}\\DllOverrides", dll, "native,builtin") }
+    let root: str = hse.files.parent(hse.files.parent(hse.files.parent(bin)))
+    let exe: str = hse.files.join(root, "HalfSwordUE5.exe")
+    if !hse.files.is_file(exe) { exe = hse.files.join(bin, hse.GAME_EXE) }
+    if !hse.process.open(exe, "", hse.files.parent(exe), false) { fail hse.Trouble { text: "Couldn't open the game." } }
+    exe
+}

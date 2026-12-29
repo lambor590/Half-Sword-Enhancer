@@ -129,7 +129,9 @@ namespace {
             for (auto* willie : *candidates)
                 visit(willie);
         } else {
-            ActorUtils::ForEachWillie(world, player, visit);
+            ActorUtils::ForEachWillie(world, player, [&](SDK::AWillie_BP_C* willie) {
+                if (!willie->DED) visit(willie);
+            });
         }
         if (nearest) {
             func(nearest, ActorUtils::GetAIController(nearest));
@@ -538,7 +540,10 @@ void AIDirector::ApplyDirective(const RuntimeContextSnapshot& runtime, bool trig
     targetsBuffer.clear();
     enemiesBuffer.clear();
     williesBuffer.clear();
-    ActorUtils::ForEachWillie(runtime.world, runtime.player, [this](auto* willie) { williesBuffer.push_back(willie); });
+    // Whoever dies in the scene keeps their place in it, so the others keep their roles.
+    ActorUtils::ForEachWillie(runtime.world, runtime.player, [this](auto* willie) {
+        if (!willie->DED || originalStates.contains(willie)) williesBuffer.push_back(willie);
+    });
     const auto forEachTarget = [&](auto&& action) {
         return ForEachTarget(runtime, selectedQuery, action, &williesBuffer);
     };
@@ -909,7 +914,9 @@ void AIDirector::SetTarget(const RuntimeContextSnapshot& runtime, TargetFilter q
     if (mode == TargetMode::NearestNpc) {
         ActorUtils::ForEachWillieInRadius(
             runtime.world, runtime.player, GameConstants::MAX_DISTANCE,
-            [&](SDK::AWillie_BP_C* willie) { targetsBuffer.push_back(willie); }
+            [&](SDK::AWillie_BP_C* willie) {
+                if (!willie->DED) targetsBuffer.push_back(willie);
+            }
         );
     }
 

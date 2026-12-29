@@ -1,0 +1,231 @@
+namespace hse.armory
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let none: Vec<hse.Preset> = []
+    let all: Vec<hse.Preset> = s.presets.clone() ?? none
+    let shown: Vec<u64> = s.shown_presets()
+    let code: str = s.text(.Code)
+    let wrong: bool = code.trim().len() > 0 && hse.share_code(code) is .None
+    header(mut u, s, shown.len())
+    u.el(rune.El { col: true, wide: 1.0, gap: 4.0 }) { mut u =>
+        import_bar(mut u, s, code.trim().len() == 0, wrong)
+        if wrong { u.text("Starts with HSE1-W- or HSE1-A-", hse.parts.words(hse.theme.LABEL, hse.theme.BRASS)) }
+    }
+    if s.dropping { hse.parts.drop_here(mut u, "Drop to import") }
+    filters(mut u, s, all)
+    u.el(rune.El { key: "armory-body", wide: 1.0, grow: 1.0, min_h: 0.0 }) { mut u =>
+        u.el(rune.El { key: "armory-list-scroll", col: true, wide: 0.52, tall: 1.0, min_w: 0.0, min_h: 0.0, pr: 20.0, scroll: true, fade: 12.0 }) { mut u =>
+            if shown.len() == 0 { empty(mut u, s.presets is .None, all.len() > 0) } else { list(mut u, all, shown, s.chosen(shown)) }
+        }
+        u.el(rune.El { key: "armory-inspector-scroll", col: true, wide: 0.48, tall: 1.0, min_w: 0.0, min_h: 0.0, gap: 10.0, scroll: true, fade: 12.0 }) { mut u =>
+            if shown.len() > 0 { let p: hse.Preset = all[shown[s.chosen(shown)]]; inspector(mut u, s, p); if s.draft.path == p.path { editor(mut u, s) } }
+        }
+    }
+}
+
+fn header(mut u: rune.Ui<hse.Msg>, s: hse.State, shown: u64) {
+    let filtered: bool = s.kind is .Some(_) || s.text(.Filter).trim().len() > 0
+    let export: str = if filtered && shown > 0 { "Export $shown shown" } else { "Export all" }
+    hse.parts.header(mut u, "Armory") { mut u =>
+        u.spacer()
+        hse.parts.surface(mut u, hse.parts.Button { key: "armory-import-zip", label: "Import ZIP", icon: hse.icons.UPLOAD, help: "Or drop it here" }, .Import { packs: false, folder: false })
+        hse.parts.surface(mut u, hse.parts.Button { key: "armory-export-zip", label: export.clone(), icon: hse.icons.DOWNLOAD, off: shown == 0 }, .ExportShown)
+        hse.parts.tool(mut u, hse.parts.Button { key: "armory-open-folder", label: "Open folder", icon: hse.icons.FOLDER }, .OpenShelf { shelf: .Presets })
+    }
+}
+
+fn import_bar(mut u: rune.Ui<hse.Msg>, s: hse.State, blank: bool, wrong: bool) {
+    u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
+        hse.parts.input(mut u, s, rune.El { grow: 1.0, min_w: 0.0 }, hse.parts.Input { field: .Code, label: "ShareCode", hint: "Paste a ShareCode", style: hse.theme.MONO, icon: hse.icons.LINK, ink: hse.theme.PARCHMENT_DARK, gap: 6.0, clear: "Clear ShareCode" }) { _ => }
+        if blank { hse.parts.surface(mut u, hse.parts.Button { key: "armory-paste-clipboard", label: "Paste", icon: hse.icons.CLIPBOARD, h: 32.0 }, .Paste { now: false }); return }
+        let b: hse.parts.Button = hse.parts.Button { key: "armory-import-code", label: "Import", off: wrong, h: 32.0 }
+        hse.parts.surface(mut u, b, .ImportCode)
+    }
+}
+
+fn filters(mut u: rune.Ui<hse.Msg>, s: hse.State, all: [hse.Preset]) {
+    u.el(rune.El { key: "armory-filters", wide: 1.0, gap: 16.0, align: .End, edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
+        u.el(rune.El { role: .Tabs, label: "Preset categories", bed: true, gap: 14.0, align: .Center }) { mut u =>
+            tab(mut u, "armory-cat-all", "All", all.len(), .None, s.kind is .None)
+            for k in hse.KINDS {
+                let n: u64 = 0
+                for p in all { if p.kind == k { n += 1 } }
+                let active: bool = s.kind == .Some(k)
+                if n > 0 || active { tab(mut u, "armory-cat-${k.tag()}", k.title(), n, .Some(k), active) }
+            }
+        }
+        u.spacer()
+        hse.parts.input(mut u, s, rune.El { w: 168.0, mb: 6.0 }, hse.parts.Input { field: .Filter, label: "Filter presets", hint: "Filter…", icon: hse.icons.SEARCH, clear: "Clear filter" }) { _ => }
+    }
+}
+
+fn tab(mut u: rune.Ui<hse.Msg>, key: str, label: str, n: u64, kind: Option<hse.Kind>, active: bool) {
+    u.press(rune.El { key: key.clone(), gap: 5.0, role: .Tab, label: "$label ($n)", checked: .Some(active), focusable: active, pb: 9.0 }, .PickKind { kind }) { mut u =>
+        u.text(label, hse.parts.lit(hse.theme.SECOND_BOLD, if active { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
+        u.text("$n", hse.parts.words(hse.theme.SECOND, hse.theme.DIM.alpha(0.8)))
+        if active { u.bare(rune.El { float: true, pin: [0.0, rune.FREE, 0.0, 0.0], h: 2.0, fill: hse.theme.CANDLE, smooth: rune.motion.SNAP, glide: "armory-cat-underline" }) }
+    }
+}
+
+fn empty(mut u: rune.Ui<hse.Msg>, waiting: bool, filtered: bool) {
+    if waiting { return }
+    if !filtered { hse.parts.nothing(mut u, "No presets yet"); return }
+    let el: rune.El = hse.parts.sheet(14.0)
+    el.gap = 10.0
+    u.el(el) { mut u =>
+        u.text("No matches", hse.parts.wrapped(hse.theme.SECOND, hse.theme.DIM))
+        u.el(rune.El {}) { mut u => hse.parts.surface(mut u, hse.parts.Button { key: "armory-empty-clear", label: "Clear filter" }, .ClearFilters) }
+    }
+}
+
+fn list(mut u: rune.Ui<hse.Msg>, all: [hse.Preset], shown: [u64], chosen: u64) {
+    let shelf: rune.El = hse.parts.shelf("Saved presets")
+    shelf.key = "armory-list"
+    shelf.role = .Options
+    u.el(shelf) { mut u =>
+        for i in 0..shown.len() {
+            let p: hse.Preset = all[shown[i]]
+            let el: rune.El = hse.parts.list_row("preset-row-$i", i == chosen)
+            el.label = if p.fault.len() > 0 { "${p.name}, ${p.fault}" } else { p.name.clone() }
+            u.press(el, .ChoosePreset { path: p.path.clone() }) { mut u =>
+                u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 2.0 }) { mut u =>
+                    u.text_in(rune.El { min_w: 0.0 }, p.name, hse.parts.wrapped(hse.theme.BODY_BOLD, hse.theme.PARCHMENT))
+                    if p.fault.len() > 0 { u.text_in(rune.El { min_w: 0.0 }, p.fault, hse.parts.wrapped(hse.theme.LABEL, hse.theme.BRASS)) }
+                }
+                u.text(p.kind.one(), hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
+            }
+        }
+    }
+}
+
+fn inspector(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Preset) {
+    let el: rune.El = hse.parts.sheet(16.0)
+    el.key = "armory-inspector-${p.path}"
+    el.enter = .Fade
+    el.gap = 12.0
+    u.el(el) { mut u =>
+        let renaming: bool = s.asks(.Rename { preset: p.clone() })
+        u.el(rune.El { col: true, wide: 1.0, gap: if renaming { 6.0 } else { 3.0 } }) { mut u =>
+            u.el(rune.El { wide: 1.0, gap: if renaming { 6.0 } else { 8.0 }, align: if renaming { .Center } else { .Start } }) { mut u => if renaming { rename(mut u, s, p) } else { named(mut u, p) } }
+            u.text(hse.parts.size(p.size), hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
+        }
+        u.el(rune.El { col: true, wide: 1.0 }) { mut u =>
+            if p.fault.len() > 0 { fact(mut u, "Issue", p.fault, hse.theme.SECOND, hse.theme.BRASS, false) }
+            let what: str = if p.kind == .Npc { fighter(s) } else { plain_class(p.detail) }
+            if what.len() > 0 { fact(mut u, "Contents", what, hse.theme.SECOND, hse.theme.PARCHMENT_DARK, true) }
+        }
+        if p.fault.len() == 0 { uses(mut u, s, p) }
+        u.el(rune.El { wide: 1.0, gap: 8.0, align: .Center }) { mut u =>
+            let ask: hse.Ask = .DeletePreset { preset: p.clone() }
+            if s.asks(ask) { hse.parts.answers(mut u, ask, "Delete", "") } else { shares(mut u, p) }
+        }
+    }
+}
+
+fn fighter(s: hse.State) -> str {
+    for (_, k) in s.draft.facts { if k.id == "npcType" { return k.says() } }
+    ""
+}
+
+fn uses(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Preset) {
+    if p.kind == .Scenario {
+        u.el(rune.El {}) { mut u => hse.parts.surface(mut u, hse.parts.Button { key: "preset-open-fight", label: "Open in Fight", icon: hse.icons.SWORDS }, .OpenBout { path: p.path.clone() }) }
+        return
+    }
+    if !s.live() { return }
+    u.el(rune.El { wide: 1.0, gap: 8.0 }) { mut u =>
+        for how in p.kind.uses() { hse.parts.surface(mut u, hse.parts.Button { key: "preset-use-${if how == .Equip { "equip" } else { "spawn" }}", label: if how == .Equip { "Equip" } else { "Spawn" }, icon: if how == .Equip { hse.icons.SHIELD } else { hse.icons.PLUS } }, .UsePreset { preset: p.clone(), how }) }
+    }
+}
+
+fn editor(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    let all: Vec<(str, hse.Knob)> = s.draft.facts
+    if all.len() == 0 { if s.known.len() == 0 { u.text("Play with HSE once to edit it", hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) }; return }
+    let groups: Vec<(str, u64)> = []
+    for (group, k) in all {
+        let at: u64 = groups.len()
+        for i in 0..groups.len() { if groups[i].0 == group { at = i } }
+        if at == groups.len() { groups.push((group.clone(), 0)) }
+        if k.loose && k.value != hse.UNSET || k.id == "preset_id" && k.value != 0.0 { groups[at].1 += 1 }
+    }
+    let el: rune.El = hse.parts.sheet(4.0)
+    el.key = "preset-editor-${s.draft.path}"
+    el.gap = 2.0
+    el.enter = .Fade
+    u.el(el) { mut u =>
+        for g in 0..groups.len() {
+            let (name, n) = groups[g]
+            let open: bool = s.leaf == name
+            u.press(rune.El { key: "preset-leaf-$g", role: .Button, label: name.clone(), focusable: true, wide: 1.0, h: 36.0, px: 10.0, gap: 8.0, align: .Center, radius: 5.0, fill: if open { hse.theme.SURFACE } else { rune.CLEAR }, hover: hse.theme.SURFACE_HOVERED }, .TurnLeaf { group: name.clone() }) { mut u =>
+                u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, name, hse.parts.lit(hse.theme.SECOND_BOLD, if open { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
+                if n > 0 { u.text("$n", hse.parts.words(hse.theme.LABEL, hse.theme.BRASS)) }
+                u.icon(if open { hse.icons.LESS } else { hse.icons.MORE }, 11.0, hse.theme.DIM, hse.theme.PARCHMENT)
+            }
+            if open {
+                u.el(rune.El { key: "preset-leaf-body-$g", enter: .Grow, col: true, wide: 1.0, px: 10.0 }) { mut u =>
+                    let end: u64 = 0
+                    for i in 0..all.len() { if all[i].0 == name { end = i } }
+                    for i in 0..all.len() { if all[i].0 == name { hse.knobs.knob(mut u, s, all[i].1, i, i == end) } }
+                }
+            }
+        }
+    }
+    if s.draft.changed() { u.el(rune.El { wide: 1.0, pr: -hse.parts.LINK_PAD }) { mut u => u.spacer(); hse.parts.link(mut u, hse.parts.Button { key: "preset-revert", label: "Undo changes" }, hse.theme.PARCHMENT_DARK, .Revert) } }
+}
+
+fn named(mut u: rune.Ui<hse.Msg>, p: hse.Preset) {
+    u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, p.name, hse.parts.wrapped(hse.theme.DIALOG, hse.theme.PARCHMENT))
+    let ask: hse.Ask = .DeletePreset { preset: p.clone() }
+    u.el(rune.El { gap: 2.0 }) { mut u =>
+        hse.parts.ghost(mut u, hse.parts.Button { key: "preset-inspector-rename", label: "Rename (F2)", icon: hse.icons.PEN }, hse.theme.PARCHMENT_DARK, .Ask { what: .Rename { preset: p.clone() } })
+        hse.parts.ghost(mut u, hse.parts.Button { key: "preset-inspector-dup", label: "Duplicate", icon: hse.icons.TWIN }, hse.theme.PARCHMENT_DARK, .Shop { what: .Twin { preset: p.clone() } })
+        hse.parts.discard(mut u, hse.parts.Button { key: ask.key(), label: "Delete (Del)", icon: hse.icons.TRASH }, .Ask { what: ask.clone() })
+    }
+}
+
+fn rename(mut u: rune.Ui<hse.Msg>, s: hse.State, p: hse.Preset) {
+    let ask: hse.Ask = .Rename { preset: p.clone() }
+    hse.parts.input(mut u, s, rune.El { grow: 1.0, min_w: 0.0 }, hse.parts.Input { field: .Rename, label: "New preset name", hint: "Preset name…" }) { _ => }
+    hse.parts.surface(mut u, hse.parts.Button { key: "preset-rename-save", label: "Save" }, .Sure { what: ask.clone() })
+    hse.parts.surface(mut u, hse.parts.Button { key: "preset-rename-cancel", label: "Cancel" }, .Never { what: ask })
+}
+
+fn shares(mut u: rune.Ui<hse.Msg>, p: hse.Preset) {
+    let (sound, coded): (bool, bool) = (p.fault.len() == 0, p.kind.letter().len() > 0)
+    if coded || !sound {
+        hse.parts.surface(mut u, hse.parts.Button { key: "preset-inspector-copy", label: "Copy ShareCode", icon: hse.icons.LINK, help: "Ctrl+C", off: !sound, why: "The preset has errors" }, .Shop { what: .CopyCode { preset: p.clone() } })
+    }
+    if sound {
+        hse.parts.surface(mut u, hse.parts.Button { key: "preset-inspector-export", label: "Export ZIP", icon: hse.icons.DOWNLOAD }, .Export { presets: [p.clone()] })
+    }
+}
+
+fn fact(mut u: rune.Ui<hse.Msg>, label: str, what: str, style: rune.layout.Style, ink: rune.Color, last: bool) {
+    u.el(rune.El { wide: 1.0, py: 9.0, gap: 12.0, align: .Center, edge: if last { rune.ring(0.0) } else { rune.rule(1.0) }, line: hse.theme.LINE }) { mut u =>
+        u.text_in(rune.El { w: 72.0 }, label, hse.parts.words(hse.theme.LABEL, hse.theme.DIM))
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, what, hse.parts.wrapped(style, ink))
+    }
+}
+
+fn plain_class(class: str) -> str {
+    if !class.ends_with("_C") { return class.clone() }
+    let t: str = class[0..class.len() - 2].clone()
+    for start in ["BP_Weapon_", "BP_Armor_", "BP_"] { t = hse.text.after(t, start) ?? t }
+    if t.ends_with("_BP") { t = t[0..t.len() - 3].clone() }
+    let out: str = ""
+    for i in 0..t.len() {
+        let (b, was): (u8, u8) = (t.byte(i), if i > 0 { t.byte(i - 1) } else { ' ' })
+        if b >= 'A' && b <= 'Z' && was >= 'a' && was <= 'z' { out.push(" ") }
+        if b == '_' { if !out.ends_with(" ") { out.push(" ") } } else if t.is_char_boundary(i) {
+            let end: u64 = i + 1
+            while end < t.len() && !t.is_char_boundary(end) { end += 1 }
+            out.push(t[i..end])
+        }
+    }
+    let said: str = out.trim().clone()
+    if said.len() > 0 { said } else { class.clone() }
+}
+
+test "classes read as names" {
+    for (class, name) in [("BP_Weapon_Greatsword_C", "Greatsword"), ("BP_Armor_GothicPlate_C", "Gothic Plate"), ("Willie_BP_C", "Willie")]  { assert plain_class(class) == name }
+}

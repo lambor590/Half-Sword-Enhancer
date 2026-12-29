@@ -1,0 +1,53 @@
+namespace hse
+
+pub shareable extern service Os {
+    fn RegGetValueW(key: u64, @ptr sub: [u16], @ptr name: [u16], flags: u32, kind: u64, @ptr mut data: [u16], mut size: u32) -> u32 = "RegGetValueW"
+    fn RegSetKeyValueW(key: u64, @ptr sub: [u16], @ptr name: [u16], kind: u32, @ptr data: [u16], size: u32) -> u32 = "RegSetKeyValueW"
+    fn RegDeleteTreeW(key: u64, @ptr sub: [u16]) -> u32 = "RegDeleteTreeW"
+
+    fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> u64 = "CreateToolhelp32Snapshot"
+    fn Process32FirstW(list: u64, @ptr mut entry: [u32]) -> i32 = "Process32FirstW"
+    fn Process32NextW(list: u64, @ptr mut entry: [u32]) -> i32 = "Process32NextW"
+    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> u64 = "OpenProcess"
+    fn TerminateProcess(process: u64, code: u32) -> i32 = "TerminateProcess"
+    fn WaitForSingleObject(handle: u64, ms: u32) -> u32 = "WaitForSingleObject"
+    fn OpenEventW(access: u32, inherit: i32, @ptr name: [u16]) -> u64 = "OpenEventW"
+    fn SetEvent(event: u64) -> i32 = "SetEvent"
+    fn CloseHandle(handle: u64) -> i32 = "CloseHandle"
+    fn GetCurrentProcessId() -> u32 = "GetCurrentProcessId"
+    fn GetModuleFileNameW(module: u64, @ptr mut path: [u16], cap: u32) -> u32 = "GetModuleFileNameW"
+    fn ExitProcess(code: u32) = "ExitProcess"
+
+    fn FindWindowExW(parent: u64, after: u64, class: u64, title: u64) -> u64 = "FindWindowExW"
+    fn GetWindowTextW(window: u64, @ptr mut text: [u16], cap: i32) -> i32 = "GetWindowTextW"
+    fn GetWindowThreadProcessId(window: u64, mut pid: u32) -> u32 = "GetWindowThreadProcessId"
+    fn IsWindowVisible(window: u64) -> i32 = "IsWindowVisible"
+    fn AllowSetForegroundWindow(pid: u32) -> i32 = "AllowSetForegroundWindow"
+    fn SystemParametersInfoW(what: u32, n: u32, mut value: i32, how: u32) -> i32 = "SystemParametersInfoW"
+
+    fn rn_wine() -> u32 = "rn_wine"
+    fn hs_wine(mut out: [u8]) -> u32 = "hs_wine"
+    fn MessageBoxW(window: u64, @ptr text: [u16], @ptr title: [u16], kind: u32) -> i32 = "MessageBoxW"
+
+    fn ShellExecuteW(window: u64, verb: u64, @ptr file: [u16], @ptr args: [u16], @ptr dir: [u16], show: i32) -> u64 = "ShellExecuteW"
+
+    fn GetFileVersionInfoSizeW(@ptr path: [u16], mut zero: u32) -> u32 = "GetFileVersionInfoSizeW"
+    fn GetFileVersionInfoW(@ptr path: [u16], zero: u32, size: u32, @ptr mut data: [u8]) -> i32 = "GetFileVersionInfoW"
+
+    fn FileTimeToSystemTime(@ptr time: [u32], @ptr mut parts: [u16]) -> i32 = "FileTimeToSystemTime"
+    fn SystemTimeToTzSpecificLocalTime(zone: u64, @ptr utc: [u16], @ptr mut local: [u16]) -> i32 = "SystemTimeToTzSpecificLocalTime"
+}
+
+const NO_FILE: u64 = 0xffffffffffffffff
+
+pub fn wide(s: str) -> Vec<u16> {
+    let units: Vec<u16> = std.utf16.utf8_to_utf16(s)
+    units.push(0)
+    units
+}
+
+pub fn narrow(units: [u16]) -> str {
+    let n: u64 = 0
+    while n < units.len() && units[n] != 0 { n += 1 }
+    std.utf16.utf16_to_utf8_lossy(units[0..n])
+}

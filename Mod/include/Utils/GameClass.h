@@ -42,4 +42,9 @@ namespace GameClass {
     inline bool IsGameSettings(const SDK::UObject* object) {
         return IsObjectOf(object, "GI_Settings_C");
     }
+
+    /// The game reads the campaign only when its main menu opens; saving before that empties it.
+    inline void EnsureCampaignLoaded(SDK::UGI_Settings_C* settings) {
+        if (!settings->Save_File) settings->Load_Game();
+    }
 }

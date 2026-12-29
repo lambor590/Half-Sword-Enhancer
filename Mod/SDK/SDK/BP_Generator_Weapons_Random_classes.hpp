@@ -14,8 +14,8 @@
 #include "Engine_classes.hpp"
 #include "Enum_Ranks_structs.hpp"
 #include "Enum_MaterialLayer_structs.hpp"
-#include "Enum_WeaponType_structs.hpp"
 #include "Enum_WeaponType_Specific_structs.hpp"
+#include "Enum_WeaponType_structs.hpp"
 
 
 SDK_NAMESPACE_START

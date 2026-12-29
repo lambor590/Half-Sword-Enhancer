@@ -1,0 +1,104 @@
+namespace hse.topbar
+
+pub const TALL: f32 = 44.0
+
+const TRIGGER: rune.El = rune.El { role: .Button, focusable: true, sink: 0.96, h: 28.0, gap: 6.0, px: 9.0, align: .Center, radius: 6.0, hover: hse.theme.SURFACE_HOVERED }
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32) {
+    u.el(rune.El { key: "top-bar", drag: .Move, wide: 1.0, h: TALL, pt: 4.0, pr: 8.0, gap: 6.0, align: .Center }) { mut u =>
+        u.spacer()
+        account(mut u, s, w < 520.0)
+        let find: rune.El = TRIGGER
+        find.key = "command-palette-trigger"
+        find.label = "Search commands (Ctrl+K)"
+        find.help = "Ctrl+K"
+        u.press(find, .TogglePalette) { mut u =>
+            u.icon(hse.icons.SEARCH, 13.0, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT)
+            u.text("Search", hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+        }
+        let help: rune.El = TRIGGER
+        help.key = "top-help-trigger"
+        help.label = "Help & Shortcuts"
+        help.help = "Help & Shortcuts (?)"
+        help.w = 28.0
+        help.middle = true
+        u.press(help, .OpenShortcuts) { mut u => u.text("?", hse.parts.lit(hse.theme.SECOND_BOLD, hse.theme.PARCHMENT_DARK)) }
+        u.el(rune.El { pl: 8.0, gap: 2.0, align: .Center }) { mut u =>
+            control(mut u, "win-minimize", "Minimize", "", hse.icons.MINUS, .Minimize)
+            if s.maximized { control(mut u, "win-maximize", "Restore", "", hse.icons.RESTORE, .Maximize) } else { control(mut u, "win-maximize", "Maximize", "", hse.icons.MAXIMIZE, .Maximize) }
+            if s.settings.on_launch == .Tray { control(mut u, "win-close", "Hide to tray", "Hide to system tray", hse.icons.CROSS, .Close) } else { control(mut u, "win-close", "Close", "", hse.icons.CROSS, .Close) }
+        }
+    }
+}
+
+fn control(mut u: rune.Ui<hse.Msg>, key: str, label: str, help: str, icon: str, call: hse.WindowCall) {
+    let close: bool = call == .Close
+    u.press(rune.El { key: key.clone(), role: .Button, label: label.clone(), help: help.clone(), w: 36.0, h: 30.0, align: .Center, middle: true, radius: 4.0, hover: if close { hse.theme.DANGER_FILL } else { hse.theme.SURFACE_HOVERED }, press: if close { hse.theme.DANGER_ACTIVE } else { hse.theme.SURFACE_ACTIVE } }, .Window { call }) { mut u =>
+        u.icon(icon, 12.0, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT)
+    }
+}
+
+fn account(mut u: rune.Ui<hse.Msg>, s: hse.State, small: bool) {
+    let el: rune.El = TRIGGER
+    el.key = "sidebar-discord-account"
+    match s.login {
+        .In { account } => {
+            if !account.known() {
+                stranger(mut u, move el)
+                return
+            }
+            let name: str = if account.name.len() > 0 { "@${account.name}" } else { "Account" }
+            let short: str = hse.parts.cut(name, 16)
+            el.label = "Signed in as $name"
+            if small || short != name { el.help = name.clone() }
+            el.px = 5.0
+            el.radius = 14.0
+            u.press(el, .OpenAccount) { mut u =>
+                avatar(mut u, s, account, 22.0, true)
+                if !small { u.text(short, hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT_DARK)) }
+            }
+        }
+        .Starting | .Browser { .. } | .Activating => {
+            el.label = "Signing in with Discord — open Settings to view or cancel"
+            u.press(el, .OpenAccount) { mut u =>
+                u.bare(rune.El { w: 6.0, h: 6.0, radius: 3.0, fill: hse.theme.BRASS })
+                u.text("Signing in…", hse.parts.lit(hse.theme.LABEL, hse.theme.BRASS))
+            }
+        }
+        .Failed { text } => {
+            el.label = "Discord sign-in error — open Settings to retry"
+            el.help = text.clone()
+            u.press(el, .OpenAccount) { mut u =>
+                u.icon(hse.icons.ALERT, 12.0, hse.theme.DANGER, hse.theme.DANGER)
+                if !small { u.text("Sign-in error", hse.parts.lit(hse.theme.LABEL, hse.theme.DANGER)) }
+            }
+        }
+        .Out => stranger(mut u, move el)
+    }
+}
+
+fn stranger(mut u: rune.Ui<hse.Msg>, move el: rune.El) {
+    el.label = "Sign in with Discord (opens Settings)"
+    u.press(el, .OpenAccount) { mut u =>
+        u.icon(hse.icons.USER, 12.0, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT)
+        u.text("Sign in", hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
+    }
+}
+
+pub fn avatar(mut u: rune.Ui<hse.Msg>, s: hse.State, a: hse.Account, size: f32, reacts: bool) {
+    let el: rune.El = rune.El { w: size, h: size, align: .Center, middle: true, radius: size * 0.5, fill: hse.theme.SURFACE, edge: rune.ring(1.0), line: hse.theme.LINE }
+    if reacts { el.line_hover = hse.theme.PARCHMENT_DARK }
+    if s.part(.Avatar) is .Some((at, _, _)) {
+        el.fill = rune.CLEAR
+        u.picture(el, at)
+        return
+    }
+    u.el(el) { mut u =>
+        if a.name.len() == 0 { u.icon(hse.icons.USER, size * 0.52, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT) } else {
+            let big: f32 = (size * 0.46).round().max(10.0)
+            let set: rune.Words = hse.parts.words(rune.layout.Style { size: big, weight: 600, line: big }, hse.theme.PARCHMENT)
+            set.align = .Center
+            u.text_in(rune.El { wide: 1.0, pt: 0.5 }, hse.text.initial(a.name), set)
+        }
+    }
+}

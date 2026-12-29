@@ -21,10 +21,8 @@ SDK_NAMESPACE_START
 
 void ABP_Structure_Plank_Destructible_Master_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Structure_Plank_Destructible_Master_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -35,10 +33,8 @@ void ABP_Structure_Plank_Destructible_Master_C::UserConstructionScript()
 
 void ABP_Structure_Plank_Destructible_Master_C::Temporarily_Disable_Destruction()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Structure_Plank_Destructible_Master_C", "Temporarily Disable Destruction");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Temporarily Disable Destruction", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -51,10 +47,8 @@ void ABP_Structure_Plank_Destructible_Master_C::Temporarily_Disable_Destruction(
 
 void ABP_Structure_Plank_Destructible_Master_C::ReceiveTick(float DeltaSeconds)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Structure_Plank_Destructible_Master_C", "ReceiveTick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
 
 	Params::BP_Structure_Plank_Destructible_Master_C_ReceiveTick Parms{};
 
@@ -69,10 +63,8 @@ void ABP_Structure_Plank_Destructible_Master_C::ReceiveTick(float DeltaSeconds)
 
 void ABP_Structure_Plank_Destructible_Master_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Structure_Plank_Destructible_Master_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -85,10 +77,8 @@ void ABP_Structure_Plank_Destructible_Master_C::ReceiveBeginPlay()
 
 void ABP_Structure_Plank_Destructible_Master_C::ExecuteUbergraph_BP_Structure_Plank_Destructible_Master(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Structure_Plank_Destructible_Master_C", "ExecuteUbergraph_BP_Structure_Plank_Destructible_Master");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "BP_Structure_Plank_Destructible_Master_C", "ExecuteUbergraph_BP_Structure_Plank_Destructible_Master", FuncInfo);
 
 	Params::BP_Structure_Plank_Destructible_Master_C_ExecuteUbergraph_BP_Structure_Plank_Destructible_Master Parms{};
 

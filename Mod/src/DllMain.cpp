@@ -10,6 +10,11 @@ static std::atomic<bool> lifecycleStarted{false};
 
 extern "C" __declspec(dllexport) void HSE_Initialize() noexcept {
     if (lifecycleStarted.exchange(true, std::memory_order_acq_rel)) return;
+    logger.Log("Half Sword Enhancer initializing...");
+#ifdef EXPERIMENTAL_VERSION
+    logger.Log("This is a public experimental build for testing purposes.");
+#endif
+    Logger::Flush();
     KeybindManager::Initialize();
     ModRuntimeLifecycle::StartAsync();
 }
@@ -22,11 +27,6 @@ extern "C" __declspec(dllexport) void HSE_Shutdown() noexcept {
 BOOL WINAPI DllMain(HMODULE module, DWORD reason, LPVOID /*reserved*/) noexcept {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(module);
-        logger.Log("Half Sword Enhancer initializing...");
-        Logger::Flush();
-#ifdef EXPERIMENTAL_VERSION
-        logger.Log("This is a public experimental build for testing purposes.");
-#endif
     }
 
     return TRUE;

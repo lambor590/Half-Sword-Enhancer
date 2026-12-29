@@ -1,0 +1,54 @@
+namespace hse
+
+fn a_save(rest: |mut std.bytes.Writer| -> ()) -> Vec<u8> {
+    let w: std.bytes.Writer = std.bytes.Writer.new()
+    w.push_bytes(std.bytes.of_str("GVAS"))
+    for n in [3u32, 522, 1012] { w.push_u32_le(n) }
+    w.resize(w.len() + 10, 0)
+    push_name(mut w, "++Halfsword+Main")
+    w.push_u32_le(3)
+    w.push_u32_le(1)
+    w.resize(w.len() + 20, 7)
+    push_name(mut w, "/Game/SG.SG_C")
+    w.push_u8(0)
+    rest(mut w)
+    push_name(mut w, "None")
+    w.push_u32_le(0)
+    w.into_vec()
+}
+
+fn kept_as(b: [u8], id: str) -> f64 {
+    for (_, k) in ledger("GameProgress.sav", b) { if k.id == id { return k.value } }
+    -1.0
+}
+
+fn changed(b: [u8], id: str, to: f64) -> Vec<u8> {
+    for (_, k) in ledger("GameProgress.sav", b) { if k.id == id { return with_kept(b, k, to) ?? [] } }
+    []
+}
+
+test "a value of a save changes and the rest stays" {
+    let was: Vec<u8> = a_save(|w| {
+        push_name(mut w, "Player Funds")
+        push_type(mut w, ["IntProperty"])
+        w.push_u32_le(4)
+        w.push_u8(0)
+        w.push_u32_le(187)
+        push_name(mut w, "Fencer Present")
+        push_type(mut w, ["BoolProperty"])
+        w.push_u32_le(0)
+        w.push_u8(TRUTH)
+        push_name(mut w, "Player Tier")
+        push_type(mut w, ["ByteProperty", "Enum_Ranks", "/Game/Enum_Ranks"])
+        let rank: Vec<u8> = kept_bytes("ByteProperty", "Enum_Ranks", 7.0)
+        w.push_u32_le(rank.len().to_u32())
+        w.push_u8(0)
+        w.push_bytes(rank)
+    })
+    assert kept_as(was, "Player Funds") == 187.0 && kept_as(was, "Fencer Present") == 1.0 && kept_as(was, "Player Tier") == 7.0 && kept_as(was, "Day Count") == 0.0
+    let to: Vec<u8> = changed(changed(changed(was, "Player Funds", 5000.0), "Fencer Present", 0.0), "Player Tier", 2.0)
+    assert to.len() == was.len() && kept_as(to, "Player Funds") == 5000.0 && kept_as(to, "Fencer Present") == 0.0 && kept_as(to, "Player Tier") == 2.0
+    to = changed(changed(to, "Day Time", 3.0), "Seer Present", 1.0)
+    assert kept_as(to, "Day Time") == 3.0 && kept_as(to, "Seer Present") == 1.0 && kept_as(to, "Player Funds") == 5000.0
+    assert ledger("GameProgress.sav", was[0..was.len() - 30]).len() == 0 && ledger("GameProgress.sav", []).len() == 0
+}

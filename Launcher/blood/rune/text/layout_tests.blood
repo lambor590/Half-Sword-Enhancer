@@ -1,0 +1,48 @@
+namespace rune.layout
+
+fn fonts() -> rune.fonts.Fonts { rune.fonts.Fonts { sans: ["Segoe UI"], serif: ["Georgia"], mono: ["Consolas"] } }
+
+const LINE: Style = Style { size: 14.0, line: 20.0 }
+
+test "a paragraph breaks at its spaces, inside its width" {
+    provide { rune.Win } {
+        let f = fonts()
+        let text: str = "dxgi.dll: Third-party DirectX proxy (ReShade) detected in Win64."
+        let shaped = shape(mut f, text, [], LINE, 1.0)
+        let whole = break_lines(shaped, .None, Align.Start)
+        assert whole.lines.len() == 1 && whole.width > 300.0
+        let l = break_lines(shaped, .Some(whole.width * 0.6), Align.Start)
+        assert l.lines.len() == 2 && l.width <= whole.width * 0.6
+        assert text.byte(l.lines[0].end.to_u64() - 1) == 32
+        assert l.lines[1].baseline - l.lines[0].baseline == 20.0
+    }
+}
+
+test "a closing newline leaves an empty last line" {
+    provide { rune.Win } {
+        let f = fonts()
+        assert break_lines(shape(mut f, "one\n", [], LINE, 1.0), .None, Align.Start).lines.len() == 2
+    }
+}
+
+test "a line too long ends in an ellipsis that fits" {
+    provide { rune.Win } {
+        let f = fonts()
+        let .Some(cut) = elide(mut f, "Install the enhancer to light the vigil", [], LINE, 2.0, 300.0) else { assert false; return }
+        assert cut.layout.full_width <= 300.5 && cut.head > 10 && cut.head < 30
+        assert elide(mut f, "x", [], LINE, 2.0, 1.0) is .None
+    }
+}
+
+test "glyphs have ink, spaces have none, and what a font lacks comes from another" {
+    provide { rune.Win } {
+        let f = fonts()
+        let sans: u32 = f.primary(rune.fonts.Family.Sans, 400, false)
+        assert sans == f.covering(rune.fonts.Family.Sans, 400, false, 65, [65]) && sans != f.covering(rune.fonts.Family.Sans, 400, false, 0x6f22, [0x6f22])
+        let shaped = shape(mut f, "H ", [], LINE, 1.0)
+        let at: [i32; 4] = [0, 0, 0, 0]
+        let texels: Vec<u8> = std.Vec.zeroed_u8(4096)
+        assert rune.Win.rn_glyph(sans, shaped.shapes[0].id, 14.0, 0.0, mut at, mut texels) == 1 && at[1] == 0 - at[3] && at[3] >= 9
+        assert rune.Win.rn_glyph(sans, shaped.shapes[1].id, 14.0, 0.0, mut at, mut texels) == 0
+    }
+}

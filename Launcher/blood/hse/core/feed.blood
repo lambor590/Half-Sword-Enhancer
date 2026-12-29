@@ -1,0 +1,204 @@
+namespace hse
+
+@derive(Eq)
+pub struct Download { pub url: str, pub size: u64 }
+
+@derive(Eq)
+pub struct Release {
+    pub tag: str
+    pub title: str
+    pub channel: Channel = Channel.Stable
+    /// The branch of the game a closed test build is for.
+    pub branch: Branch = Branch.Stable
+    pub version: Option<Version> = .None
+    /// The commit of an experimental build, or the number of a closed test one.
+    pub build: str = ""
+    pub date: str = ""
+    pub notes: str = ""
+    pub package: Option<Download> = .None
+    pub experiments: std.Vec<str> = std.Vec.new()
+    /// For a closed test build that reached Stable, the version it did in, or empty if unknown.
+    pub in_stable: Option<str> = .None
+}
+
+@derive(Eq)
+pub struct LauncherRelease { pub version: Version, pub date: str, pub notes: str, pub binary: Download, pub sha256_url: str = "" }
+
+@derive(Eq)
+pub struct Support { pub good: std.Vec<str> = std.Vec.new(), pub broken: std.Vec<str> = std.Vec.new(), pub notice: str = "" }
+
+@derive(Copy, Eq)
+pub enum Fit { Good, Untested, Broken, Unknown }
+
+@derive(Eq)
+pub struct Compatibility { pub fit: Fit = Fit.Unknown, pub detail: str = "" }
+
+@derive(Eq)
+pub struct Feed {
+    pub releases: std.Vec<Release> = std.Vec.new()
+    pub launcher: Option<LauncherRelease> = .None
+    /// Per edition, as `EDITIONS` has them.
+    pub support: [Option<Support>; 2] = [.None, .None]
+    pub closed_tests: std.Vec<Release> = std.Vec.new()
+    pub closed_test_stable: u64 = 0
+    pub closed_test_dev: u64 = 0
+}
+
+pub fn Feed.closed_test(f: Feed, b: Branch) -> u64 { match b { .Stable => f.closed_test_stable, .InDevelopment => f.closed_test_dev } }
+
+/// The first build with a channel for each branch of the game. Those before it were for both.
+const SPLIT: u64 = 2026121701
+
+/// What is known of the closed tests for one branch of the game.
+pub fn Feed.tests(f: Feed, b: Branch) -> std.Vec<Release> {
+    let out: std.Vec<Release> = []
+    for r in f.closed_tests { if r.branch == b || (hse.text.number(r.build) ?? 0) < SPLIT { out.push(r.clone()) } }
+    out
+}
+
+const LAUNCHER_TAG: str = "launcher-v"
+const PACKAGE: str = "HSEnhancer-Mod.zip"
+
+pub fn day(iso: str) -> str {
+    let s: str = iso.trim()
+    if hse.text.cut(s, "T") is .Some((date, _)) { date } else { s }
+}
+
+/// A closed test build as its own file has it: 2026122903 is 2026.12.29.3.
+pub fn build_name(build: u64) -> str {
+    if build < 1_000_000_000 || build_day(build).len() == 0 { return "$build" }
+    "${build / 1_000_000}.${build / 10_000 % 100}.${build / 100 % 100}.${build % 100}"
+}
+
+pub fn build_day(build: u64) -> str {
+    if build < 10_000_000 { return "" }
+    let n: u64 = build
+    while n >= 100_000_000 { n /= 10 }
+    let (y, m, d) = (n / 10_000, n / 100 % 100, n % 100)
+    if y < 2020 || y > 2100 || m == 0 || m > 12 || d == 0 || d > 31 { return "" }
+    "$y-${if m < 10 { "0" } else { "" }}$m-${if d < 10 { "0" } else { "" }}$d"
+}
+
+pub fn marked(text: str, marker: str, digits: u64) -> str {
+    let .Some((_, rest)) = hse.text.cut(text, marker) else { return "" }
+    if std.text.contains(rest, marker) { return "" }
+    hex(rest, digits)
+}
+
+fn hex(s: str, digits: u64) -> str {
+    if s.len() < digits { return "" }
+    for i in 0..digits { if !std.text.is_ascii_hexdigit(s.byte(i)) { return "" } }
+    let out: str = s[0..digits].clone()
+    out.ascii_lower_str()
+}
+
+pub fn sha256_of(file: str) -> str {
+    let s: str = file.trim()
+    let end: u64 = 0
+    while end < s.len() && s.byte(end) > ' ' { end += 1 }
+    if end == 64 { hex(s, 64) } else { "" }
+}
+
+fn each<E>(c: std.json.Cursor, key: str, f: |std.json.Cursor| -> () fails E) fails { std.json.Bad, E } {
+    let .Some(found) = c.opt_field(key)? else { return }
+    let list: std.json.Cursor = found
+    while list.next_elem()? is .Some(item) { f(item)? }
+}
+
+fn strings(c: std.json.Cursor, key: str) -> std.Vec<str> fails { std.json.Bad } {
+    let out: std.Vec<str> = std.Vec.new()
+    each<std.json.Bad>(c, key) { e => out.push(e.as_str()?) }?
+    out
+}
+
+fn asset(c: std.json.Cursor, name: str) -> Option<Download> fails { std.json.Bad } {
+    let out: Option<Download> = .None
+    each<std.json.Bad>(c, "assets") { a =>
+        if out is .None && a.field("name")?.as_str()?.eq_ignore_ascii_case(name) { out = .Some(Download { url: a.field("browser_download_url")?.as_str()?, size: a.u64_or("size", 0)? }) }
+    }?
+    out
+}
+
+fn Feed.add_release(mut f: Feed, c: std.json.Cursor) fails { std.json.Bad } {
+    if c.bool_or("draft", false)? { return }
+    let tag: str = c.field("tag_name")?.as_str()?
+    let notes: str = c.opt_str("body")? ?? ""
+    let date: str = day(c.opt_str("published_at")? ?? "")
+    let early: bool = c.bool_or("prerelease", false)?
+    if hse.text.after_fold(tag.trim(), LAUNCHER_TAG) is .Some(v) {
+        if Version.parse(v) is .Some(version) {
+            if early || version.pre.len() > 0 { return }
+            if f.launcher is .Some(have) { if version <= have.version { return } }
+            let .Some(binary) = asset(c, LAUNCHER_EXE)? else { return }
+            let sum: str = if asset(c, "$LAUNCHER_EXE.sha256")? is .Some(a) { a.url } else { "" }
+            f.launcher = .Some(LauncherRelease { version, date, binary, sha256_url: sum, notes })
+            return
+        }
+    }
+    let version: Option<Version> = Version.parse(tag)
+    let name: str = c.opt_str("name")? ?? ""
+    let beta: bool = early || tag.eq_ignore_ascii_case("experimental-latest") || (if version is .Some(v) { v.pre.len() > 0 } else { false })
+    f.releases.push(Release { title: if name.trim().len() > 0 { name } else { tag.clone() }, tag, channel: if beta { .Experimental } else { .Stable }, version, build: marked(notes, "hse-package:", 40), date, notes, package: asset(c, PACKAGE)? })
+}
+
+fn closed_test(c: std.json.Cursor) -> Release fails { std.json.Bad } {
+    let id: u64 = c.field("build_id")?.as_u64()?
+    let tag: str = "Build #$id"
+    let title: str = c.str_or("title", "")?
+    let date: str = c.str_or("date", "")?
+    let landed: Option<str> = .None
+    if c.opt_field("in_stable")? is .Some(v) {
+        match v.kind()? {
+            std.json.Kind.Bool => { if v.as_bool()? { landed = .Some("") } }
+            _ => { landed = .Some(v.as_str()?.trim()) }
+        }
+    }
+    Release { title: if title.trim().len() > 0 { title } else { tag.clone() }, tag, channel: .ClosedTest, branch: if c.str_or("channel", "")? == Branch.InDevelopment.closed_test() { .InDevelopment } else { .Stable }, build: "$id", date: if date.trim().len() > 0 { day(date) } else { build_day(id) }, notes: c.str_or("notes_markdown", "")?, experiments: strings(c, "experiments")?, in_stable: landed }
+}
+
+fn newest(c: std.json.Cursor, key: str) -> u64 fails { std.json.Bad } { if c.opt_field(key)? is .Some(v) { v.field("build_id")?.as_u64()? } else { 0 } }
+
+pub fn Feed.parse(json: [u8]) -> Feed fails { std.json.Bad } {
+    let c: std.json.Cursor = std.json.Cursor.new(json)
+    let f: Feed = Feed {}
+    each<std.json.Bad>(c, "releases") { r => f.add_release(r)? }?
+    if c.opt_field("compatibility")? is .Some(all) {
+        if all.opt_field("editions")? is .Some(editions) {
+            for e in EDITIONS {
+                if editions.opt_field(e.slug())? is .Some(s) { f.support[e.at()] = .Some(Support { good: strings(s, "supported_builds")?, broken: strings(s, "broken_builds")?, notice: s.opt_str("notice")? ?? "" }) }
+            }
+        }
+    }
+    if c.opt_field("closed_test_changelog")? is .Some(all) { each<std.json.Bad>(all, "entries") { e => f.closed_tests.push(closed_test(e)?) }? }
+    f.closed_test_stable = newest(c, "closed_test_current")?
+    if c.opt_field("closed_test_channels")? is .Some(all) {
+        if newest(all, Branch.Stable.closed_test())? > 0 { f.closed_test_stable = newest(all, Branch.Stable.closed_test())? }
+        f.closed_test_dev = newest(all, Branch.InDevelopment.closed_test())?
+    }
+    f
+}
+
+pub fn Feed.empty(f: Feed) -> bool { f.releases.len() == 0 && f.closed_tests.len() == 0 && f.closed_test_stable == 0 && f.closed_test_dev == 0 }
+
+/// The newest that can be installed: those for the launcher before this one have no package of ours.
+/// Whoever wants the experimental ones gets a stable one that is ahead of them.
+pub fn Feed.latest(f: Feed, channel: Channel) -> Option<Release> {
+    let own: Option<Release> = .None
+    for r in f.releases { if own is .None && r.channel == channel && r.package is .Some(_) { own = .Some(r.clone()) } }
+    if channel == .Experimental && f.latest(.Stable) is .Some(s) && s.version is .Some(v) {
+        let behind: bool = if own is .Some(r) && r.version is .Some(have) { v > have } else { true }
+        if behind { return .Some(s) }
+    }
+    own
+}
+
+pub fn Feed.compatibility(f: Feed, e: Edition, build: str) -> Compatibility {
+    let .Some(s) = f.support[e.at()] else {
+        return Compatibility { fit: if build.len() == 0 { .Unknown } else { .Good } }
+    }
+    let (fit, detail): (Fit, str) = if build.len() == 0 { (.Unknown, "") }
+        else if s.broken.contains(build) { (.Broken, "Play Vanilla until HSE updates") }
+        else if s.good.len() == 0 || s.good.contains(build) { (.Good, "") }
+        else { (.Untested, "If it crashes, play Vanilla") }
+    Compatibility { fit, detail: if s.notice.len() > 0 { s.notice.clone() } else { detail } }
+}

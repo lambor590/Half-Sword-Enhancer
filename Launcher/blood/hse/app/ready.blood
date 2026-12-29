@@ -1,0 +1,290 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Status {
+    Good, Warning
+    Muted
+    Locked, Wanted, Working, Blocking
+    Skipped
+    Waiting
+}
+
+pub fn Status.word(s: Status) -> str {
+    match s { .Good => "ready", .Warning => "warning", .Muted => "unknown", .Locked => "locked", .Wanted => "action needed", .Working => "in progress", .Blocking => "needs attention", .Skipped => "off (vanilla mode)", .Waiting => "waiting" }
+}
+
+@derive(Copy, Eq)
+pub enum Fix { UpdateLauncher, RestartLauncher, Retry, ChooseFolder, CloseGame, OpenDoctor, Recover, ClosedTest }
+
+pub fn Fix.title(f: Fix) -> str {
+    match f { .UpdateLauncher => "Update launcher", .RestartLauncher => "Restart to update", .Retry => "Check again", .ChooseFolder => "Choose game folder", .CloseGame => "Close Half Sword", .OpenDoctor => "Open Doctor", .Recover => "Recover install", .ClosedTest => "Switch to Closed Test" }
+}
+
+@derive(Eq)
+pub struct Check { pub name: str, pub says: str, pub tip: str = "", pub status: Status, pub fix: Option<Fix> = .None }
+
+@derive(Copy, Eq)
+pub enum Phase { Checking, Blocked, Installing, Updating, Fighting, Vanilla, Locked, Offer, Ready }
+
+@derive(Copy, Eq)
+pub enum Deed { Launch, Install, GoVanilla, Retry, SignIn, Mend { fix: Fix } }
+
+pub struct Ready {
+    pub checks: Vec<Check>
+    pub light: f32
+    pub phase: Phase
+    pub headline: str
+    pub line: str = ""
+    pub action: str
+    pub note: str = ""
+    pub on: bool = true
+    pub deed: Deed = Deed.Launch
+    pub instead: str = ""
+    pub progress: Option<f32> = .None
+}
+
+pub fn Ready.playable(r: Ready) -> bool { r.phase != .Checking && (r.phase != .Blocked || (r.on && r.deed == .Launch)) }
+
+fn Release.name(r: Release) -> str { if r.version is .Some(v) { v.text() } else if r.tag.ends_with("-latest") { "latest" } else { hse.text.after(r.tag, "v") ?? r.tag.clone() } }
+
+fn percent(p: f32) -> u32 { (p.max(0.0).min(1.0) * 100.0).round().to_u32() }
+
+fn State.launcher_check(s: State) -> Check {
+    let c: Check = Check { name: "Launcher", says: "v${VERSION.text()}", status: .Good }
+    match s.update {
+        .Staged { version, .. } => { c = Check { name: c.name, status: .Warning, says: "v${version.text()} ready", fix: .Some(.RestartLauncher) } }
+        .Downloading { version, progress } => { c = Check { name: c.name, status: .Working, says: "Updating to v${version.text()} (${percent(progress ?? 0.0)}%)…" } }
+        .Available { release } => { c = Check { name: c.name, status: .Wanted, says: "v${release.version.text()} available", fix: .Some(.UpdateLauncher) } }
+        .None => {
+            if s.news is .Failed { text } { c = Check { name: c.name, status: .Muted, says: "Update check failed", tip: text.clone(), fix: .Some(.Retry) } }
+            else if s.news == .Busy && s.feed.releases.len() == 0 { c = Check { name: c.name, status: .Working, says: "Checking for updates…" } }
+        }
+    }
+    c
+}
+
+fn State.game_check(s: State) -> Check {
+    if s.game() is .Some(g) {
+        let from: str = if g.place.steam is .None { "Custom folder" } else if s.settings.edition == .Demo { "Steam Demo" } else if s.branch() == .InDevelopment { "Steam · in_development" } else { "Steam library" }
+        return Check { name: "Half Sword", says: from, status: .Good }
+    }
+    if s.searching { return Check { name: "Half Sword", says: "Searching Steam…", status: .Working } }
+    Check { name: "Half Sword", says: "Not found", status: .Blocking, fix: .Some(.ChooseFolder) }
+}
+
+/// What depends on a game when there is none, and none is to come.
+fn State.gameless(s: State, move name: str) -> Check { if s.searching { Check { name, says: "Waiting…", status: .Waiting } } else { Check { name, says: "No game", status: .Muted } } }
+
+fn State.build_check(s: State) -> Check {
+    let name: str = "Game build"
+    if s.game() is .None { return s.gameless(move name) }
+    if s.vanilla() { return Check { name, says: "Skipped", status: .Skipped } }
+    if s.wrong_branch() { return Check { name, says: "in_development branch", status: .Blocking, fix: .Some(.ClosedTest) } }
+    let build: str = s.build()
+    if s.branch() == .InDevelopment { return Check { name, says: if build.len() > 0 { "$build · in_development" } else { "in_development" }, status: .Good } }
+    let c: Compatibility = s.compatibility()
+    match c.fit {
+        .Good => Check { name, says: if build.len() > 0 { build } else { "Supported" }, status: .Good }
+        .Untested => Check { name, says: "Newer than tested", tip: c.detail, status: .Warning }
+        .Broken => Check { name, says: build, tip: c.detail, status: .Blocking, fix: .Some(.Retry) }
+        .Unknown => match s.news {
+            .Busy => Check { name, says: "Checking…", status: .Working }
+            .Idle => Check { name, says: "Not checked", status: .Muted, fix: .Some(.Retry) }
+            .Failed { text } => Check { name, says: "Check failed", tip: text.clone(), status: .Muted, fix: .Some(.Retry) }
+            .Done => Check { name, says: "Not installed through Steam", status: .Muted }
+        }
+    }
+}
+
+fn State.fight_check(s: State) -> Check {
+    let .Some(_) = s.fight else { return Check { name: "Game session", says: "Not running", status: .Good } }
+    // A mod that answers is installed, if in another folder.
+    let writes: bool = s.busy() || !s.live() && s.health() is .Some(.Missing | .Interrupted | .BothWays)
+    if writes { return Check { name: "Game closed", says: "Running", status: .Blocking, fix: .Some(.CloseGame) } }
+    Check { name: "Game session", says: if s.map().len() > 0 { "Active · ${s.map()}" } else { "Active" }, status: .Good }
+}
+
+fn State.folder_check(s: State) -> Check {
+    let name: str = "Game folder"
+    let .Some(g) = s.game() else { return s.gameless(move name) }
+    if !g.writable { return Check { name, says: "Write access denied", status: .Blocking, fix: .Some(.OpenDoctor) } }
+    match g.health {
+        .BothWays => { return Check { name, says: "Mod loader conflict", status: .Blocking, fix: .Some(.OpenDoctor) } }
+        .Interrupted => { return Check { name, says: "Interrupted install", status: .Blocking, fix: .Some(.Recover) } }
+        _ => {}
+    }
+    if s.fight is .Some(_) { return Check { name, says: "In use", status: .Locked } }
+    if s.quarantine || s.strangers { return Check { name, says: if s.quarantine { "Antivirus alert" } else { "DLL conflict" }, status: .Warning, fix: .Some(.OpenDoctor) } }
+    Check { name, says: "Writable", status: .Good }
+}
+
+fn State.mod_check(s: State) -> Check {
+    let name: str = "HSE"
+    let channel: Channel = s.settings.channel
+    let testing: bool = channel == .ClosedTest && s.settings.edition != .Demo
+    if s.work is .Some(w) {
+        let says: str = if w.installing { "Installing…" } else if w.progress is .Some(p) { "${percent(p)}%" } else { "In progress…" }
+        return Check { name, says, status: .Working }
+    }
+    if s.game() is .None { return s.gameless(move name) }
+    if s.vanilla() { return Check { name, says: "Off (Vanilla)", status: .Skipped } }
+    if testing && !s.closed_test_open() { return Check { name, says: "Closed Test locked", status: .Locked } }
+    if s.health() == .Some(.Missing) {
+        if s.settings.edition == .Demo { return Check { name, says: "Frozen at v0.5.2", status: .Locked } }
+        return Check { name, says: "Not installed", status: .Wanted }
+    }
+    if s.newer() is .Some(r) {
+        let to: str = if r.version is .Some(_) { "v${r.name()}" } else { r.name() }
+        return Check { name, says: if s.version() is .Some(v) { "v${v.text()} → $to" } else { "$to available" }, status: .Wanted }
+    }
+    let have: u64 = s.test_installed()
+    if testing {
+        if s.signed_build() is .Some(b) {
+            if b == have { return Check { name, says: "Build ${build_name(b)}", status: .Good } }
+            return Check { name, says: "Build ${build_name(b)} ready", status: .Wanted }
+        }
+        match s.signed_news {
+            .Busy => { return Check { name, says: "Checking Closed Test…", status: .Working } }
+            .Failed { text } => { return Check { name, says: "Closed Test unavailable", tip: text.clone(), status: .Warning, fix: .Some(.Retry) } }
+            _ => {}
+        }
+    }
+    if have > 0 { return Check { name, says: "Build ${build_name(have)}", status: .Good } }
+    if s.version() is .Some(v) { return Check { name, says: "v${v.text()}", status: .Good } }
+    Check { name, says: "Waiting…", status: .Waiting }
+}
+
+pub fn State.checks(s: State) -> Vec<Check> { [s.launcher_check(), s.game_check(), s.build_check(), s.fight_check(), s.folder_check(), s.mod_check()] }
+
+fn hold(mut checks: Vec<Check>, from: u64, says: str) {
+    for i in from..checks.len() {
+        checks[i].status = .Waiting
+        checks[i].says = says.clone()
+        checks[i].fix = .None
+    }
+}
+
+pub fn State.ready(s: State) -> Ready {
+    let r: Ready = s.readiness()
+    // One Retry at the most: the button's, or the outermost check's.
+    let kept: bool = r.deed == .Retry
+    for i in 0..6 {
+        let at: u64 = 5 - i
+        if r.checks[at].fix != .Some(.Retry) { continue }
+        if kept { r.checks[at].fix = .None }
+        kept = true
+    }
+    if r.deed == .Launch && r.action == PLAY && s.torch.shout() is .Some(cry) { r.action = cry }
+    r
+}
+
+pub const PLAY: str = "Play"
+
+fn State.readiness(s: State) -> Ready {
+    let checks: Vec<Check> = s.checks()
+    let channel: Channel = s.settings.channel
+    let demo: bool = s.settings.edition == .Demo
+    let testing: bool = channel == .ClosedTest && !demo
+    let version: str = if s.version() is .Some(v) { v.text() } else { "" }
+    let latest: str = s.latest()
+    let target: str = if s.newer() is .Some(n) { n.name() } else if version.len() > 0 { version.clone() } else { latest.clone() }
+
+    let at: Option<u64> = if s.searching && s.games[0] is .None && s.games[1] is .None { .Some(1) } else if checks[1].status != .Blocking && !s.busy() && s.fight is .None && checks[2].status == .Working { .Some(2) } else { .None }
+    if at is .Some(i) {
+        hold(mut checks, i + 1, "Waiting…")
+        checks[i].fix = .None
+        return Ready { checks, light: i.to_f32() + 0.55, phase: .Checking, headline: if version.len() > 0 { "HSE $version" } else { "HSE" }, action: "Checking…", on: false }
+    }
+    for i in 0..6 { if checks[i].status == .Blocking { return s.blocked(checks, i, target) } }
+
+    if s.work is .Some(w) {
+        let done: f32 = (w.progress ?? 1.0).max(0.05).min(1.0)
+        let first: bool = version.len() == 0
+        return Ready {
+            checks, light: 5.4 + done * 1.15, on: false, deed: .Install, progress: .Some(done)
+            phase: if first { .Installing } else { .Updating }
+            headline: if w.heading.len() > 0 { w.heading.clone() } else { "HSE $target" }
+            action: if w.action.len() > 0 { w.action.clone() } else if first { "Installing…" } else { "Updating…" }
+            note: if w.detail.len() > 0 { w.detail.clone() } else if w.installing { "Verifying…" } else { "${percent(done)}%" }
+        }
+    }
+    if s.fight is .Some(_) {
+        let line: str = if s.vanilla() { "Vanilla" } else if version.len() > 0 && s.newer() is .Some(n) { "HSE $version · ${n.name()} available" } else { "HSE $target" }
+        let headline: str = "Half Sword is running"
+        if s.fight is .Some(f) && f.live is .Some(l) {
+            if l.title.len() > 0 { headline = l.title.clone() }
+            if l.line().len() > 0 { line = if version.len() > 0 && s.newer() is .Some(_) { "${l.line()}\n$line" } else { l.line() } }
+        }
+        return Ready { checks, light: 7.2, phase: .Fighting, headline, line, action: "Playing", on: false }
+    }
+    if s.vanilla() { return Ready { checks, light: 7.2, phase: .Vanilla, headline: "Vanilla", action: PLAY } }
+    if testing && !s.closed_test_open() {
+        let newest: u64 = s.newest_test()
+        return Ready { checks, light: 5.6, phase: .Locked, headline: if newest > 0 { "Build ${build_name(newest)}" } else { "Closed Test" }, action: if s.login is .In { .. } && !s.unenrolled() { "Check access in Settings" } else { "Sign in with Discord" }, deed: .SignIn, instead: version }
+    }
+    if s.health() == .Some(.Missing) {
+        if demo { return Ready { checks, light: 5.2, phase: .Offer, headline: "Half Sword Demo", action: PLAY } }
+        let there: bool = if testing { s.signed_build() is .Some(_) } else { s.feed.latest(channel) is .Some(_) || s.kept(channel).len() > 0 }
+        if there { return Ready { checks, light: 6.1, phase: .Offer, headline: if testing { latest.clone() } else { "HSE $latest" }, action: "Install", deed: .Install } }
+        if s.news == .Busy || (testing && s.signed_news == .Busy) { return Ready { checks, light: 5.5, phase: .Checking, headline: "HSE", action: "Checking…", on: false, deed: .Retry } }
+        let why: str = if testing && s.signed_news is .Failed { text } { text.clone() } else if s.news is .Failed { text } { text.clone() } else { "" }
+        if why.len() > 0 { return Ready { checks, light: 5.5, phase: .Offer, headline: "Check failed", line: why, action: "Retry", deed: .Retry } }
+        if (if testing { s.signed_news } else { s.news }) == .Done { return Ready { checks, light: 5.5, phase: .Offer, headline: "HSE", line: "No release yet", action: PLAY, note: "Vanilla" } }
+        return Ready { checks, light: 5.5, phase: .Offer, headline: "HSE", action: "Check for releases", deed: .Retry }
+    }
+    let have: u64 = s.test_installed()
+    if !demo && !testing && have > 0 && s.feed.latest(channel) is .Some(n) {
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Switch to ${channel.title()}", deed: .Install, instead: build_name(have) }
+    }
+    if s.newer() is .Some(n) {
+        let old: str = if version.len() > 0 { version } else { "current build" }
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Update", deed: .Install, instead: old }
+    }
+    let dev: bool = s.branch() == .InDevelopment
+    if testing && s.signed_build() is .Some(b) && b != have {
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "Build ${build_name(b)}", line: if dev { "in_development" } else { "" }, action: "Install", deed: .Install, instead: version }
+    }
+    let ue4ss: bool = if s.game() is .Some(g) { g.way == .Ue4ss } else { false }
+    let fresh: bool = if testing { s.signed_news == .Done } else { s.news == .Done }
+    let line: Vec<str> = []
+    if fresh && !demo { line.push("Up to date") }
+    if dev && !demo { line.push("in_development") }
+    if ue4ss { line.push("UE4SS") }
+    Ready { checks, light: 7.2, phase: .Ready, headline: if testing && s.signed_build() is .Some(b) { "Build ${build_name(b)}" } else { "HSE $target" }, line: std.text.join(line, " · "), action: PLAY }
+}
+
+fn State.blocked(s: State, move checks: Vec<Check>, at: u64, target: str) -> Ready {
+    // A game that runs on a build the mod doesn't know explains why Vanilla isn't offered.
+    let fighting: Option<Check> = if at == 2 && s.fight is .Some(_) { .Some(checks[3].clone()) } else { .None }
+    hold(mut checks, at + 1, "Waiting")
+    if fighting is .Some(c) { checks[3] = c }
+    let missing: bool = s.health() == .Some(.Missing)
+    let running: bool = s.fight is .Some(_)
+    let folder: str = match s.health() { .Some(.BothWays) => "Conflicting mod files", .Some(.Interrupted) => "Install interrupted", _ => "Check game folder" }
+    if s.game() is .Some(g) && !g.writable { folder = "Folder locked" }
+    let (headline, line): (str, str) = match at {
+        1 => ("Half Sword not found", "")
+        2 => if s.wrong_branch() { ("Requires Closed Test", "Steam's in_development branch") } else { ("Half Sword updated", "HSE doesn't support this build yet") }
+        3 => ("Half Sword is running", if missing { "HSE isn't installed" } else { "" })
+        4 => (folder, "")
+        _ => (checks[at].name.clone(), checks[at].says.clone())
+    }
+    let r: Ready = Ready { light: at.to_f32().max(0.65), phase: .Blocked, headline, line, action: "Cannot launch yet", on: false, deed: if missing { .Install } else { .Launch }, checks }
+    let free: bool = at == 2 && !running && !s.busy()
+    if free && s.health() == .Some(.Ready) {
+        r.action = "Switch to Vanilla"
+        r.on = true
+        r.deed = .GoVanilla
+    } else if free && missing {
+        r.action = PLAY
+        r.note = "Vanilla"
+        r.on = true
+        r.deed = .Launch
+    } else if !s.busy() && r.checks[at].fix is .Some(told) {
+        let fix: Fix = if running && !s.wrong_branch() { .CloseGame } else { told }
+        r.action = fix.title()
+        r.on = true
+        r.deed = .Mend { fix }
+    }
+    r
+}

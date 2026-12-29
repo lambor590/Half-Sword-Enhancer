@@ -1,0 +1,30 @@
+namespace hse.vault
+
+test "a token comes back only from what was sealed here" {
+    provide { Keys } {
+        let kept: str = seal("a secret")?
+        assert kept.starts_with("dpapi:") && !kept.contains("secret")
+        assert unseal(kept) == "a secret"
+        assert unseal("a secret") == ""
+        assert unseal("dpapi:AAAA") == ""
+    }
+}
+
+test "windows checks a signature" {
+    let key: Vec<u8> = std.enc.hex_decode_vec("60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299")?
+    let signature: Vec<u8> = std.enc.hex_decode_vec("efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8")?
+    provide { Keys } {
+        assert signed(std.bytes.of_str("sample"), signature, key)
+        assert !signed(std.bytes.of_str("samples"), signature, key)
+    }
+}
+
+test "a key is written as x.509 does" {
+    let blob: Vec<u8> = [0x52, 0x53, 0x41, 0x31, 0, 8, 0, 0, 3, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]
+    blob.push_bytes(std.Vec.filled(256, 0xc3u8))
+    let der: Vec<u8> = spki(blob) ?? []
+    // As long as every RSA-2048 key is.
+    assert der.len() == 294
+    assert der[0..4] == [0x30, 0x82, 0x01, 0x22]
+    assert der[24..33] == [0x30, 0x82, 0x01, 0x0a, 0x02, 0x82, 0x01, 0x01, 0x00]
+}

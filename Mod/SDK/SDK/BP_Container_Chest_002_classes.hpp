@@ -29,8 +29,8 @@ public:
 
 public:
 	void ReceiveTick(float DeltaSeconds_ReceiveTick);
-	void ExecuteUbergraph_BP_Container_Chest_002(int32 EntryPoint);
 	void ReceiveBeginPlay();
+	void ExecuteUbergraph_BP_Container_Chest_002(int32 EntryPoint);
 
 public:
 	static class UClass* StaticClass()

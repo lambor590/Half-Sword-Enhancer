@@ -543,7 +543,8 @@ PresetApplyDisposition LoadoutManagerSection::ApplyLoadoutPreset(const LoadoutPr
                 );
             }
         );
-        if (!started) FinishLoadoutApply(expectedPlayer, generation, std::nullopt);
+        if (!started)
+            FinishLoadoutApply(expectedPlayer, generation, std::nullopt, LoadoutApplyResult::Failure, std::move(error));
     });
     if (!queued) FinishLoadoutApply(player, generation, std::nullopt);
     return PresetApplyDisposition::Pending;
@@ -588,11 +589,12 @@ void LoadoutManagerSection::QueueClearArmorDraftLinks(SDK::AWillie_BP_C* owner) 
 
 void LoadoutManagerSection::FinishLoadoutApply(
     SDK::AWillie_BP_C* owner, std::uint64_t generation, std::optional<LoadoutPresetData> loadout,
-    LoadoutApplyResult failureResult
+    LoadoutApplyResult failureResult, std::string error
 ) {
     std::lock_guard lock(pendingDraftMutex);
     if (loadoutApplyGeneration.load(std::memory_order_relaxed) != generation) return;
 
+    loadoutApplyError = std::move(error);
     if (draftOwner != owner) {
         loadoutApplyResult.store(LoadoutApplyResult::PlayerChanged, std::memory_order_release);
     } else if (loadout) {
@@ -1321,18 +1323,26 @@ void LoadoutManagerSection::Render() {
     auto applyResult = loadoutApplyResult.load(std::memory_order_acquire);
     if (applyResult != LoadoutApplyResult::None)
         applyResult = loadoutApplyResult.exchange(LoadoutApplyResult::None, std::memory_order_acq_rel);
+    std::string applyError;
+    if (applyResult != LoadoutApplyResult::None) {
+        std::lock_guard lock(pendingDraftMutex);
+        applyError = std::exchange(loadoutApplyError, {});
+    }
     ConsumePendingDraftUpdates(player);
 
     switch (applyResult) {
         case LoadoutApplyResult::Success:
             if (presets.IsApplyPending()) presets.CompletePendingApply(true);
             break;
-        case LoadoutApplyResult::Failure:
+        case LoadoutApplyResult::Failure: {
+            std::string message = "Loadout could not be equipped";
+            if (!applyError.empty()) message += ". " + applyError;
             if (presets.IsApplyPending())
-                presets.CompletePendingApply(false, "Loadout could not be equipped");
+                presets.CompletePendingApply(false, std::move(message));
             else
-                presets.status.SetError("Loadout could not be equipped");
+                presets.status.SetError(std::move(message));
             break;
+        }
         case LoadoutApplyResult::PlayerChanged:
             if (presets.IsApplyPending())
                 presets.CompletePendingApply(false, "The player changed before the loadout could be equipped");
@@ -1363,9 +1373,9 @@ void LoadoutManagerSection::Render() {
                 presets.status.Notify("All loadout presets are available");
         }
         presets.status.RenderResult();
-        ImGui::TextDisabled("Unavailable presets must be fixed before saving");
     }
     const bool brokenDraft = HasBrokenDraft();
+    if (brokenDraft) ImGui::TextDisabled("Unavailable presets must be fixed before saving");
     if (draftDetachedFromRuntime) {
         ImGui::Spacing();
         ImGui::TextWrapped("This preset is being edited independently. Empty slots stay empty when saved.");

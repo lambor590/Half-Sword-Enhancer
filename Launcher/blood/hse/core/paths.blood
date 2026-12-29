@@ -1,0 +1,109 @@
+namespace hse
+
+pub const APP_FOLDER: str = "Half Sword Enhancer"
+pub const LAUNCHER_EXE: str = "HSEnhancerLauncher.exe"
+
+@derive(Eq)
+pub struct Paths { pub root: str, pub linux: Option<hse.linux.Host> = .None }
+
+pub fn Paths.system() -> Paths needs { std.sys.Env } { Paths { root: hse.files.join(std.sys.Env.var_non_empty("LOCALAPPDATA") ?? ".", APP_FOLDER) } }
+
+pub fn Paths.at(p: Paths, inside: str) -> str {
+    let out: str = p.root.clone()
+    for part in std.text.split(inside, "/") { out = hse.files.join(out, part) }
+    out
+}
+
+pub fn Paths.account(p: Paths) -> str { p.at("auth/account.toml") }
+/// Shared with every Closed Test build and with the launcher before this one: each start changes it, so there can't be two.
+pub fn Paths.activation(p: Paths) -> str { p.at("Closed Test/activation-state.bin") }
+pub fn Paths.settings(p: Paths) -> str { p.at("config/launcher.toml") }
+pub fn Paths.mod_config(p: Paths) -> str { p.at("config/mod.ini") }
+pub fn Paths.profiles(p: Paths) -> str { p.at("config/profiles") }
+pub fn Paths.presets(p: Paths, kind: str) -> str { p.at("presets/$kind") }
+pub fn Paths.active_textures(p: Paths) -> str { p.at("overrides/active") }
+pub fn Paths.packs(p: Paths) -> str { p.at("overrides/packs") }
+pub fn Paths.save_backups(p: Paths) -> str { p.at("backups") }
+pub fn Paths.diagnostics(p: Paths) -> str { p.at("diagnostics") }
+pub fn Paths.app(p: Paths) -> str { p.at("app") }
+pub fn Paths.app_exe(p: Paths) -> str { p.at("app/$LAUNCHER_EXE") }
+pub fn Paths.feed(p: Paths) -> str { p.at("cache/bootstrap.json") }
+pub fn Paths.packages(p: Paths) -> str { p.at("cache/packages") }
+/// Which maps the game has, as the mod last found them.
+pub fn Paths.found_maps(p: Paths) -> str { p.at("cache/maps.json") }
+pub fn Paths.last_bout(p: Paths) -> str { p.at("cache/last-fight.ini") }
+/// The mod starts it when the game opens.
+pub fn Paths.next_bout(p: Paths) -> str { p.at("cache/next-fight.ini") }
+/// What the mod can do, as it listed it when it last ran.
+pub fn Paths.listed_features(p: Paths) -> str { p.at("cache/features.json") }
+/// What can be changed of each kind of preset, likewise.
+pub fn Paths.listed_facts(p: Paths) -> str { p.at("cache/presets.json") }
+pub fn Paths.avatar(p: Paths) -> str { p.at("cache/avatar.png") }
+pub fn Paths.log(p: Paths) -> str { p.at("logs/launcher.log") }
+pub fn Paths.temp(p: Paths) -> str { p.at("tmp") }
+pub fn Paths.updates(p: Paths) -> str { p.at("tmp/updates") }
+
+pub fn Paths.game_saved(p: Paths, inside: str) -> str {
+    let base: str = hse.files.parent(p.root)
+    Paths { root: hse.files.join(base, "HalfSwordUE5") }.at("Saved/$inside")
+}
+pub fn Paths.saves(p: Paths) -> str { p.game_saved("SaveGames") }
+pub fn Paths.crashes(p: Paths) -> str { p.game_saved("Crashes") }
+
+const OURS: [(str, str); 2] = [("launcher.toml", "config/launcher.toml"), ("account.toml", "auth/account.toml")]
+const MODS: [(str, str); 13] = [
+    ("config.ini", "config/mod.ini"), ("imgui.ini", "config/imgui.ini"),
+    ("config_profiles", "config/profiles"), ("weapon_presets", "presets/weapons"), ("armor_presets", "presets/armor"), ("loadout_presets", "presets/loadouts"),
+    ("npc_presets", "presets/npcs"), ("player_presets", "presets/players"), ("item_spawn_presets", "presets/items"), ("map_scenario_presets", "presets/scenarios"),
+    ("asset_overrides", "overrides/active"), ("override_packs", "overrides/packs"), ("save_backups", "backups"),
+]
+const OLD_SETTINGS: str = "launcher_config.ini"
+const DROPPED: [str; 8] = [OLD_SETTINGS, "hsenhancer.dll", "hs-enhancer.dll", "avatar.png", "launcher.log", "launcher.log.1", "logs.log", "ct-debug.log"]
+
+/// Where there may be files of older versions.
+pub fn Paths.older(p: Paths) -> Vec<str> needs { std.sys.Env } {
+    let out: Vec<str> = [p.root.clone()]
+    if std.sys.Env.var_non_empty("APPDATA") is .Some(base) {
+        let old: str = hse.files.join(base, APP_FOLDER)
+        if !old.eq_ignore_ascii_case(p.root) { out.push(old) }
+    }
+    out
+}
+
+pub fn Paths.migrate(p: Paths) needs { std.sys.Fs, std.sys.Env } {
+    for old in p.older() {
+        p.inherit(old)
+        p.gather(old)
+        hse.files.remove_empty(old)
+    }
+    for old in ["cache/release", "cache/experimental"] { hse.files.remove_tree(p.at(old)) }
+}
+
+/// Older mods only look where these files were, so they stay there until one that looks here is installed.
+pub fn Paths.migrate_mod(p: Paths, older: [str]) needs { std.sys.Fs } {
+    for old in older {
+        p.take_from(old, MODS)
+        hse.files.remove_empty(old)
+    }
+}
+
+fn Paths.take_from(p: Paths, from: str, moves: [(str, str)]) needs { std.sys.Fs } {
+    for entry in hse.files.list(from) { for (old, new) in moves { if entry.name.eq_ignore_ascii_case(old) { hse.files.merge(hse.files.join(from, entry.name), p.at(new)) } } }
+}
+
+fn Paths.inherit(p: Paths, from: str) needs { std.sys.Fs } {
+    if hse.files.is_file(p.settings()) { return }
+    let .Some(text) = hse.files.read_text(hse.files.join(from, OLD_SETTINGS)) else { return }
+    try { Settings.of_old(text, hse.files.is_file(p.activation())).save(p)? } catch { std.sys.IoError { .. } => {} }
+}
+
+fn Paths.gather(p: Paths, from: str) needs { std.sys.Fs } {
+    p.take_from(from, OURS)
+    for entry in hse.files.list(from) {
+        let path: str = hse.files.join(from, entry.name)
+        let name: str = entry.name.ascii_lower_str()
+        for old in DROPPED { if old == name { hse.files.remove(path) } }
+        if name == "updates" { hse.files.remove_tree(path) }
+        if name == "diagnostics" && from != p.root { hse.files.merge(path, p.diagnostics()) }
+    }
+}

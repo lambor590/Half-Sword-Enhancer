@@ -1,0 +1,54 @@
+namespace hse.theme
+
+pub const BLACK: rune.Color = rune.srgb(0.10, 0.08, 0.06)
+pub const DARK_INK: rune.Color = rune.srgb(0.15, 0.12, 0.09)
+pub const SURFACE: rune.Color = rune.srgb(0.216, 0.142, 0.076)
+pub const SURFACE_HOVERED: rune.Color = rune.srgb(0.252, 0.176, 0.109)
+pub const SURFACE_ACTIVE: rune.Color = rune.srgb(0.289, 0.211, 0.143)
+pub const SURFACE_SELECTED: rune.Color = rune.srgb(0.327, 0.247, 0.178)
+pub const LINE: rune.Color = rune.srgb(0.298, 0.25, 0.206)
+
+pub const PARCHMENT: rune.Color = rune.srgb(0.93, 0.90, 0.83)
+pub const PARCHMENT_DARK: rune.Color = rune.srgb(0.86, 0.82, 0.73)
+pub const DIM: rune.Color = rune.srgb(0.745, 0.692, 0.62)
+
+pub const OLD_BRASS: rune.Color = rune.srgb(0.71, 0.57, 0.25)
+pub const BRASS: rune.Color = rune.srgb(0.82, 0.67, 0.35)
+pub const BRASS_FILL: rune.Color = rune.srgb(0.342, 0.247, 0.062)
+pub const DANGER_FILL: rune.Color = rune.srgb(0.45, 0.17, 0.13)
+pub const DANGER_HOVERED: rune.Color = rune.srgb(0.53, 0.21, 0.16)
+pub const DANGER_ACTIVE: rune.Color = rune.srgb(0.37, 0.13, 0.10)
+pub const DANGER: rune.Color = rune.srgb(0.93, 0.62, 0.54)
+pub const SUCCESS: rune.Color = rune.srgb(0.66, 0.80, 0.54)
+pub const INFO: rune.Color = rune.srgb(0.62, 0.75, 0.84)
+
+/// Light only.
+pub const CANDLE: rune.Color = rune.srgb(0.941, 0.71, 0.369)
+/// One primary action per screen.
+pub const WAX: rune.Color = rune.srgb(0.69, 0.165, 0.122)
+pub const WAX_HOVERED: rune.Color = rune.srgb(0.735, 0.175, 0.130)
+pub const WAX_ACTIVE: rune.Color = rune.srgb(0.557, 0.129, 0.094)
+
+pub const HERO: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Serif, size: 44.0, line: 46.0 }
+pub const HERO_COMPACT: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Serif, size: 30.0, line: 34.0 }
+pub const VIEW: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Serif, size: 28.0, line: 32.0 }
+pub const BRAND: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Serif, size: 15.0, line: 18.0 }
+pub const DIALOG: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Serif, size: 20.0, line: 24.0 }
+pub const SECTION: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Serif, size: 17.0, line: 22.0 }
+pub const SUBHEADING: rune.layout.Style = rune.layout.Style { size: 15.0, weight: 600, line: 20.0 }
+pub const BODY: rune.layout.Style = rune.layout.Style { size: 14.0, line: 20.0 }
+pub const BODY_BOLD: rune.layout.Style = rune.layout.Style { size: 14.0, weight: 600, line: 20.0 }
+pub const SECOND: rune.layout.Style = rune.layout.Style { size: 13.0, line: 18.0 }
+pub const SECOND_BOLD: rune.layout.Style = rune.layout.Style { size: 13.0, weight: 600, line: 18.0 }
+pub const LABEL: rune.layout.Style = rune.layout.Style { size: 12.0, weight: 500, line: 16.0 }
+pub const MONO: rune.layout.Style = rune.layout.Style { family: rune.fonts.Family.Mono, size: 12.0, weight: 450, line: 16.0, tabular: true }
+
+pub fn fonts(linux: bool) -> rune.fonts.Fonts {
+    let f: rune.fonts.Fonts = rune.fonts.Fonts { sans: ["Segoe UI Variable Text", "Segoe UI"], serif: ["Georgia"], mono: ["Cascadia Mono", "Consolas"] }
+    if linux {
+        f.sans = std.text.split("Arial,Liberation Sans,Noto Sans,DejaVu Sans,Tahoma", ",")
+        f.serif = std.text.split("Georgia,Times New Roman,Liberation Serif,Noto Serif,DejaVu Serif", ",")
+        f.mono = std.text.split("Consolas,Courier New,Liberation Mono,Noto Sans Mono,DejaVu Sans Mono", ",")
+    }
+    f
+}

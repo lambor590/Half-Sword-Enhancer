@@ -1,0 +1,48 @@
+namespace hse.back
+
+fn ask(query: str) -> str { "GET /?$query HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n" }
+
+test "only our own way back is taken" {
+    assert understood(ask("code=abc&state=s1"), "s1") == .Some(.Code { code: "abc" })
+    assert understood(ask("error=access_denied&state=s1"), "s1") == .Some(.Cancelled)
+    assert understood(ask("error=server_error&state=s1"), "s1") == .Some(.Failed) && understood(ask("state=s1"), "s1") == .Some(.Failed)
+    for bad in ["code=abc", "code=abc&state=s2", "code=abc&state=", "code=abc&xstate=s1"] { assert understood(ask(bad), "s1") is .None }
+    assert understood(ask("code=abc&state="), "") is .None
+    for bad in ["", "GET /favicon.ico HTTP/1.1\r\n", "POST /?code=abc&state=s1 HTTP/1.1\r\n", "GET /?code=abc&state=s1"] { assert understood(bad, "s1") is .None }
+}
+
+fn call(port: u16, say: str) -> std.os.Fd needs { std.sys.Net } fails { std.sys.IoError } {
+    let fd: std.os.Fd = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .None)?
+    try { std.sys.Net.send(fd, std.bytes.of_str(say))? } catch { e => {
+        std.sys.Net.close_quiet(move fd)
+        fail e
+    } }
+    fd
+}
+
+fn first(fd: std.os.Fd) -> str needs { std.sys.Net } fails { std.sys.IoError } {
+    let said: std.bytes.Bytes = std.bytes.Bytes.new()
+    let _ = std.sys.Net.recv_upto(fd, mut said, 4096)?
+    std.text.from_utf8_lossy(said)
+}
+
+test "an idle or stray call doesn't stop the browser" {
+    provide { std.sys.Net.Live, std.sys.Clock.Live } {
+        let ear: Ear = listen("s1")?
+        defer (move ear).close()
+        let idle: std.os.Fd = call(ear.port, "GET")?
+        defer std.sys.Net.close_quiet(move idle)
+        let stray: std.os.Fd = call(ear.port, ask("code=evil&state=s2"))?
+        defer std.sys.Net.close_quiet(move stray)
+        let browser: std.os.Fd = call(ear.port, ask("code=abc&state=s1"))?
+        defer std.sys.Net.close_quiet(move browser)
+        let back: Option<Back> = .None
+        for _ in 0..100 {
+            back = ear.hear()
+            if back is .Some(_) { break }
+            std.sys.Clock.sleep(std.time.millis(10))
+        }
+        assert back == .Some(.Code { code: "abc" })
+        assert first(stray)?.starts_with("HTTP/1.1 404") && first(browser)?.starts_with("HTTP/1.1 200")
+    }
+}

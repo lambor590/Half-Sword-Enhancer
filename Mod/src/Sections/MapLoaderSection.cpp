@@ -1,6 +1,7 @@
 #include "Menu/Sections/World/MapLoaderSection.h"
 #include "Hooks/GameHook.h"
 
+#include "Utils/ActorUtils.h"
 #include "Utils/MapRegistry.h"
 #include "Utils/EquipmentApplication.h"
 #include "Utils/GuiUtils.h"
@@ -12,6 +13,7 @@
 #include "Utils/SpawnWorkflow.h"
 #include "Utils/GameConstants.h"
 #include "SDK/GI_Settings_classes.hpp"
+#include "SDK/UMG_classes.hpp"
 #include "SDK/Willie_BP_classes.hpp"
 
 #include <algorithm>
@@ -21,6 +23,12 @@
 
 namespace {
     constexpr auto AUTO_SPAWN_TIMEOUT = std::chrono::seconds(60);
+    // An arena puts its own player in about a second after it opens, in place of any other.
+    constexpr double MAP_PLAYER_SECONDS = 3.0;
+
+    [[nodiscard]] bool IsAbyss(std::string_view packageName) { return packageName.contains("/Maps/Abyss/"); }
+    /// Progression has enemies here only for a fight taken in the tavern.
+    [[nodiscard]] bool IsArena(std::string_view packageName) { return packageName.contains("/Maps/Arenas/"); }
 
     [[nodiscard]] std::string FriendlyMapName(const MapRegistry& registry, std::string_view name) {
         const auto separator = name.rfind('/');
@@ -41,14 +49,18 @@ namespace {
     struct AutoSpawnNpcBatch {
         int remaining = 0;
         int succeeded = 0;
-        std::function<void(int)> onComplete;
+        std::string error;
+        std::function<void(int, const std::string&)> onComplete;
 
-        void FinishOne(bool success) {
+        void FinishOne(const SpawnWorkflow::SpawnResult& result) {
             if (remaining <= 0) return;
-            if (success) ++succeeded;
+            if (result.success)
+                ++succeeded;
+            else if (error.empty())
+                error = result.error;
             if (--remaining != 0 || !onComplete) return;
             auto completion = std::move(onComplete);
-            completion(succeeded);
+            completion(succeeded, error);
         }
     };
 
@@ -135,20 +147,62 @@ void MapLoaderSection::RebuildFilter(MapRegistry& reg) {
 }
 
 void MapLoaderSection::LoadMap(std::string_view packageName, ResultTarget target) {
-    const auto generation = BeginAction(target);
-    auto scenario = BuildScenarioPreset(std::string(packageName));
-    const bool queued = GameHook::QueueAction(
-        [this, scenario = std::move(scenario), target, generation](const RuntimeContextSnapshot& runtime) {
-            if (!IsActionCurrent(target, generation)) return;
+    Start(BuildScenarioPreset(std::string(packageName)), target);
+}
 
-            std::string error;
-            if (RunScenarioImpl(runtime, scenario, target, generation, error)) return;
-            FinishAutoSpawnAttempt(
-                generation, error.empty() ? "The scenario could not be started." : std::move(error)
-            );
-        }
-    );
+std::string MapLoaderSection::Start(MapScenarioPresetData scenario) {
+    auto* instance = runtimeInstance.load(std::memory_order_acquire);
+    if (!instance) return "The menu isn't ready";
+    if (const auto valid = scenario.ValidateForSave(); !valid) return valid.error;
+    instance->Start(std::move(scenario), ResultTarget::SelectedMap);
+    return {};
+}
+
+void MapLoaderSection::Start(MapScenarioPresetData scenario, ResultTarget target) {
+    const auto generation = BeginAction(target);
+    const bool queued = GameHook::QueueAction([this, scenario = std::move(scenario), target,
+                                               generation](const RuntimeContextSnapshot& runtime) {
+        if (!IsActionCurrent(target, generation)) return;
+
+        std::string error;
+        if (RunScenarioImpl(runtime, scenario, target, generation, error)) return;
+        FinishAutoSpawnAttempt(generation, error.empty() ? "The scenario could not be started." : std::move(error));
+    });
     if (!queued) SetActionError(target, generation, "Could not open the selected map");
+}
+
+namespace {
+    /// Set as the game's own menus do before they open a map: its spawners and result screens go by it.
+    void SetUpSession(SDK::UGI_Settings_C& gi, const MapScenarioPresetData& scenario, const std::wstring& package) {
+        const auto& options = scenario.preLoad;
+        const bool abyss = IsAbyss(scenario.packageName);
+        const bool freeMode = !abyss && (options.freeMode || IsArena(scenario.packageName));
+        gi.Current_Play_Mode = abyss      ? SDK::Enum_PlayMode::NewEnumerator1
+                               : freeMode ? SDK::Enum_PlayMode::NewEnumerator2
+                                          : SDK::Enum_PlayMode::NewEnumerator0;
+        gi.Free_Mode_Activated = abyss || freeMode;
+        if (freeMode) {
+            gi.Current_Game_Mode_Enum = SDK::Enum_GameMode::NewEnumerator1;
+            gi.Current_Combat_Mode = SDK::Enum_CombatEvent_Modes::NewEnumerator1;
+            gi.Current_Lose_Condition = SDK::Enum_CombatEvent_LoseConditions::NewEnumerator0;
+            gi.Free_Mode_Foes_Amount = options.foesAmount;
+            gi.FreeMode_Foes_Amount_Random = false;
+            gi.Free_Mode_Tier = static_cast<SDK::Enum_Ranks>(options.foeTier);
+            gi.FreeMode_Tier_Random = false;
+            gi.FreeMode_Map_Random = false;
+            gi.Free_Mode_Carnage = options.carnage;
+            gi.Free_Mode_Brawling = options.gear == MapScenarioPresetData::Gear::Brawling;
+            gi.Free_Mode_Blossfechten = options.gear == MapScenarioPresetData::Gear::Blossfechten;
+        }
+        if (gi.Free_Mode_Activated) {
+            const auto path = package + L'.' + package.substr(package.rfind(L'/') + 1);
+            static_cast<SDK::FSoftObjectPtr&>(gi.Last_Open_Level) =
+                SDK::UKismetSystemLibrary::Conv_SoftObjPathToSoftObjRef(
+                    SDK::UKismetSystemLibrary::MakeSoftObjectPath(SDK::FString(path.c_str()))
+                );
+        }
+        gi.Save_Game();
+    }
 }
 
 bool MapLoaderSection::RunScenarioImpl(
@@ -169,12 +223,11 @@ bool MapLoaderSection::RunScenarioImpl(
         error = "The destination path is not valid.";
         return false;
     }
-    if (!runtime.controller || !runtime.controller->Class->GetFunction("PlayerController", "ClientTravel")) {
-        error = "The game is not ready to open another map.";
+    if (!runtime.controller) {
+        error = "The game is not ready yet.";
         return false;
     }
 
-    const auto& options = scenario.preLoad;
     auto* gameInstance = runtime.world->OwningGameInstance;
     if (!GameClass::IsGameSettings(gameInstance)) {
         error = "A new session cannot be started from this map.";
@@ -215,17 +268,17 @@ bool MapLoaderSection::RunScenarioImpl(
     }
     if (needsAutoSpawn) StartAutoSpawnSubscription();
 
-    gi->Fresh_Start_Map__Temp_ = options.freshStart;
-    gi->Tutorial_Enabled = options.tutorial;
-    gi->Free_Mode_Activated = options.freeMode;
-    gi->Free_Mode_Carnage = options.carnage;
-    gi->Free_Mode_Foes_Amount = options.foesAmount;
-    gi->Free_Mode_Tier = static_cast<SDK::Enum_Ranks>(options.foeTier);
-    gi->Combatants_Amount = options.combatantsAmount;
-    gi->Current_Opponent_TIer_to_Spawn = static_cast<SDK::Enum_Ranks>(options.opponentTier);
+    GameClass::EnsureCampaignLoaded(gi);
+    // A restart keeps the session as it is.
+    if (target != ResultTarget::RestartMap) SetUpSession(*gi, scenario, wideName);
 
-    runtime.controller
-        ->ClientTravel(SDK::FString(wideName.c_str()), SDK::ETravelType::TRAVEL_Absolute, false, SDK::FGuid{});
+    // The viewport keeps the input mode of the menu or result screen it leaves, and no arena changes it.
+    SDK::UWidgetBlueprintLibrary::SetInputMode_GameOnly(runtime.controller, true);
+    runtime.controller->bShowMouseCursor = false;
+    SDK::UGameplayStatics::SetGamePaused(runtime.world, false);
+    SDK::UGameplayStatics::OpenLevel(
+        runtime.world, SDK::BasicFilesImplUtils::StringToName(wideName.c_str()), true, SDK::FString(L"")
+    );
     error.clear();
     return true;
 }
@@ -338,23 +391,24 @@ void MapLoaderSection::FlushAutoSpawnFeedback() {
 
 void MapLoaderSection::SpawnAutoNPCs(
     SDK::UWorld* w, SDK::AWillie_BP_C* willie, const NPCPresetData& npcPreset,
-    const std::optional<ResolvedLoadoutPresetData>& npcLoadout, int npcCount, std::function<void(int)> onComplete
+    const std::optional<ResolvedLoadoutPresetData>& npcLoadout, int npcCount,
+    std::function<void(int, const std::string&)> onComplete
 ) {
     if (npcCount <= 0) {
-        onComplete(0);
+        onComplete(0, {});
         return;
     }
 
     auto baseRequestResult = SpawnWorkflow::BuildNPCSpawnParams(npcPreset, npcLoadout);
     if (!baseRequestResult) {
-        onComplete(0);
+        onComplete(0, baseRequestResult.error());
         return;
     }
     auto request = std::move(*baseRequestResult);
     auto batch = std::make_shared<AutoSpawnNpcBatch>();
     batch->remaining = npcCount;
     batch->onComplete = std::move(onComplete);
-    request.onComplete = [batch](const SpawnWorkflow::SpawnResult& result) { batch->FinishOne(result.success); };
+    request.onComplete = [batch](const SpawnWorkflow::SpawnResult& result) { batch->FinishOne(result); };
     const SDK::FTransform baseTransform = willie->GetTransform();
     const auto forward = willie->GetActorForwardVector();
     const auto forwardDistance = static_cast<float>(npcPreset.spawnDistanceForward);
@@ -390,10 +444,12 @@ void MapLoaderSection::ApplyPreparedAutoSpawn(
     const bool playerSucceeded =
         !prepared->player ||
         PresetApplication::ApplyPlayerOverridesAndRefreshBody(willie, prepared->player->overrides);
-    auto spawnNpcs = [this, world, willie, prepared, generation, playerSucceeded](bool loadoutSucceeded) {
+    auto spawnNpcs = [this, world, willie, prepared, generation,
+                      playerSucceeded](bool loadoutSucceeded, const std::string& loadoutError = {}) {
         if (!IsAutoSpawnAttemptCurrent(generation)) return;
 
-        const auto complete = [this, prepared, generation, playerSucceeded, loadoutSucceeded](int succeeded) {
+        const auto complete = [this, prepared, generation, playerSucceeded, loadoutSucceeded,
+                               loadoutError](int succeeded, const std::string& npcError) {
             if (!IsAutoSpawnAttemptCurrent(generation)) return;
             const bool partial =
                 !playerSucceeded || !loadoutSucceeded || succeeded < prepared->npcCount;
@@ -402,22 +458,30 @@ void MapLoaderSection::ApplyPreparedAutoSpawn(
                 return;
             }
             std::string message;
-            if (!playerSucceeded) message += "The player appearance could not be applied. ";
-            if (!loadoutSucceeded) message += "The player equipment could not be equipped. ";
-            if (prepared->npc && prepared->npcCount > 0) {
-                message += "Added " + std::to_string(succeeded) + "/" + std::to_string(prepared->npcCount) + " NPCs.";
-            } else {
-                message += "Some starting characters could not be added.";
+            const auto add = [&message](std::string_view sentence) {
+                if (sentence.empty()) return;
+                if (!message.empty()) message += ' ';
+                message += sentence;
+                if (!sentence.ends_with('.')) message += '.';
+            };
+            if (!playerSucceeded) add("The player appearance could not be applied.");
+            if (!loadoutSucceeded) {
+                add("The player equipment could not be equipped.");
+                add(loadoutError);
+            }
+            if (succeeded < prepared->npcCount) {
+                add("Added " + std::to_string(succeeded) + "/" + std::to_string(prepared->npcCount) + " NPCs.");
+                add(npcError);
             }
             FinishAutoSpawnAttempt(generation, std::move(message));
         };
 
         if (!prepared->npc || prepared->npcCount <= 0) {
-            complete(0);
+            complete(0, {});
             return;
         }
         if (!world || !willie) {
-            complete(0);
+            complete(0, {});
             return;
         }
         SpawnAutoNPCs(world, willie, *prepared->npc, prepared->npcLoadout, prepared->npcCount, std::move(complete));
@@ -432,7 +496,7 @@ void MapLoaderSection::ApplyPreparedAutoSpawn(
     const bool started = EquipmentApplication::ApplyPlayerLoadout(
         world, willie, *prepared->loadout, &error, [spawnNpcs](bool success) mutable { spawnNpcs(success); }
     );
-    if (!started) spawnNpcs(false);
+    if (!started) spawnNpcs(false, error);
 }
 
 void MapLoaderSection::AdvancePendingAutoSpawn(const RuntimeContextSnapshot& runtime) {
@@ -451,67 +515,78 @@ void MapLoaderSection::AdvancePendingAutoSpawn(const RuntimeContextSnapshot& run
         }
         return;
     }
-    auto* willie = runtime.player;
-    bool spawnedPlayer = false;
-    if (!willie) {
-        auto* gameInstance = world->OwningGameInstance;
-        if (!GameClass::IsGameSettings(gameInstance)) {
-            FinishAutoSpawnAttempt(pending.generation, "The selected player setup is unavailable");
-            return;
+    if (auto* willie = runtime.player) {
+        // Before that, the game would undo part of what is applied here.
+        if (!ActorUtils::IsSetUpByGame(*willie)) return;
+        {
+            std::lock_guard lock(autoSpawnMutex);
+            if (!pendingAutoSpawn || pendingAutoSpawn->generation != pending.generation ||
+                pending.generation != autoSpawnGeneration)
+                return;
+            pendingAutoSpawn.reset();
+            autoSpawnSubscriptions.Clear();
         }
-        auto* gi = static_cast<SDK::UGI_Settings_C*>(gameInstance);
-
-        auto* willieClass =
-            pending.playerClass ? pending.playerClass : Spawner::LoadClass(GameConstants::WILLIE_BP_PATH);
-        if (!GameClass::IsWillieClass(willieClass)) {
-            FinishAutoSpawnAttempt(pending.generation, "Could not prepare the player");
-            return;
-        }
-
-        const auto transform = controller->GetTransform();
-        auto* newActor = Spawner::DeferredSpawn(world, willieClass, transform, [&](SDK::AActor* actor) {
-            if (!actor) return;
-            auto* newWillie = static_cast<SDK::AWillie_BP_C*>(actor);
-            newWillie->Player = true;
-            newWillie->Team_Int = 0;
-            newWillie->Character_Passport = gi->Player_Character;
-
-            if (pending.prepared->player) {
-                const auto& overrides = pending.prepared->player->overrides;
-                if (overrides.heightRate.enabled)
-                    newWillie->Character_Passport.Height_21_0EB204DF4978B92AD0ED188FD32EEC7B =
-                        overrides.heightRate.value;
-                if (overrides.muscleRate.enabled)
-                    newWillie->Character_Passport.Weight_23_65E4C6534D14653F96EB739F159E58CD =
-                        overrides.muscleRate.value;
-            }
-        });
-        if (!GameClass::IsWillie(newActor)) {
-            if (newActor) newActor->K2_DestroyActor();
-            FinishAutoSpawnAttempt(pending.generation, "Could not add the player to the destination");
-            return;
-        }
-        willie = static_cast<SDK::AWillie_BP_C*>(newActor);
-        spawnedPlayer = true;
+        ApplyPreparedAutoSpawn(world, willie, pending.prepared, pending.generation);
+        return;
     }
+    if (pending.playerAdded) {
+        if (std::chrono::steady_clock::now() >= pending.deadline)
+            FinishAutoSpawnAttempt(pending.generation, "Could not add the player to the destination");
+        return;
+    }
+    if (SDK::UGameplayStatics::GetTimeSeconds(world) < MAP_PLAYER_SECONDS) return;
 
-    std::unique_lock lock(autoSpawnMutex);
-    if (!pendingAutoSpawn || pendingAutoSpawn->generation != pending.generation ||
-        pending.generation != autoSpawnGeneration) {
-        lock.unlock();
-        if (spawnedPlayer && willie) willie->K2_DestroyActor();
+    auto* gameInstance = world->OwningGameInstance;
+    if (!GameClass::IsGameSettings(gameInstance)) {
+        FinishAutoSpawnAttempt(pending.generation, "The selected player setup is unavailable");
+        return;
+    }
+    auto* gi = static_cast<SDK::UGI_Settings_C*>(gameInstance);
+
+    auto* willieClass =
+        pending.playerClass ? pending.playerClass : Spawner::LoadClass(GameConstants::WILLIE_BP_PATH);
+    if (!GameClass::IsWillieClass(willieClass)) {
+        FinishAutoSpawnAttempt(pending.generation, "Could not prepare the player");
         return;
     }
 
-    pendingAutoSpawn.reset();
-    autoSpawnSubscriptions.Clear();
-    lock.unlock();
+    const auto transform = controller->GetTransform();
+    auto* newActor = Spawner::DeferredSpawn(world, willieClass, transform, [&](SDK::AActor* actor) {
+        if (!actor) return;
+        auto* newWillie = static_cast<SDK::AWillie_BP_C*>(actor);
+        newWillie->Player = true;
+        newWillie->Team_Int = 0;
+        newWillie->Character_Passport = gi->Player_Character;
 
-    if (spawnedPlayer) {
-        controller->Possess(willie);
-        willie->Set_Up_Armor(true, false);
+        if (pending.prepared->player) {
+            const auto& overrides = pending.prepared->player->overrides;
+            if (overrides.heightRate.enabled)
+                newWillie->Character_Passport.Height_21_0EB204DF4978B92AD0ED188FD32EEC7B =
+                    overrides.heightRate.value;
+            if (overrides.muscleRate.enabled)
+                newWillie->Character_Passport.Weight_23_65E4C6534D14653F96EB739F159E58CD =
+                    overrides.muscleRate.value;
+        }
+    });
+    if (!GameClass::IsWillie(newActor)) {
+        if (newActor) newActor->K2_DestroyActor();
+        FinishAutoSpawnAttempt(pending.generation, "Could not add the player to the destination");
+        return;
     }
-    ApplyPreparedAutoSpawn(world, willie, pending.prepared, pending.generation);
+    auto* added = static_cast<SDK::AWillie_BP_C*>(newActor);
+
+    {
+        std::unique_lock lock(autoSpawnMutex);
+        if (!pendingAutoSpawn || pendingAutoSpawn->generation != pending.generation ||
+            pending.generation != autoSpawnGeneration) {
+            lock.unlock();
+            added->K2_DestroyActor();
+            return;
+        }
+        pendingAutoSpawn->playerAdded = true;
+    }
+    controller->Possess(added);
+    added->Set_Up_Armor(true, false);
 }
 
 void MapLoaderSection::SpawnPlayer() {
@@ -558,36 +633,26 @@ void MapLoaderSection::SpawnPlayer() {
     actionStatusToken = actionStatus.SetInfo("The player will be added when the destination opens.");
 }
 
-void MapLoaderSection::RenderPreLoadOptions() {
+void MapLoaderSection::RenderPreLoadOptions(std::string_view packageName) {
     if (!ImGui::TreeNode("Starting Conditions")) return;
 
-    ImGui::TextDisabled("Choose how the destination map should begin.");
-
-    ImGui::Checkbox("Fresh Start", &optFreshStart);
-    GuiUtils::HelpTooltip("Start the map as if entering it for the first time.");
-    (void)GuiUtils::SameLineIfFitsCheckbox("Tutorial");
-    ImGui::Checkbox("Tutorial", &optTutorial);
-    GuiUtils::HelpTooltip("Show the game's tutorial in the destination map.");
-
-    ImGui::SeparatorText("Free Mode");
-    ImGui::Checkbox("Free Mode", &optFreeMode);
-    GuiUtils::HelpTooltip("Start without a fixed campaign objective.");
-    if (!optFreeMode) ImGui::BeginDisabled();
+    const bool arena = IsArena(packageName);
+    if (!arena && !IsAbyss(packageName)) {
+        ImGui::Checkbox("Free Mode", &optFreeMode);
+        GuiUtils::HelpTooltip("Off for Progression");
+    }
+    ImGui::BeginDisabled(IsAbyss(packageName) || (!arena && !optFreeMode));
     ImGui::Checkbox("Carnage", &optCarnage);
-    GuiUtils::HelpTooltip("Use Carnage rules in Free Mode.");
     ImGui::SetNextItemWidth(GuiUtils::K_DRAG_WIDTH);
-    GuiUtils::DebouncedDragInt("Enemies", &optFoesAmount, 0.2f, 0, 7);
-    GuiUtils::HelpTooltip("Choose how many enemies appear in Free Mode (0-7).");
-    GuiUtils::RenderFreeTierCombo("Enemy Tier", optFoeTier);
-    GuiUtils::HelpTooltip("Choose the strength of Free Mode enemies.");
-    if (!optFreeMode) ImGui::EndDisabled();
-
-    ImGui::SeparatorText("Combat");
-    ImGui::SetNextItemWidth(GuiUtils::K_DRAG_WIDTH);
-    GuiUtils::DebouncedDragInt("Starting Fighters", &optCombatantsAmount, 0.2f, 0, 7);
-    GuiUtils::HelpTooltip("Choose how many fighters are present when the map starts (0-7).");
-    GuiUtils::RenderFreeTierCombo("Opponent Tier", optOpponentTier);
-    GuiUtils::HelpTooltip("Choose the strength of opponents present when the map starts.");
+    GuiUtils::DebouncedDragInt("Enemies", &optFoesAmount, 0.2f, 0, MapScenarioPresetData::K_MAX_FOES);
+    GuiUtils::RenderFreeTierCombo("Enemy Tier", optFoeTier, MapScenarioPresetData::K_MAX_FOE_TIER);
+    constexpr auto& GEAR = MapScenarioPresetData::K_GEAR_NAMES;
+    constexpr int GEAR_COUNT = static_cast<int>(GEAR.size());
+    int gear = static_cast<int>(optGear);
+    ImGui::SetNextItemWidth(GuiUtils::CalcComboWidth(GEAR.data(), GEAR_COUNT));
+    if (ImGui::Combo("Gear", &gear, GEAR.data(), GEAR_COUNT)) optGear = static_cast<MapScenarioPresetData::Gear>(gear);
+    GuiUtils::HelpTooltip("Choose what everyone wears in Free Mode.");
+    ImGui::EndDisabled();
 
     ImGui::SeparatorText("Starting Characters");
     ImGui::Checkbox("Add Player", &optAutoSpawn);
@@ -694,14 +759,11 @@ MapScenarioPresetData MapLoaderSection::BuildScenarioPreset(std::string packageN
     MapScenarioPresetData data;
     data.packageName = std::move(packageName);
     data.preLoad = {
-        .freshStart = optFreshStart,
-        .tutorial = optTutorial,
         .freeMode = optFreeMode,
         .carnage = optCarnage,
         .foesAmount = optFoesAmount,
         .foeTier = optFoeTier,
-        .combatantsAmount = optCombatantsAmount,
-        .opponentTier = optOpponentTier,
+        .gear = optGear,
     };
     data.autoSpawn = {
         .enabled = optAutoSpawn,
@@ -715,14 +777,11 @@ MapScenarioPresetData MapLoaderSection::BuildScenarioPreset(std::string packageN
 
 PresetApplyDisposition MapLoaderSection::ApplyScenarioPreset(MapScenarioPresetData data) {
     packageOverride = std::move(data.packageName);
-    optFreshStart = data.preLoad.freshStart;
-    optTutorial = data.preLoad.tutorial;
     optFreeMode = data.preLoad.freeMode;
     optCarnage = data.preLoad.carnage;
     optFoesAmount = data.preLoad.foesAmount;
     optFoeTier = data.preLoad.foeTier;
-    optCombatantsAmount = data.preLoad.combatantsAmount;
-    optOpponentTier = data.preLoad.opponentTier;
+    optGear = data.preLoad.gear;
     optAutoSpawn = data.autoSpawn.enabled;
     optAutoNPCCount = data.autoSpawn.npcCount;
     const auto& appDataRoot = ConfigManager::GetAppDataPath();
@@ -863,10 +922,10 @@ void MapLoaderSection::Render() {
 
     ImGui::Spacing();
 
-    RenderPreLoadOptions();
+    const auto packageName = CurrentPackageName(reg);
+    RenderPreLoadOptions(packageName);
     ImGui::Spacing();
 
-    const auto packageName = CurrentPackageName(reg);
     const bool linksHealthy = AutoSpawnLinksHealthy();
     const bool canLoad = !packageName.empty() && linksHealthy;
     const char* loadLabel = packageOverride.empty() ? "Play Selected Map" : "Start Scenario";

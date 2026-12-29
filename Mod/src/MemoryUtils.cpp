@@ -91,6 +91,16 @@ namespace {
         }
     }
 
+    // Static analyzers such as UEVR decode a hooked function by following its branches to find references in its
+    // body. A never-taken `cmp rsp, 0; je` keeps the relocated original instructions reachable for them; clobbering
+    // flags is safe because hooks are only placed at function entries.
+    static void WriteDecoderPath(uintptr_t stub, uintptr_t originalInstructions) noexcept {
+        constexpr uint8_t CMP_RSP_ZERO_JE[] = {0x48, 0x83, 0xFC, 0x00, 0x0F, 0x84};
+        const auto rel = static_cast<int32_t>(originalInstructions - (stub + sizeof(CMP_RSP_ZERO_JE) + sizeof(int32_t)));
+        std::memcpy(Ptr<void>(stub), CMP_RSP_ZERO_JE, sizeof(CMP_RSP_ZERO_JE));
+        std::memcpy(Ptr<void>(stub + sizeof(CMP_RSP_ZERO_JE)), &rel, sizeof(rel));
+    }
+
     static bool IsAbsoluteJumpStub(const uint8_t* code, size_t size) noexcept {
         return size >= ABS_JUMP_HEADER_SIZE && std::memcmp(code, ABS_JUMP_HEADER, ABS_JUMP_HEADER_SIZE) == 0;
     }
@@ -363,6 +373,34 @@ namespace {
         return true;
     }
 
+    // The loaded image is no use here: hooks have already changed it, and LoadLibraryEx returns that same image even
+    // when asked for a data file.
+    static bool ReadFromModuleFile(HMODULE module, uintptr_t rva, std::array<uint8_t, MAX_ASM_BYTES>& output) {
+        const auto base = std::bit_cast<uintptr_t>(module);
+        const auto* headers = Ptr<const IMAGE_NT_HEADERS>(base + Ptr<const IMAGE_DOS_HEADER>(base)->e_lfanew);
+        const auto* sections = IMAGE_FIRST_SECTION(headers);
+        const auto* section =
+            std::find_if(sections, sections + headers->FileHeader.NumberOfSections, [&](const auto& s) {
+                return rva >= s.VirtualAddress && rva + output.size() <= uintptr_t{s.VirtualAddress} + s.SizeOfRawData;
+            });
+        if (section == sections + headers->FileHeader.NumberOfSections) return false;
+
+        wchar_t path[MAX_PATH]{};
+        const DWORD pathLength = GetModuleFileNameW(module, path, MAX_PATH);
+        if (pathLength == 0 || pathLength == MAX_PATH) return false;
+        const HANDLE file =
+            CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (file == INVALID_HANDLE_VALUE) return false;
+
+        OVERLAPPED position{};
+        position.Offset = static_cast<DWORD>(rva - section->VirtualAddress + section->PointerToRawData);
+        DWORD read = 0;
+        const bool complete =
+            ReadFile(file, output.data(), static_cast<DWORD>(output.size()), &read, &position) && read == output.size();
+        CloseHandle(file);
+        return complete;
+    }
+
 } // namespace
 
 namespace MemoryUtils {
@@ -400,6 +438,7 @@ namespace MemoryUtils {
         hookInfo.originalBytesSize = clearance;
         hookInfo.trampolineBase = trampoline;
         std::memcpy(hookInfo.originalBytes.data(), Ptr<const void>(originalInstructions), clearance);
+        WriteDecoderPath(trampoline, originalInstructions);
 
         if (!PlaceJump(trampoline + PROTECTION_BUFFER, destinationAddress, true, ABS_JUMP_SIZE) ||
             !PlaceJump(
@@ -478,6 +517,37 @@ namespace MemoryUtils {
         VirtualFree(Ptr<void>(hookInfo.trampolineBase), 0, MEM_RELEASE);
 
         hooks.erase(it);
+    }
+
+    uintptr_t CreateUnhookedEntry(uintptr_t function) {
+        HMODULE module = nullptr;
+        if (!function || !GetModuleHandleExW(
+                             GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                             Ptr<const wchar_t>(function), &module
+                         ))
+            return 0;
+
+        std::array<uint8_t, MAX_ASM_BYTES> pristine{};
+        if (!ReadFromModuleFile(module, function - std::bit_cast<uintptr_t>(module), pristine)) return 0;
+
+        // Hooks overwrite up to an absolute jump, so the entry has to rejoin the function past that.
+        const size_t clearance =
+            CalculateRequiredAsmClearance(std::bit_cast<uintptr_t>(pristine.data()), ABS_JUMP_SIZE);
+        if (!clearance) return 0;
+        const uintptr_t entry = AllocateMemoryWithin32BitRange(clearance + ABS_JUMP_SIZE, function);
+        if (!entry) return 0;
+        std::memcpy(Ptr<void>(entry), pristine.data(), clearance);
+
+        if (!FixupRelativeOffsets(entry, function, clearance) ||
+            !PlaceJump(entry + clearance, function + clearance, true, ABS_JUMP_SIZE) || !FlushCode(entry, clearance)) {
+            DestroyUnhookedEntry(entry);
+            return 0;
+        }
+        return entry;
+    }
+
+    void DestroyUnhookedEntry(uintptr_t entry) noexcept {
+        if (entry) VirtualFree(Ptr<void>(entry), 0, MEM_RELEASE);
     }
 
 }

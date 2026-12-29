@@ -1,0 +1,39 @@
+namespace rune
+
+pub const SHIFT: u32 = 1
+pub const CTRL: u32 = 2
+pub const ALT: u32 = 4
+
+pub const KEY_BACK: i32 = 0x08
+pub const KEY_TAB: i32 = 0x09
+pub const KEY_ENTER: i32 = 0x0d
+pub const KEY_ESCAPE: i32 = 0x1b
+pub const KEY_SPACE: i32 = 0x20
+pub const KEY_PAGE_UP: i32 = 0x21
+pub const KEY_PAGE_DOWN: i32 = 0x22
+pub const KEY_END: i32 = 0x23
+pub const KEY_HOME: i32 = 0x24
+pub const KEY_LEFT: i32 = 0x25
+pub const KEY_UP: i32 = 0x26
+pub const KEY_RIGHT: i32 = 0x27
+pub const KEY_DOWN: i32 = 0x28
+pub const KEY_DELETE: i32 = 0x2e
+
+pub const MOVE: u32 = 1
+pub const LEAVE: u32 = 2
+pub const DOWN: u32 = 3
+pub const UP: u32 = 4
+pub const LOST: u32 = 5
+pub const WHEEL: u32 = 6
+pub const KEY: u32 = 7
+pub const CHAR: u32 = 8
+pub const SIZE: u32 = 9
+pub const SCALE: u32 = 10
+pub const FOCUS: u32 = 11
+pub const SHOWN: u32 = 12
+pub const CLOSE: u32 = 13
+pub const END: u32 = 14
+pub const DRAG: u32 = 15
+pub const DROP: u32 = 16
+pub const TRAY: u32 = 17
+pub const ASK: u32 = 18

@@ -26,7 +26,7 @@ struct MeshOverridePreset : MeshOverrideSettings {
 };
 
 struct WeaponPresetData : PresetDataBase {
-    static constexpr const char* K_PRESETS_SUBDIR = "weapon_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/weapons";
     static constexpr const char* K_PRESET_KIND = "weapon";
 
     SDK::FStr_Passport_Weapon1 passport{};

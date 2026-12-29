@@ -24,12 +24,54 @@
 
 enum class PresetFieldType : uint8_t { String, Int, Double, Bool, Vec3, Rotator, Color };
 
+/// Another field, and the values of it that count.
+struct PresetFieldCondition {
+    const char* section = nullptr;
+    const char* key = nullptr;
+    double least = 0.0;
+    double most = 0.0;
+};
+
 /// Points into the owning struct's storage -- no copies, no allocations.
 struct PresetFieldDescriptor {
     const char* section;
     const char* key;
     PresetFieldType type;
     void* value;
+
+    /// The launcher offers the fields that have a name.
+    const char* name = nullptr;
+    const char* group = nullptr;
+    /// Equal limits mean none.
+    double least = 0.0;
+    double most = 0.0;
+    std::span<const char* const> choices{};
+    PresetFieldCondition when{};
+
+    [[nodiscard]] constexpr PresetFieldDescriptor Shown(
+        const char* inGroup, const char* label, double minimum = 0.0, double limit = 0.0
+    ) const {
+        auto field = *this;
+        field.group = inGroup;
+        field.name = label;
+        field.least = minimum;
+        field.most = limit;
+        return field;
+    }
+
+    [[nodiscard]] constexpr PresetFieldDescriptor Choosing(
+        const char* inGroup, const char* label, std::span<const char* const> names
+    ) const {
+        auto field = Shown(inGroup, label);
+        field.choices = names;
+        return field;
+    }
+
+    [[nodiscard]] constexpr PresetFieldDescriptor When(const PresetFieldCondition& condition) const {
+        auto field = *this;
+        field.when = condition;
+        return field;
+    }
 };
 
 namespace PresetField {

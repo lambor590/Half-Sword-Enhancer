@@ -28,6 +28,18 @@ static constexpr std::pair<std::string_view, std::string_view> WEAPON_PATH_CATEG
     {"Ranged", "Ranged"}, {"Treasure", "Treasure"}, {"Unique", "Unique"},
 };
 
+// The game's own names for these read as typos in a menu.
+static constexpr std::pair<std::string_view, std::string_view> RENAMED_ASSETS[] = {
+    {"BP_Barrel_Destructable_Constraits", "Destructible Barrel"},
+};
+
+static std::string DisplayNameFromAsset(std::string_view assetName) {
+    for (auto [asset, name] : RENAMED_ASSETS) {
+        if (assetName == asset) return std::string(name);
+    }
+    return BlueprintRegistry::CleanDisplayName(assetName);
+}
+
 static std::string DisplayNameFromClassPath(const std::string& path) {
     std::string_view name = path;
     const size_t dotPos = name.rfind('.');
@@ -81,15 +93,6 @@ namespace {
         return lowered;
     }
 
-    bool IsBlueprintAsset(const SDK::FAssetData& asset) {
-        const std::string assetClass = asset.AssetClass.ToString();
-        if (assetClass == "Blueprint" || assetClass == "BlueprintGeneratedClass") return true;
-
-        return asset.AssetClassPath.PackageName.GetRawString() == "/Script/Engine" &&
-               (asset.AssetClassPath.AssetName.ToString() == "Blueprint" ||
-                asset.AssetClassPath.AssetName.ToString() == "BlueprintGeneratedClass");
-    }
-
     void GetGameAssets(SDK::UObject* registryObj, SDK::TArray<SDK::FAssetData>& results) {
         if (!registryObj) return;
 
@@ -98,10 +101,18 @@ namespace {
         if (!getAssetsFn) return;
 
         SDK::FName gamePath = SDK::BasicFilesImplUtils::StringToName(L"/Game");
+        // Filtering by class in the registry avoids returning (and name-checking) every other /Game asset.
+        const auto engine = SDK::BasicFilesImplUtils::StringToName(L"/Script/Engine");
+        SDK::FTopLevelAssetPath blueprintClasses[] = {
+            {.PackageName = engine, .AssetName = SDK::BasicFilesImplUtils::StringToName(L"Blueprint")},
+            {.PackageName = engine, .AssetName = SDK::BasicFilesImplUtils::StringToName(L"BlueprintGeneratedClass")},
+        };
 
         SDK::Params::AssetRegistry_GetAssets params{};
         params.Filter.PackagePaths = SDK::TArray<SDK::FName>(&gamePath, 1, 1);
+        params.Filter.ClassPaths = SDK::TArray<SDK::FTopLevelAssetPath>(blueprintClasses, 2, 2);
         params.Filter.bRecursivePaths = true;
+        params.Filter.bRecursiveClasses = false;
         params.bSkipARFilteredAssets = false;
 
         auto flags = getAssetsFn->FunctionFlags;
@@ -110,6 +121,7 @@ namespace {
         getAssetsFn->FunctionFlags = flags;
 
         params.Filter.PackagePaths = SDK::TArray<SDK::FName>(nullptr, 0, 0);
+        params.Filter.ClassPaths = SDK::TArray<SDK::FTopLevelAssetPath>(nullptr, 0, 0);
 
         results = params.OutAssetData;
     }
@@ -118,7 +130,7 @@ namespace {
 void BlueprintRegistry::RequestScan() {
     ScanState expected = ScanState::NotStarted;
     if (state.compare_exchange_strong(expected, ScanState::Scanning, std::memory_order_acq_rel)) {
-        if (!GameHook::QueueAction([this](const RuntimeContextSnapshot&) { PerformScan(); }))
+        if (!GameHook::QueueAction([this](const RuntimeContextSnapshot&) { PerformScan(false); }))
             state.store(ScanState::NotStarted, std::memory_order_release);
     }
 }
@@ -129,11 +141,11 @@ void BlueprintRegistry::RequestRescan() {
         !state.compare_exchange_strong(previous, ScanState::Scanning, std::memory_order_acq_rel))
         return;
     tierScanDone = false;
-    if (!GameHook::QueueAction([this](const RuntimeContextSnapshot&) { PerformScan(); }))
+    if (!GameHook::QueueAction([this](const RuntimeContextSnapshot&) { PerformScan(true); }))
         state.store(previous, std::memory_order_release);
 }
 
-void BlueprintRegistry::PerformScan() {
+void BlueprintRegistry::PerformScan(bool forceRefresh) {
     items.clear();
     categories.clear();
     itemLocations.clear();
@@ -146,7 +158,7 @@ void BlueprintRegistry::PerformScan() {
         auto* registryObj = si.GetObjectRef();
 
         if (registryObj) {
-            AssetRegistryUtils::RefreshGameAssets(registryObj);
+            AssetRegistryUtils::RefreshGameAssets(registryObj, forceRefresh);
             SDK::TArray<SDK::FAssetData> results;
             GetGameAssets(registryObj, results);
 
@@ -156,8 +168,6 @@ void BlueprintRegistry::PerformScan() {
             seenIds.reserve(static_cast<size_t>(results.Num()));
             for (int32_t i = 0; i < results.Num(); ++i) {
                 auto& asset = results[i];
-                if (!IsBlueprintAsset(asset)) continue;
-
                 std::string packagePath = asset.PackagePath.GetRawString();
                 if (!packagePath.starts_with("/Game/")) continue;
 
@@ -190,7 +200,7 @@ void BlueprintRegistry::PerformScan() {
                 }
 
                 BlueprintEntry entry;
-                entry.displayName = CleanDisplayName(assetName);
+                entry.displayName = DisplayNameFromAsset(assetName);
                 entry.classPath = asset.PackageName.GetRawString() + "." + assetName + "_C";
 
                 AddItem(std::move(entry), category, subcategory);
@@ -264,6 +274,16 @@ std::pair<std::string_view, std::string_view> BlueprintRegistry::CategorizeByPat
 
     if (path.find("/Armor/") != std::string::npos) return {};
 
+    if (path.find("/Food/") != std::string::npos) {
+        if (assetName.find("Apple") != std::string::npos || assetName.find("Pear") != std::string::npos)
+            return {"Food", "Fruit"};
+        if (assetName.find("Bread") != std::string::npos) return {"Food", "Bread"};
+        return {"Food", "Meat and Fish"};
+    }
+
+    if (path.find("/Destructible/") != std::string::npos || assetName.starts_with("BP_Ragdoll_"))
+        return {"Props", "General"};
+
     if (path.find("/Props/") != std::string::npos) {
         if (path.find("/Lights/") != std::string::npos) return {"Props", "Lights"};
         if (path.find("/Furniture/") != std::string::npos) return {"Props", "Furniture"};
@@ -332,6 +352,7 @@ std::string BlueprintRegistry::CleanDisplayName(std::string_view assetName) {
          "BP_Fence_",
          "BP_Quiver_",
          "BP_Candle",
+         "BP_Food_",
          "Module_",
          "MODULE_",
          "BPI_",
@@ -435,7 +456,7 @@ void BlueprintRegistry::InjectCustomPaths() {
 }
 
 void BlueprintRegistry::SortCategories() {
-    static const char* categoryOrder[] = {"Weapons", "Modular Armor", "Props"};
+    static const char* categoryOrder[] = {"Weapons", "Modular Armor", "Props", "Food"};
     static constexpr size_t ORDER_COUNT = sizeof(categoryOrder) / sizeof(categoryOrder[0]);
 
     std::ranges::sort(categories, [](const CategoryData& a, const CategoryData& b) {

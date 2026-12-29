@@ -21,10 +21,8 @@ SDK_NAMESPACE_START
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Add_Bolt()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Add Bolt");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Add Bolt", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -35,10 +33,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Add_Bolt()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Add_Bolt_From_Hand()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Add Bolt From Hand");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Add Bolt From Hand", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -49,10 +45,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Add_Bolt_From_Hand()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Load_Bolt()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Load Bolt");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Load Bolt", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -63,10 +57,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Load_Bolt()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Make_Bolt_Temporily_Undetachable()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Make Bolt Temporily Undetachable");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Make Bolt Temporily Undetachable", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -77,10 +69,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Make_Bolt_Temporily_Undeta
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Quiver_Minus_Bolt()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Quiver Minus Bolt");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Quiver Minus Bolt", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -91,10 +81,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Quiver_Minus_Bolt()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Return_Bolt_to_Quiver()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Return Bolt to Quiver");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Return Bolt to Quiver", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -105,10 +93,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Return_Bolt_to_Quiver()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Shoot()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Shoot");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Shoot", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -121,10 +107,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Shoot()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Spawn_Sound_Detector(double Sound)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event Spawn Sound Detector");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Spawn Sound Detector", FnName));
 
 	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_Event_Spawn_Sound_Detector Parms{};
 
@@ -139,10 +123,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_Spawn_Sound_Detector(doubl
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_String_Grabbed()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event String Grabbed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event String Grabbed", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -153,10 +135,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_String_Grabbed()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_String_Released()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Event String Released");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event String Released", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -169,10 +149,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Event_String_Released()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Crossbow_Light(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Crossbow_Light");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Crossbow_Light", FuncInfo);
 
 	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Crossbow_Light Parms{};
 
@@ -187,10 +165,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ExecuteUbergraph_BP_Weapon_Range
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Forget_Loaded_Bolt()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Forget Loaded Bolt");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Forget Loaded Bolt", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -203,10 +179,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Forget_Loaded_Bolt()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Release_Bolt_Representation(const struct FVector2D& NewParam)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Release Bolt Representation");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Bolt Representation", FnName));
 
 	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_Release_Bolt_Representation Parms{};
 
@@ -221,10 +195,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Release_Bolt_Representation(cons
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -237,10 +209,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ReceiveBeginPlay()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ReceiveTick(float DeltaSeconds)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "ReceiveTick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
 
 	Params::BP_Weapon_Ranged_Weapon_Crossbow_Light_C_ReceiveTick Parms{};
 
@@ -255,10 +225,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::ReceiveTick(float DeltaSeconds)
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Set_Weapon_Damping_Pick_Up()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "Set Weapon Damping Pick Up");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Weapon Damping Pick Up", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -269,10 +237,8 @@ void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::Set_Weapon_Damping_Pick_Up()
 
 void ABP_Weapon_Ranged_Weapon_Crossbow_Light_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Crossbow_Light_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

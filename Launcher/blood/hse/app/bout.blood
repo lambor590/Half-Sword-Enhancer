@@ -1,0 +1,50 @@
+namespace hse
+
+pub fn State.bout_knobs(s: State) -> Vec<Knob> {
+    let none: Vec<Preset> = []
+    s.bout.knobs(s.known, s.presets ?? none)
+}
+
+pub fn State.ring(s: State, package: str) -> str {
+    for r in s.rings { if r.package.eq_ignore_ascii_case(package) { return r.name.clone() } }
+    let at: u64 = if hse.text.rfind(package, "/") is .Some(i) { i + 1 } else { 0 }
+    let name: str = package[at..].clone()
+    name.replace("_", " ").clone()
+}
+
+fn State.wants_rings(s: State) -> bool { s.shown && s.awake && s.tab == .Fight }
+
+fn State.find_rings(mut s: State, mut fx: Fx) {
+    if !s.wants_rings() || s.asking_rings || s.now < s.rings_at { return }
+    s.asking_rings = true
+    fx.jobs.push(.Rings { live: s.live(), last: s.rings.len() == 0 })
+}
+
+fn State.ringed(mut s: State, live: bool, move all: Vec<Ring>, last: str) {
+    s.asking_rings = false
+    s.rings_at = if s.live() && !live { s.now + 2.0 } else { NEVER }
+    if last.len() > 0 { s.bout = Bout.of(last) }
+    s.rings = all
+}
+
+fn State.start_bout(mut s: State, mut fx: Fx) {
+    if s.live() { fx.jobs.push(.StartBout { bout: s.bout.clone(), name: s.ring(s.bout.map()) }); return }
+    if s.fight is .Some(_) { s.say(.Warning, "Close Half Sword first", ""); return }
+    if s.vanilla() { s.say(.Warning, "Switch to HSE first", ""); return }
+    s.prepared = s.bout.text.clone()
+    s.try_launch(mut fx)
+    s.prepared = ""
+}
+
+fn State.bout_started(mut s: State, name: str, end: std.Result<(), Trouble>) {
+    match end {
+        .Ok(_) => s.say(.Success, "Fight in $name", "")
+        .Err(e) => { if e.text == "Unknown IPC method" { s.say(.Warning, "Update HSE first", "") } else { s.say(.Warning, "The fight didn't start", e.say()) } }
+    }
+}
+
+fn State.keep_bout(mut s: State, mut fx: Fx) {
+    let name: str = s.text(.Bout).trim().clone()
+    if name.len() == 0 { s.say(.Warning, "Enter a name", ""); fx.focus = .Some((Field.Bout.key(), true)); return }
+    s.do_errand(.KeepBout { bout: s.bout.clone(), name }, mut fx)
+}

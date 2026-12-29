@@ -1,0 +1,41 @@
+namespace hse
+
+test "packs dress the game by their order and leave what is not theirs" {
+    provide { std.sys.MemFs, std.sys.Clock.Live } {
+        write("C:\\in\\Red\\Red\\Weapons\\blade.png", "red")?
+        write("C:\\in\\Blue\\overrides\\active\\Weapons\\blade.jpg", "blue")?
+        write("C:\\in\\Blue\\overrides\\active\\Weapons\\hilt.png", "hilt")?
+        write("${HOME.active_textures()}\\mine.png", "mine")?
+        assert HOME.add_pack("C:\\in\\Red")? == "Red" && HOME.add_pack("C:\\in\\Blue")? == "Blue"
+        let w: Wardrobe = HOME.wardrobe()
+        assert w.packs.len() == 2 && w.packs[0].name == "Blue" && w.active == 3 && w.loose.len() == 1
+        assert w.clashes == [Clash { target: "/Game/Assets/Weapons/blade.blade", packs: [0, 1] }]
+
+        HOME.move_pack(w.packs[1].id, 0)?
+        let blade: str = "${HOME.active_textures()}\\Weapons\\blade"
+        assert hse.files.read_text("$blade.png") == .Some("red") && !hse.files.is_file("$blade.jpg")
+        let ids: Vec<str> = [w.packs[0].id.clone(), w.packs[1].id.clone()]
+        assert HOME.turn(ids, false)?.len() == 2
+        assert HOME.wardrobe().active == 1 && !hse.files.is_dir("${HOME.active_textures()}\\Weapons")
+        HOME.drop_pack(ids[0])?
+        assert HOME.wardrobe().packs.len() == 1
+    }
+}
+
+test "a pack put on only in part comes off whole" {
+    let failed: u64 = 0
+    for n in 1..400 {
+        provide { std.sim.SimDisk, std.sys.SimFs, std.sys.Clock.Fixed } {
+            for i in 0..4 { put_bytes("C:\\in\\Red\\Weapons\\$i.png", 'r', 10_000)? }
+            let _ = HOME.add_pack("C:\\in\\Red")?
+            let id: str = HOME.wardrobe().packs[0].id.clone()
+            let _ = HOME.turn([id.clone()], false)?
+            std.sim.Disk.faults(std.sim.SimFsFaults { eio_at: 0, space: 0, meta_eio_at: n })
+            try { let _ = HOME.turn([id.clone()], true)? } catch { std.sys.IoError { .. } => { failed += 1 } }
+            std.sim.Disk.faults(std.sim.SimFsFaults { eio_at: 0, space: 0 })
+            let _ = HOME.turn([id], false)?
+            assert HOME.wardrobe().active == 0
+        }
+    }
+    assert failed > 10
+}

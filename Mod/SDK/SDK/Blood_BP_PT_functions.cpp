@@ -28,10 +28,8 @@ SDK_NAMESPACE_START
 
 void ABlood_BP_PT_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature(const struct FRVPDPTaskResults& TaskResultInfo, const struct FRVPDPGetClosestVertexDataSettings& DetectedMeshWithSettings, const struct FRVPDPClosestVertexDataResults& ClosestVertexInfo, const struct FRVPDPEstimatedColorAtHitLocationInfo& EstimatedColorAtHitLocationInfo, const struct FRVPDPAverageColorInAreaInfo& AvarageColorInAreaInfo, const struct FRVPDPAdditionalDataToPassThroughInfo& AdditionalData)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature", FnName));
 
 	Params::Blood_BP_PT_C_BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature Parms{};
 
@@ -53,10 +51,8 @@ void ABlood_BP_PT_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionCompone
 
 void ABlood_BP_PT_C::ExecuteUbergraph_Blood_BP_PT(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "ExecuteUbergraph_Blood_BP_PT");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "Blood_BP_PT_C", "ExecuteUbergraph_Blood_BP_PT", FuncInfo);
 
 	Params::Blood_BP_PT_C_ExecuteUbergraph_Blood_BP_PT Parms{};
 
@@ -74,10 +70,8 @@ void ABlood_BP_PT_C::ExecuteUbergraph_Blood_BP_PT(int32 EntryPoint)
 
 void ABlood_BP_PT_C::Get_Vertex_Color_On_Surface_Event(class UPrimitiveComponent* MeshComponent, const struct FRVPDPGetClosestVertexDataSettings& GetClosestVertexDataStruct)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "Get Vertex Color On Surface Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Vertex Color On Surface Event", FnName));
 
 	Params::Blood_BP_PT_C_Get_Vertex_Color_On_Surface_Event Parms{};
 
@@ -93,10 +87,8 @@ void ABlood_BP_PT_C::Get_Vertex_Color_On_Surface_Event(class UPrimitiveComponent
 
 void ABlood_BP_PT_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -111,10 +103,8 @@ void ABlood_BP_PT_C::ReceiveBeginPlay()
 
 void ABlood_BP_PT_C::ReceiveParticleData(const TArray<struct FBasicParticleData>& Data, class UNiagaraSystem* NiagaraSystem, const struct FVector& SimulationPositionOffset)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "ReceiveParticleData");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveParticleData", FnName));
 
 	Params::Blood_BP_PT_C_ReceiveParticleData Parms{};
 
@@ -133,10 +123,8 @@ void ABlood_BP_PT_C::ReceiveParticleData(const TArray<struct FBasicParticleData>
 
 void ABlood_BP_PT_C::ReceiveTick(float DeltaSeconds)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "ReceiveTick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
 
 	Params::Blood_BP_PT_C_ReceiveTick Parms{};
 
@@ -151,10 +139,8 @@ void ABlood_BP_PT_C::ReceiveTick(float DeltaSeconds)
 
 void ABlood_BP_PT_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Blood_BP_PT_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

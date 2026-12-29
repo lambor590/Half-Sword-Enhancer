@@ -21,10 +21,8 @@ SDK_NAMESPACE_START
 
 void UGI_Settings_C::Check_Insured_Items()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Check Insured Items");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Insured Items", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -35,10 +33,8 @@ void UGI_Settings_C::Check_Insured_Items()
 
 void UGI_Settings_C::Clear_Equipment_Pool()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Clear Equipment Pool");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Clear Equipment Pool", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -49,10 +45,8 @@ void UGI_Settings_C::Clear_Equipment_Pool()
 
 void UGI_Settings_C::Delete_Save()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Delete Save");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Delete Save", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -63,10 +57,8 @@ void UGI_Settings_C::Delete_Save()
 
 void UGI_Settings_C::Event_Generate_Random_Combat_Events()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Event Generate Random Combat Events");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Generate Random Combat Events", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -77,10 +69,8 @@ void UGI_Settings_C::Event_Generate_Random_Combat_Events()
 
 void UGI_Settings_C::Event_Refresh_Outdated_Armors()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Event Refresh Outdated Armors");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Refresh Outdated Armors", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -93,10 +83,8 @@ void UGI_Settings_C::Event_Refresh_Outdated_Armors()
 
 void UGI_Settings_C::ExecuteUbergraph_GI_Settings(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "ExecuteUbergraph_GI_Settings");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "GI_Settings_C", "ExecuteUbergraph_GI_Settings", FuncInfo);
 
 	Params::GI_Settings_C_ExecuteUbergraph_GI_Settings Parms{};
 
@@ -111,10 +99,8 @@ void UGI_Settings_C::ExecuteUbergraph_GI_Settings(int32 EntryPoint)
 
 void UGI_Settings_C::Generate_Mercenaries()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Generate Mercenaries");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Mercenaries", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -125,10 +111,8 @@ void UGI_Settings_C::Generate_Mercenaries()
 
 void UGI_Settings_C::Load_Game()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Load Game");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Load Game", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -139,10 +123,8 @@ void UGI_Settings_C::Load_Game()
 
 void UGI_Settings_C::LoadKeyMappings()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "LoadKeyMappings");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"LoadKeyMappings", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -155,10 +137,8 @@ void UGI_Settings_C::LoadKeyMappings()
 
 void UGI_Settings_C::Override_Player_Character_Equipment(bool Keep_Exact_Values)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Override Player Character Equipment");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Override Player Character Equipment", FnName));
 
 	Params::GI_Settings_C_Override_Player_Character_Equipment Parms{};
 
@@ -177,10 +157,8 @@ void UGI_Settings_C::Override_Player_Character_Equipment(bool Keep_Exact_Values)
 
 void UGI_Settings_C::Play_Music(class USoundBase* Sound, float VolumeMultiplier, bool bPersistAcrossLevelTransition)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Play Music");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Play Music", FnName));
 
 	Params::GI_Settings_C_Play_Music Parms{};
 
@@ -197,10 +175,8 @@ void UGI_Settings_C::Play_Music(class USoundBase* Sound, float VolumeMultiplier,
 
 void UGI_Settings_C::Refresh_NPCs_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Refresh NPCs Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Refresh NPCs Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -211,10 +187,8 @@ void UGI_Settings_C::Refresh_NPCs_Event()
 
 void UGI_Settings_C::Renew_Merchant()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Renew Merchant");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Renew Merchant", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -225,10 +199,8 @@ void UGI_Settings_C::Renew_Merchant()
 
 void UGI_Settings_C::Reset_Player_Character()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Reset Player Character");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Player Character", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -239,10 +211,8 @@ void UGI_Settings_C::Reset_Player_Character()
 
 void UGI_Settings_C::Save_Game()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Save Game");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Save Game", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -253,10 +223,8 @@ void UGI_Settings_C::Save_Game()
 
 void UGI_Settings_C::Save_Key_Mappings()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Save Key Mappings");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Save Key Mappings", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -267,10 +235,8 @@ void UGI_Settings_C::Save_Key_Mappings()
 
 void UGI_Settings_C::Save_Settings()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Save Settings");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Save Settings", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -281,10 +247,8 @@ void UGI_Settings_C::Save_Settings()
 
 void UGI_Settings_C::Set_Up_Free_Mode_Inventory()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Set Up Free Mode Inventory");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Free Mode Inventory", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -295,10 +259,8 @@ void UGI_Settings_C::Set_Up_Free_Mode_Inventory()
 
 void UGI_Settings_C::Set_Up_Interface()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Set Up Interface");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Interface", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -309,10 +271,8 @@ void UGI_Settings_C::Set_Up_Interface()
 
 void UGI_Settings_C::Set_Up_Sound_Volume()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Set Up Sound Volume");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Sound Volume", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -325,10 +285,8 @@ void UGI_Settings_C::Set_Up_Sound_Volume()
 
 void UGI_Settings_C::Skip_Time_Event(double Price)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Skip Time Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Skip Time Event", FnName));
 
 	Params::GI_Settings_C_Skip_Time_Event Parms{};
 
@@ -343,10 +301,8 @@ void UGI_Settings_C::Skip_Time_Event(double Price)
 
 void UGI_Settings_C::Stop_Music()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("GI_Settings_C", "Stop Music");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Stop Music", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

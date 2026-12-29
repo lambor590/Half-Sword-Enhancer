@@ -1,0 +1,33 @@
+namespace hse
+
+pub shareable extern service Desk {
+    fn hs_pick(owner: u64, kind: u32, @ptr title: [u16], @ptr name: [u16], @ptr what: [u16], @ptr ext: [u16], mut out: [u16]) -> u32 = "hs_pick"
+    fn hs_link(place: u32, @ptr name: [u16], @ptr exe: [u16], @ptr dir: [u16], @ptr about: [u16], mut out: [u16]) -> u32 = "hs_link"
+    fn hs_ask(@ptr name: [u16], say: [u8], mut out: [u8], ms: u32) -> u32 = "hs_ask"
+    fn hs_first(@ptr name: [u16]) -> u64 = "hs_first"
+    fn hs_hear(pipe: u64, mut out: [u8]) -> u32 = "hs_hear"
+    fn hs_picture(data: [u8], most: u32, mut out: [u8]) -> u32 = "hs_picture"
+    fn hs_icon(side: u32, mut out: [u8]) -> u32 = "hs_icon"
+    fn hs_tell(@ptr name: [u16], say: [u8]) -> u32 = "hs_tell"
+}
+
+@derive(Copy, Eq)
+pub enum Pick { Folder, Open, Save }
+
+pub struct Picking { pub kind: Pick = Pick.Folder, pub title: str, pub name: str = "", pub what: str = "", pub ext: str = "" }
+
+pub fn pick(owner: u64, p: Picking) -> Option<str> needs { Desk } {
+    let out: Vec<u16> = std.Vec.filled(4096, 0u16)
+    let n: u32 = Desk.hs_pick(owner, match p.kind { .Folder => 0, .Open => 1, .Save => 2 }, wide(p.title), wide(p.name), wide(p.what), wide(p.ext), mut out)
+    if n > 0 { .Some(narrow(out)) } else { .None }
+}
+
+const SHORTCUT: str = "Half Sword Enhancer.lnk"
+
+pub fn shortcut(place: ShortcutPlace, exe: str) -> str needs { Desk } { link(if place == .Desktop { 0 } else { 1 }, SHORTCUT, exe) }
+
+fn link(place: u32, name: str, exe: str) -> str needs { Desk } {
+    let out: Vec<u16> = std.Vec.filled(1024, 0u16)
+    let n: u32 = Desk.hs_link(place, wide(name), wide(exe), wide(hse.files.parent(exe)), wide("Half Sword Enhancer Launcher"), mut out)
+    if n > 0 { narrow(out) } else { "" }
+}

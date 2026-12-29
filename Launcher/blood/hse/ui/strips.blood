@@ -1,0 +1,51 @@
+namespace hse.strips
+
+const TALL: f32 = 41.0
+
+fn outside(s: hse.State) -> bool { if s.paths.linux is .Some(h) { h.within is .None } else { false } }
+
+pub fn tall(s: hse.State) -> f32 { if s.crash is .Some(_) || outside(s) { TALL } else { 0.0 } }
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32) {
+    let px: f32 = hse.parts.margin(w)
+    let .Some(c) = s.crash else {
+        if outside(s) { from_steam(mut u, px) }
+        return
+    }
+    u.el(rune.El { key: "fatal-error-banner", wide: 1.0, h: TALL, px, gap: 12.0, align: .Center, fill: hse.theme.DANGER_FILL, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.DANGER, enter: .Fade }) { mut u =>
+        u.icon(hse.icons.ALERT, 14.0, hse.theme.DANGER, hse.theme.DANGER)
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Half Sword crashed (${c.title})", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
+        if s.tab != .Doctor {
+            act(mut u, "crash-open-doctor", "Open Doctor", 0.0, .OpenDoctor)
+            u.text("|", hse.parts.words(hse.theme.MONO, hse.theme.DANGER))
+        }
+        act(mut u, "crash-force-close", "Force close", 1.0, .CloseCrashed)
+    }
+}
+
+fn from_steam(mut u: rune.Ui<hse.Msg>, px: f32) {
+    u.el(rune.El { key: "from-steam-banner", wide: 1.0, h: TALL, px, gap: 12.0, align: .Center, fill: hse.theme.DARK_INK, edge: [1.0, 0.0, 1.0, 0.0], line: hse.theme.BRASS }) { mut u =>
+        u.icon(hse.icons.ALERT, 14.0, hse.theme.BRASS, hse.theme.BRASS)
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Open HSE from Steam to connect to the game", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
+        hse.parts.link(mut u, hse.parts.Button { key: "from-steam-guide", label: "How" }, hse.theme.BRASS, .Visit { site: .Linux })
+    }
+}
+
+fn act(mut u: rune.Ui<hse.Msg>, key: str, label: str, edge: f32, move on: hse.Msg) {
+    u.press(rune.El { key: key.clone(), role: .Button, label: label.clone(), focusable: true, sink: 0.97, px: 5.0, py: 4.0, radius: 4.0, hover: hse.theme.DANGER_HOVERED, edge: rune.ring(edge), line: hse.theme.PARCHMENT.alpha(0.45) }, on) { mut u => u.text(label, hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT)) }
+}
+
+pub fn toast(mut u: rune.Ui<hse.Msg>, t: hse.Toast) {
+    let ink: rune.Color = match t.tone { .Info => hse.theme.INFO, .Success => hse.theme.SUCCESS, .Warning => hse.theme.BRASS, .Danger => hse.theme.DANGER }
+    u.el(rune.El { key: "toast-banner", clip: true, role: .Status, label: if t.detail.len() > 0 { "${t.title}: ${t.detail}" } else { t.title.clone() }, float: true, pin: [rune.FREE, rune.FREE, 20.0, 20.0], w: 356.0, px: 14.0, py: 10.0, gap: 10.0, align: .Center, radius: 6.0, fill: hse.theme.DARK_INK, edge: rune.ring(1.0), line: hse.theme.LINE, enter: .Rise }) { mut u =>
+        u.bare(rune.El { float: true, pin: [-90.0, -50.0, rune.FREE, -50.0], w: 180.0, shine: ink.alpha(0.16) })
+        u.el(rune.El { key: "toast-${t.title}-${t.detail}", col: true, grow: 1.0, min_w: 0.0, gap: 2.0, enter: .Fade }) { mut u =>
+            u.text(t.title, hse.parts.wrapped(hse.theme.BODY_BOLD, ink))
+            if t.detail.len() > 0 { u.text(t.detail, hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK)) }
+            if t.offer is .Some(o) {
+                u.el(rune.El { pt: 4.0 }) { mut u => hse.parts.link(mut u, hse.parts.Button { key: "toast-action-btn", label: o.title() }, hse.theme.BRASS, .TakeOffer { offer: o }) }
+            }
+        }
+        hse.parts.ghost(mut u, hse.parts.Button { key: "toast-dismiss", label: "Dismiss", icon: hse.icons.CROSS }, hse.theme.DIM, .DropToast)
+    }
+}

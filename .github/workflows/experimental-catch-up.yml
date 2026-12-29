@@ -1,0 +1,62 @@
+name: Bring Experimental up to a stable release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable GitHub release tag (for example, v0.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  publish:
+    # The launcher and the experimental builds are releases too.
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compare with the experimental builds
+        id: compare
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v(\d+\.\d+\.\d+)$') { throw "Invalid stable release tag: $env:RELEASE_TAG" }
+          $version = $Matches[1]
+          $releases = gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw "Failed to read the releases" }
+          $ahead = $releases.tagName | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)-exp\.' -and [version]$Matches[1] -gt [version]$version }
+          "behind=$(-not $ahead)".ToLowerInvariant() >> $env:GITHUB_OUTPUT
+          "NEXUS_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Update experimental-latest
+        if: steps.compare.outputs.behind == 'true'
+        shell: pwsh
+        run: |
+          gh release download $env:RELEASE_TAG --repo "${{ github.repository }}" --pattern HSEnhancer-Mod.zip --dir release_files
+          if ($LASTEXITCODE) { throw "Failed to download the mod of $env:RELEASE_TAG" }
+          ./scripts/update-experimental-latest.ps1 -ModPackage release_files/HSEnhancer-Mod.zip -Publish
+
+      - name: Publish to Nexus Mods
+        if: steps.compare.outputs.behind == 'true'
+        uses: Nexus-Mods/upload-action@19da5c91527877cd0bfedc6e6239c911035846a0 # v1.0.0-beta.9
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: 7711806
+          filename: release_files/HSEnhancer-Mod.zip
+          version: ${{ env.NEXUS_VERSION }}
+          display_name: Half Sword Enhancer - Experimental (Mod)
+          description: Frequently updated experimental mod files. Recommended to install and update via HSE Launcher.
+          archive_existing_version: true
+          allow_mod_manager_download: false

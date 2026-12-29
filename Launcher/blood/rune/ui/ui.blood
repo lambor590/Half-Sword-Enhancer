@@ -1,0 +1,112 @@
+namespace rune
+
+pub struct Ui<M> {
+    pub scene: Scene
+    pub acts: Vec<M> = []
+    open: Vec<u32> = []
+    counts: Vec<u64> = []
+}
+
+const KEYED: u64 = 0x6b6579
+
+pub fn id(key: str) -> u64 { rune.texts.hash(KEYED, key) }
+
+pub fn Ui.begin<M>(mut u: Ui<M>) {
+    u.scene.flow.nodes.clear()
+    u.acts.clear()
+    u.open.clear()
+    u.counts.clear()
+}
+
+fn Ui.push<M>(mut u: Ui<M>, move el: El, move leaf: Leaf, press: u32) -> u64 {
+    let parent: u32 = 0
+    let id: u64 = 1
+    if u.open.len() > 0 {
+        let d: u64 = u.open.len() - 1
+        parent = u.open[d]
+        id = rune.texts.mix(u.scene.flow.nodes[parent.to_u64()].id, u.counts[d])
+        u.counts[d] += 1
+    }
+    if el.key.len() > 0 { id = rune.id(el.key) }
+    let at: u64 = u.scene.flow.nodes.len()
+    u.scene.flow.nodes.push(Node { el: move el, leaf: move leaf, id, parent, end: at.to_u32() + 1, press })
+    at
+}
+
+fn Ui.fill<M>(mut u: Ui<M>, at: u64, body: |mut Ui<M>| -> ()) {
+    u.open.push(at.to_u32())
+    u.counts.push(0)
+    body(mut u)
+    u.shut(at)
+}
+
+fn Ui.shut<M>(mut u: Ui<M>, at: u64) {
+    u.open.truncate(u.open.len() - 1)
+    u.counts.truncate(u.counts.len() - 1)
+    u.scene.flow.nodes[at].end = u.scene.flow.nodes.len().to_u32()
+}
+
+fn Ui.act<M>(mut u: Ui<M>, move on: M) -> u32 {
+    u.acts.push(move on)
+    u.acts.len().to_u32() - 1
+}
+
+pub fn Ui.el<M>(mut u: Ui<M>, move el: El, body: |mut Ui<M>| -> ()) {
+    let at: u64 = u.push(move el, Leaf.None, rune.NOTHING)
+    u.fill(at, body)
+}
+
+pub fn Ui.press<M>(mut u: Ui<M>, move el: El, move on: M, body: |mut Ui<M>| -> ()) {
+    let act: u32 = u.act(move on)
+    let at: u64 = u.push(move el, Leaf.None, act)
+    u.fill(at, body)
+}
+
+pub fn Ui.bare<M>(mut u: Ui<M>, move el: El) { let _ = u.push(move el, Leaf.None, rune.NOTHING) }
+
+pub fn Ui.spacer<M>(mut u: Ui<M>) { u.bare(El { grow: 1.0, min_w: 0.0 }) }
+
+pub fn Ui.text<M>(mut u: Ui<M>, text: str, move words: Words) { u.text_in(El {}, text, move words) }
+
+pub fn Ui.text_in<M>(mut u: Ui<M>, move el: El, text: str, move words: Words) {
+    let key: u64 = rune.texts.key(text, words)
+    let _ = u.push(move el, Leaf.Text { text: text.clone(), words: move words, key }, rune.NOTHING)
+}
+
+pub fn Ui.prose<M>(mut u: Ui<M>, text: str, move words: Words, lit: Color, under: Color, on: |str| -> M) {
+    let (ats, tos): (Vec<rune.layout.Span>, Vec<str>) = ([], [])
+    for m in words.marks { ats.push(m.at); tos.push(m.link.clone()) }
+    let at: u64 = u.push(El { col: true, wide: 1.0 }, Leaf.None, rune.NOTHING)
+    u.open.push(at.to_u32())
+    u.counts.push(0)
+    u.text(text, move words)
+    for i in 0..tos.len() {
+        if tos[i].len() == 0 { continue }
+        let act: u32 = u.act(on(tos[i]))
+        let _ = u.push(El { role: rune.Role.Link, label: text[ats[i].start..ats[i].end].clone(), float: true, pin: [0.0, 0.0, 0.0, 0.0] }, Leaf.Link { mark: i, color: lit, under }, act)
+    }
+    u.shut(at)
+}
+
+pub fn Ui.icon<M>(mut u: Ui<M>, d: str, size: f32, color: Color, lit: Color) {
+    let drawing: Drawing = Drawing { path: u.scene.path(d), view: 24.0, width: 1.85 }
+    let _ = u.push(El { w: size, h: size }, Leaf.Icon { drawing, color, lit }, rune.NOTHING)
+}
+
+pub fn Ui.drawing<M>(mut u: Ui<M>, move el: El, d: str, width: f32, color: Color) {
+    let drawing: Drawing = Drawing { path: u.scene.path(d), view: el.w, width }
+    let _ = u.push(move el, Leaf.Icon { drawing, color, lit: color }, rune.NOTHING)
+}
+
+pub fn Ui.picture<M>(mut u: Ui<M>, move el: El, slot: u32) { let _ = u.push(move el, Leaf.Picture { slot }, rune.NOTHING) }
+
+pub fn Ui.field<M>(mut u: Ui<M>, move el: El, text: str, hint: str, move words: Words, faint: Color, move on: M) {
+    let act: u32 = u.act(move on)
+    let _ = u.push(move el, Leaf.Field { text: text.clone(), hint: hint.clone(), words: move words, faint }, act)
+}
+
+pub fn Ui.feed<M>(mut u: Ui<M>, e: Event) -> Option<M> needs { rune.Win } {
+    let act: u32 = u.scene.feed(e)
+    if act == rune.NOTHING { return .None }
+    try { .Some(u.acts.swap_remove(act.to_u64())?) } catch { std.NotFound { .. } => { .None } }
+}

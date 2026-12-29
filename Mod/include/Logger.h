@@ -13,9 +13,7 @@ public:
     enum class FlushMode { Buffered, Immediate };
 
     explicit Logger(std::string_view prefix, FlushMode mode = FlushMode::Buffered) noexcept
-        : printPrefix(prefix), flushMode(mode) {
-        (void)GetLogFile();
-    }
+        : printPrefix(prefix), flushMode(mode) {}
 
     static void Flush() noexcept {
         if (FILE* logFile = GetLogFile()) fflush(logFile);
@@ -61,12 +59,15 @@ private:
     std::string_view printPrefix;
     FlushMode flushMode;
 
+    // Opened by the first line logged, never under the loader lock: finding the folder there can deadlock with the game.
     static FILE* GetLogFile() noexcept {
         static FILE* const LOG_FILE = [] {
             FILE* file = nullptr;
             try {
-                const auto path = ConfigManager::GetAppDataPath() / "logs.log";
-                fopen_s(&file, path.string().c_str(), "w");
+                const auto path = ConfigManager::GetAppDataPath() / "logs" / "mod.log";
+                std::error_code ec;
+                std::filesystem::create_directories(path.parent_path(), ec);
+                _wfopen_s(&file, path.c_str(), L"w");
             } catch (...) {}
             return file;
         }();

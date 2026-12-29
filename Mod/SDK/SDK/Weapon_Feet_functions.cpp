@@ -27,10 +27,8 @@ SDK_NAMESPACE_START
 
 void AWeapon_Feet_C::BndEvt__Weapon_Feet_Box_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Weapon_Feet_C", "BndEvt__Weapon_Feet_Box_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Weapon_Feet_Box_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature", FnName));
 
 	Params::Weapon_Feet_C_BndEvt__Weapon_Feet_Box_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature Parms{};
 
@@ -51,10 +49,8 @@ void AWeapon_Feet_C::BndEvt__Weapon_Feet_Box_K2Node_ComponentBoundEvent_0_Compon
 
 void AWeapon_Feet_C::ExecuteUbergraph_Weapon_Feet(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Weapon_Feet_C", "ExecuteUbergraph_Weapon_Feet");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "Weapon_Feet_C", "ExecuteUbergraph_Weapon_Feet", FuncInfo);
 
 	Params::Weapon_Feet_C_ExecuteUbergraph_Weapon_Feet Parms{};
 
@@ -69,10 +65,8 @@ void AWeapon_Feet_C::ExecuteUbergraph_Weapon_Feet(int32 EntryPoint)
 
 void AWeapon_Feet_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Weapon_Feet_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -83,10 +77,8 @@ void AWeapon_Feet_C::ReceiveBeginPlay()
 
 void AWeapon_Feet_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Weapon_Feet_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

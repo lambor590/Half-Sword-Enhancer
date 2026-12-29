@@ -24,10 +24,8 @@ SDK_NAMESPACE_START
 
 void AWillie_BP_C::Add_and_Remove_Weapon_Weights(class AModularWeaponBP_C* Weapon, bool Add)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Add and Remove Weapon Weights");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Add and Remove Weapon Weights", FnName));
 
 	Params::Willie_BP_C_Add_and_Remove_Weapon_Weights Parms{};
 
@@ -43,10 +41,8 @@ void AWillie_BP_C::Add_and_Remove_Weapon_Weights(class AModularWeaponBP_C* Weapo
 
 void AWillie_BP_C::Add_Startup_Weapons()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Add Startup Weapons");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Add Startup Weapons", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -63,10 +59,8 @@ void AWillie_BP_C::Add_Startup_Weapons()
 
 void AWillie_BP_C::Add_Vertex_Paint_Blood(const struct FVector& Location, class FName bone, double Size, double Rate, int32 Channel)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Add Vertex Paint Blood");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Add Vertex Paint Blood", FnName));
 
 	Params::Willie_BP_C_Add_Vertex_Paint_Blood Parms{};
 
@@ -85,10 +79,8 @@ void AWillie_BP_C::Add_Vertex_Paint_Blood(const struct FVector& Location, class 
 
 void AWillie_BP_C::AI__Unstuck_Jammed_Weapons()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "AI  Unstuck Jammed Weapons");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"AI  Unstuck Jammed Weapons", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -99,10 +91,8 @@ void AWillie_BP_C::AI__Unstuck_Jammed_Weapons()
 
 void AWillie_BP_C::Ai_Finish_Thrust()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Ai Finish Thrust");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Ai Finish Thrust", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -117,10 +107,8 @@ void AWillie_BP_C::Ai_Finish_Thrust()
 
 void AWillie_BP_C::AI_Get_Alerted(double In_TIme, class AWillie_BP_C* Attack_This_Target, const struct FVector& At_This_Location)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "AI Get Alerted");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"AI Get Alerted", FnName));
 
 	Params::Willie_BP_C_AI_Get_Alerted Parms{};
 
@@ -137,10 +125,8 @@ void AWillie_BP_C::AI_Get_Alerted(double In_TIme, class AWillie_BP_C* Attack_Thi
 
 void AWillie_BP_C::Apply_Gameplay_Settings()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Apply Gameplay Settings");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Apply Gameplay Settings", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -151,10 +137,8 @@ void AWillie_BP_C::Apply_Gameplay_Settings()
 
 void AWillie_BP_C::Apply_Settings()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Apply Settings");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Apply Settings", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -165,10 +149,8 @@ void AWillie_BP_C::Apply_Settings()
 
 void AWillie_BP_C::Apply_Vertex_Paint_on_New_Armor_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Apply Vertex Paint on New Armor Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Apply Vertex Paint on New Armor Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -179,10 +161,8 @@ void AWillie_BP_C::Apply_Vertex_Paint_on_New_Armor_Event()
 
 void AWillie_BP_C::Assign_L_Weapon_Slot()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Assign L Weapon Slot");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Assign L Weapon Slot", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -193,10 +173,8 @@ void AWillie_BP_C::Assign_L_Weapon_Slot()
 
 void AWillie_BP_C::Assign_R_Weapon_Slot()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Assign R Weapon Slot");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Assign R Weapon Slot", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -209,10 +187,8 @@ void AWillie_BP_C::Assign_R_Weapon_Slot()
 
 void AWillie_BP_C::Attach_Bolt_Quiver(class ABP_Quiver_Master_C* InputPin)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Attach Bolt Quiver");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Attach Bolt Quiver", FnName));
 
 	Params::Willie_BP_C_Attach_Bolt_Quiver Parms{};
 
@@ -231,10 +207,8 @@ void AWillie_BP_C::Attach_Bolt_Quiver(class ABP_Quiver_Master_C* InputPin)
 
 void AWillie_BP_C::Attach_Decal(class UDecalComponent* Decal, const struct FAttached_Transform_Str& Attach_Param, bool* Nul)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Attach Decal");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Attach Decal", FnName));
 
 	Params::Willie_BP_C_Attach_Decal Parms{};
 
@@ -253,10 +227,8 @@ void AWillie_BP_C::Attach_Decal(class UDecalComponent* Decal, const struct FAtta
 
 void AWillie_BP_C::Attach_Empty_Quiver()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Attach Empty Quiver");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Attach Empty Quiver", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -267,10 +239,8 @@ void AWillie_BP_C::Attach_Empty_Quiver()
 
 void AWillie_BP_C::Attach_L_Hand_To_Offhand_Position()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Attach L Hand To Offhand Position");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Attach L Hand To Offhand Position", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -281,10 +251,8 @@ void AWillie_BP_C::Attach_L_Hand_To_Offhand_Position()
 
 void AWillie_BP_C::Bite_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Bite Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Bite Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -301,10 +269,8 @@ void AWillie_BP_C::Bite_Event()
 
 void AWillie_BP_C::BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature", FnName));
 
 	Params::Willie_BP_C_BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature Parms{};
 
@@ -327,10 +293,8 @@ void AWillie_BP_C::BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEve
 
 void AWillie_BP_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_0_VertexColorGetAllVertexColorsOnly__DelegateSignature(const struct FRVPDPTaskResults& TaskResultInfo, const struct FRVPDPGetColorsOnlySettings& GotAllVertexColorsWithSettings, const struct FRVPDPAdditionalDataToPassThroughInfo& AdditionalData)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_0_VertexColorGetAllVertexColorsOnly__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_0_VertexColorGetAllVertexColorsOnly__DelegateSignature", FnName));
 
 	Params::Willie_BP_C_BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_0_VertexColorGetAllVertexColorsOnly__DelegateSignature Parms{};
 
@@ -354,10 +318,8 @@ void AWillie_BP_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent
 
 void AWillie_BP_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature(const struct FRVPDPTaskResults& TaskResultInfo, const struct FRVPDPGetClosestVertexDataSettings& DetectedMeshWithSettings, const struct FRVPDPClosestVertexDataResults& ClosestVertexInfo, const struct FRVPDPEstimatedColorAtHitLocationInfo& EstimatedColorAtHitLocationInfo, const struct FRVPDPAverageColorInAreaInfo& AvarageColorInAreaInfo, const struct FRVPDPAdditionalDataToPassThroughInfo& AdditionalData)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature", FnName));
 
 	Params::Willie_BP_C_BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent_K2Node_ComponentBoundEvent_2_VertexColorGetClosestVertexData__DelegateSignature Parms{};
 
@@ -384,10 +346,8 @@ void AWillie_BP_C::BndEvt__Willie_BP_BPC_RuntimeVertexPaintAndDetectionComponent
 
 void AWillie_BP_C::BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_0_ComponentBeginOverlapSignature__DelegateSignature(class UPrimitiveComponent* OverlappedComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const struct FHitResult& SweepResult)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_0_ComponentBeginOverlapSignature__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_0_ComponentBeginOverlapSignature__DelegateSignature", FnName));
 
 	Params::Willie_BP_C_BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_0_ComponentBeginOverlapSignature__DelegateSignature Parms{};
 
@@ -412,10 +372,8 @@ void AWillie_BP_C::BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_0_Component
 
 void AWillie_BP_C::BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_1_ComponentEndOverlapSignature__DelegateSignature(class UPrimitiveComponent* OverlappedComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_1_ComponentEndOverlapSignature__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_1_ComponentEndOverlapSignature__DelegateSignature", FnName));
 
 	Params::Willie_BP_C_BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_1_ComponentEndOverlapSignature__DelegateSignature Parms{};
 
@@ -433,10 +391,8 @@ void AWillie_BP_C::BndEvt__Willie_BP_Mesh_K2Node_ComponentBoundEvent_1_Component
 
 void AWillie_BP_C::Body_Skill_Up()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Body Skill Up");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Body Skill Up", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -452,10 +408,8 @@ void AWillie_BP_C::Body_Skill_Up()
 
 void AWillie_BP_C::Box_Vertex_Paint(class UBoxComponent* Box, class FName Hit_Bone, class UPrimitiveComponent* Hit_Primitive_Component, bool* Nul)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Box Vertex Paint");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Box Vertex Paint", FnName));
 
 	Params::Willie_BP_C_Box_Vertex_Paint Parms{};
 
@@ -478,10 +432,8 @@ void AWillie_BP_C::Box_Vertex_Paint(class UBoxComponent* Box, class FName Hit_Bo
 
 void AWillie_BP_C::BOXXX(class UBoxComponent* VP_Collision_Box_1, class UBoxComponent* VP_Collision_Box_2)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "BOXXX");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BOXXX", FnName));
 
 	Params::Willie_BP_C_BOXXX Parms{};
 
@@ -497,10 +449,8 @@ void AWillie_BP_C::BOXXX(class UBoxComponent* VP_Collision_Box_1, class UBoxComp
 
 void AWillie_BP_C::Break_Arm_L()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Arm L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Arm L", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -511,10 +461,8 @@ void AWillie_BP_C::Break_Arm_L()
 
 void AWillie_BP_C::Break_Arm_R()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Arm R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Arm R", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -525,10 +473,8 @@ void AWillie_BP_C::Break_Arm_R()
 
 void AWillie_BP_C::Break_Back()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Back");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Back", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -539,10 +485,8 @@ void AWillie_BP_C::Break_Back()
 
 void AWillie_BP_C::Break_Head()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Head");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Head", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -555,10 +499,8 @@ void AWillie_BP_C::Break_Head()
 
 void AWillie_BP_C::Break_L_Constraint(bool Slide)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break L Constraint");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break L Constraint", FnName));
 
 	Params::Willie_BP_C_Break_L_Constraint Parms{};
 
@@ -573,10 +515,8 @@ void AWillie_BP_C::Break_L_Constraint(bool Slide)
 
 void AWillie_BP_C::Break_Leg_L()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Leg L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Leg L", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -587,10 +527,8 @@ void AWillie_BP_C::Break_Leg_L()
 
 void AWillie_BP_C::Break_Leg_R()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Leg R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Leg R", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -601,10 +539,8 @@ void AWillie_BP_C::Break_Leg_R()
 
 void AWillie_BP_C::Break_R_Constraint()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break R Constraint");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break R Constraint", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -615,10 +551,8 @@ void AWillie_BP_C::Break_R_Constraint()
 
 void AWillie_BP_C::Break_Sheath_Constraint()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Break Sheath Constraint");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Break Sheath Constraint", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -629,10 +563,8 @@ void AWillie_BP_C::Break_Sheath_Constraint()
 
 void AWillie_BP_C::Call_Minus_Enemy()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Call Minus Enemy");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Call Minus Enemy", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -643,10 +575,8 @@ void AWillie_BP_C::Call_Minus_Enemy()
 
 void AWillie_BP_C::Camera_Shake_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Camera Shake Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Camera Shake Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -657,10 +587,8 @@ void AWillie_BP_C::Camera_Shake_Timeline__FinishedFunc()
 
 void AWillie_BP_C::Camera_Shake_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Camera Shake Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Camera Shake Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -671,10 +599,8 @@ void AWillie_BP_C::Camera_Shake_Timeline__UpdateFunc()
 
 void AWillie_BP_C::Check_Available_Weapon_L_in_All_Slots()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Check Available Weapon L in All Slots");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Available Weapon L in All Slots", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -685,10 +611,8 @@ void AWillie_BP_C::Check_Available_Weapon_L_in_All_Slots()
 
 void AWillie_BP_C::Check_Available_Weapon_R_in_All_Slots()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Check Available Weapon R in All Slots");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Available Weapon R in All Slots", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -699,10 +623,8 @@ void AWillie_BP_C::Check_Available_Weapon_R_in_All_Slots()
 
 void AWillie_BP_C::Check_if_L_Holding_Weapon()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Check if L Holding Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check if L Holding Weapon", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -713,10 +635,8 @@ void AWillie_BP_C::Check_if_L_Holding_Weapon()
 
 void AWillie_BP_C::Check_if_R_Holding_Weapon()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Check if R Holding Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check if R Holding Weapon", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -732,10 +652,8 @@ void AWillie_BP_C::Check_if_R_Holding_Weapon()
 
 void AWillie_BP_C::Check_Scabbard_Unsheath_State_L(class UPhysicsConstraintComponent* Sheath_Constraint, ESheathSlots_Enum Sheath_Enum, bool Unsheathing, double Length)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Check Scabbard Unsheath State L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Scabbard Unsheath State L", FnName));
 
 	Params::Willie_BP_C_Check_Scabbard_Unsheath_State_L Parms{};
 
@@ -758,10 +676,8 @@ void AWillie_BP_C::Check_Scabbard_Unsheath_State_L(class UPhysicsConstraintCompo
 
 void AWillie_BP_C::Check_Scabbard_Unsheath_State_R(class UPhysicsConstraintComponent* Sheath_Constraint, ESheathSlots_Enum Sheath_Enum, bool Unsheathing, double Length)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Check Scabbard Unsheath State R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Check Scabbard Unsheath State R", FnName));
 
 	Params::Willie_BP_C_Check_Scabbard_Unsheath_State_R Parms{};
 
@@ -781,10 +697,8 @@ void AWillie_BP_C::Check_Scabbard_Unsheath_State_R(class UPhysicsConstraintCompo
 
 void AWillie_BP_C::Control_Physical_Animation_Str(class UPhysicalAnimationComponent* Physical_Animation_Ref)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Control Physical Animation Str");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Control Physical Animation Str", FnName));
 
 	Params::Willie_BP_C_Control_Physical_Animation_Str Parms{};
 
@@ -801,10 +715,8 @@ void AWillie_BP_C::Control_Physical_Animation_Str(class UPhysicalAnimationCompon
 
 void AWillie_BP_C::Create_Sheath_Constraint_L(EWeapon_Slots_Enum Slot)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Create Sheath Constraint L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Create Sheath Constraint L", FnName));
 
 	Params::Willie_BP_C_Create_Sheath_Constraint_L Parms{};
 
@@ -821,10 +733,8 @@ void AWillie_BP_C::Create_Sheath_Constraint_L(EWeapon_Slots_Enum Slot)
 
 void AWillie_BP_C::Create_Sheath_Constraint_R(EWeapon_Slots_Enum Slot)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Create Sheath Constraint R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Create Sheath Constraint R", FnName));
 
 	Params::Willie_BP_C_Create_Sheath_Constraint_R Parms{};
 
@@ -841,10 +751,8 @@ void AWillie_BP_C::Create_Sheath_Constraint_R(EWeapon_Slots_Enum Slot)
 
 class USceneComponent* AWillie_BP_C::Current_Offhand_Position_Scene()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Current Offhand Position Scene");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Current Offhand Position Scene", FnName));
 
 	Params::Willie_BP_C_Current_Offhand_Position_Scene Parms{};
 
@@ -861,10 +769,8 @@ class USceneComponent* AWillie_BP_C::Current_Offhand_Position_Scene()
 
 double AWillie_BP_C::Damage_Rate()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Damage Rate");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Damage Rate", FnName));
 
 	Params::Willie_BP_C_Damage_Rate Parms{};
 
@@ -903,10 +809,8 @@ double AWillie_BP_C::Damage_Rate()
 
 void AWillie_BP_C::Deal_Complex_Damage(class UPrimitiveComponent* Hit_Component_0, class UPrimitiveComponent* Collided_Component, class FName Hit_Bone, const struct FVector& Location, const struct FVector& Normal, const struct FVector& Hit_Velocity, const struct FVector& Hit_Impulse, double Cutting_Power_0, double Stab_Rate, double Rigidity, int32 Blunt_Destruction_Int, bool Lower_Threshold_In, bool Damage_Parent_Bone_, double Kick_Power, class UBoxComponent* Hit_Box, bool Extra_High_Velocity, double Draw_Cut, EPhysicalSurface* Hit_Surface, double* Damage_Out, double* Cutting_Rate_Out, double* Rigidity_Out, double* Material_Density_Out, bool* Lower_Threshold_Out)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Deal Complex Damage");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Deal Complex Damage", FnName));
 
 	Params::Willie_BP_C_Deal_Complex_Damage Parms{};
 
@@ -955,10 +859,8 @@ void AWillie_BP_C::Deal_Complex_Damage(class UPrimitiveComponent* Hit_Component_
 
 void AWillie_BP_C::Death()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Death");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Death", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -969,10 +871,8 @@ void AWillie_BP_C::Death()
 
 void AWillie_BP_C::Death_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Death Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Death Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -983,10 +883,8 @@ void AWillie_BP_C::Death_Timeline__FinishedFunc()
 
 void AWillie_BP_C::Death_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Death Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Death Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -997,10 +895,8 @@ void AWillie_BP_C::Death_Timeline__UpdateFunc()
 
 void AWillie_BP_C::Destroy_Hair()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Destroy Hair");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Destroy Hair", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1011,10 +907,8 @@ void AWillie_BP_C::Destroy_Hair()
 
 void AWillie_BP_C::Destroy_Willie()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Destroy Willie");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Destroy Willie", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1025,10 +919,8 @@ void AWillie_BP_C::Destroy_Willie()
 
 void AWillie_BP_C::Disentergrate()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Disentergrate");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Disentergrate", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1041,10 +933,8 @@ void AWillie_BP_C::Disentergrate()
 
 void AWillie_BP_C::Disintegrate_and_drop_armor(bool Condition__Temp_)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Disintegrate and drop armor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Disintegrate and drop armor", FnName));
 
 	Params::Willie_BP_C_Disintegrate_and_drop_armor Parms{};
 
@@ -1066,10 +956,8 @@ void AWillie_BP_C::Disintegrate_and_drop_armor(bool Condition__Temp_)
 
 void AWillie_BP_C::Dismember_Cut(class FName bone, const struct FVector& Location, class UPrimitiveComponent* Cut_Mesh, int32 Dism_Cut_Level, class UBoxComponent* VP_Collision_Box_1, class UBoxComponent* VP_Collision_Box_2)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Dismember Cut");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dismember Cut", FnName));
 
 	Params::Willie_BP_C_Dismember_Cut Parms{};
 
@@ -1097,10 +985,8 @@ void AWillie_BP_C::Dismember_Cut(class FName bone, const struct FVector& Locatio
 
 void AWillie_BP_C::Dismember_Function_Delayed(class USkeletalMeshComponent* Master_Mesh, Enum_DismembermentPart Dismembered_Part, class UPrimitiveComponent* Attach_Marker, TArray<class UPrimitiveComponent*>& Overlapped_Markers, class UBoxComponent* VP_Box_Collision_1, class UBoxComponent* VP_Box_Collision_2, class UPrimitiveComponent* Dismember_Weapon)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Dismember Function Delayed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dismember Function Delayed", FnName));
 
 	Params::Willie_BP_C_Dismember_Function_Delayed Parms{};
 
@@ -1131,10 +1017,8 @@ void AWillie_BP_C::Dismember_Function_Delayed(class USkeletalMeshComponent* Mast
 
 void AWillie_BP_C::Dismember_Function_Initiate(class USkeletalMeshComponent* Master_Mesh, Enum_DismembermentPart Dismembered_Part, class UPrimitiveComponent* Attach_Marker, TArray<class UPrimitiveComponent*>& Overlapped_Markers, class UBoxComponent* VP_Box_Collision_1, class UBoxComponent* VP_Box_Collision_2, class UPrimitiveComponent* Dismember_Weapon)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Dismember Function Initiate");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dismember Function Initiate", FnName));
 
 	Params::Willie_BP_C_Dismember_Function_Initiate Parms{};
 
@@ -1160,10 +1044,8 @@ void AWillie_BP_C::Dismember_Function_Initiate(class USkeletalMeshComponent* Mas
 
 void AWillie_BP_C::Dismemberment_Finish_Event(Enum_DismembermentPart InputPin, class UPhysicsConstraintComponent* Target)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Dismemberment Finish Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dismemberment Finish Event", FnName));
 
 	Params::Willie_BP_C_Dismemberment_Finish_Event Parms{};
 
@@ -1183,10 +1065,8 @@ void AWillie_BP_C::Dismemberment_Finish_Event(Enum_DismembermentPart InputPin, c
 
 void AWillie_BP_C::Draw_Weapon(ELeftRight_Enum Hand, ELeftRight_Enum Side, EWeapon_Slots_Enum Slot)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Draw Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Draw Weapon", FnName));
 
 	Params::Willie_BP_C_Draw_Weapon Parms{};
 
@@ -1203,10 +1083,8 @@ void AWillie_BP_C::Draw_Weapon(ELeftRight_Enum Hand, ELeftRight_Enum Side, EWeap
 
 void AWillie_BP_C::Dying()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Dying");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dying", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1217,10 +1095,8 @@ void AWillie_BP_C::Dying()
 
 void AWillie_BP_C::End_Arrow_Time_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "End Arrow Time Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"End Arrow Time Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1235,10 +1111,8 @@ void AWillie_BP_C::End_Arrow_Time_Event()
 
 void AWillie_BP_C::Event_Add_Blood_EmitterTo_Hit_Object(const struct FTransform& SpawnTransform, double Spawn_Rate, class USceneComponent* Parent)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Add Blood EmitterTo Hit Object");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Add Blood EmitterTo Hit Object", FnName));
 
 	Params::Willie_BP_C_Event_Add_Blood_EmitterTo_Hit_Object Parms{};
 
@@ -1255,10 +1129,8 @@ void AWillie_BP_C::Event_Add_Blood_EmitterTo_Hit_Object(const struct FTransform&
 
 void AWillie_BP_C::Event_Add_Sheathed_Weapon()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Add Sheathed Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Add Sheathed Weapon", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1269,10 +1141,8 @@ void AWillie_BP_C::Event_Add_Sheathed_Weapon()
 
 void AWillie_BP_C::Event_Bend_Over_Extreme()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Bend Over Extreme");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Bend Over Extreme", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1283,10 +1153,8 @@ void AWillie_BP_C::Event_Bend_Over_Extreme()
 
 void AWillie_BP_C::Event_Block_Attach_Offhand_But_Play_Animatipn()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Block Attach Offhand But Play Animatipn");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block Attach Offhand But Play Animatipn", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1297,10 +1165,8 @@ void AWillie_BP_C::Event_Block_Attach_Offhand_But_Play_Animatipn()
 
 void AWillie_BP_C::Event_Block_L_Hand_Offhand_Attach__Dup_()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Block L Hand Offhand Attach (Dup)");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block L Hand Offhand Attach (Dup)", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1311,10 +1177,8 @@ void AWillie_BP_C::Event_Block_L_Hand_Offhand_Attach__Dup_()
 
 void AWillie_BP_C::Event_Block_L_OffHand_Grab()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Block L OffHand Grab");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Block L OffHand Grab", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1325,10 +1189,8 @@ void AWillie_BP_C::Event_Block_L_OffHand_Grab()
 
 void AWillie_BP_C::Event_Check_Bone_Dislocation_Status()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Check Bone Dislocation Status");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check Bone Dislocation Status", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1339,10 +1201,8 @@ void AWillie_BP_C::Event_Check_Bone_Dislocation_Status()
 
 void AWillie_BP_C::Event_Check_Dismembered_Part_Distance()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Check Dismembered Part Distance");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check Dismembered Part Distance", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1353,10 +1213,8 @@ void AWillie_BP_C::Event_Check_Dismembered_Part_Distance()
 
 void AWillie_BP_C::Event_Check_If_Soul_Goes_To_Hell()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Check If Soul Goes To Hell");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check If Soul Goes To Hell", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1367,10 +1225,8 @@ void AWillie_BP_C::Event_Check_If_Soul_Goes_To_Hell()
 
 void AWillie_BP_C::Event_Check_If_Weapons_Are_Incapacitated()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Check If Weapons Are Incapacitated");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Check If Weapons Are Incapacitated", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1381,10 +1237,8 @@ void AWillie_BP_C::Event_Check_If_Weapons_Are_Incapacitated()
 
 void AWillie_BP_C::Event_Clear_Sheathed_Weapon_Slots()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Clear Sheathed Weapon Slots");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Clear Sheathed Weapon Slots", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1395,10 +1249,8 @@ void AWillie_BP_C::Event_Clear_Sheathed_Weapon_Slots()
 
 void AWillie_BP_C::Event_Detach_Grab_Point_L()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Detach Grab Point L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Detach Grab Point L", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1409,10 +1261,8 @@ void AWillie_BP_C::Event_Detach_Grab_Point_L()
 
 void AWillie_BP_C::Event_Detach_Grab_Point_R()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Detach Grab Point R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Detach Grab Point R", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1423,10 +1273,8 @@ void AWillie_BP_C::Event_Detach_Grab_Point_R()
 
 void AWillie_BP_C::Event_Grab_Crossbow_String()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Grab Crossbow String");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Grab Crossbow String", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1437,10 +1285,8 @@ void AWillie_BP_C::Event_Grab_Crossbow_String()
 
 void AWillie_BP_C::Event_Grip_Just_Changed()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Grip Just Changed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Grip Just Changed", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1453,10 +1299,8 @@ void AWillie_BP_C::Event_Grip_Just_Changed()
 
 void AWillie_BP_C::Event_Is_Grabbed(bool Disable_Weapons_Momentary)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Is Grabbed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Is Grabbed", FnName));
 
 	Params::Willie_BP_C_Event_Is_Grabbed Parms{};
 
@@ -1471,10 +1315,8 @@ void AWillie_BP_C::Event_Is_Grabbed(bool Disable_Weapons_Momentary)
 
 void AWillie_BP_C::Event_Lose_Match()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Lose Match");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Lose Match", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1487,10 +1329,8 @@ void AWillie_BP_C::Event_Lose_Match()
 
 void AWillie_BP_C::Event_Master_Stroke_Switch(bool Master_Stroke_Grip_0)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Master Stroke Switch");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Master Stroke Switch", FnName));
 
 	Params::Willie_BP_C_Event_Master_Stroke_Switch Parms{};
 
@@ -1505,10 +1345,8 @@ void AWillie_BP_C::Event_Master_Stroke_Switch(bool Master_Stroke_Grip_0)
 
 void AWillie_BP_C::Event_Release_Crossbow_String()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Release Crossbow String");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Release Crossbow String", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1521,10 +1359,8 @@ void AWillie_BP_C::Event_Release_Crossbow_String()
 
 void AWillie_BP_C::Event_Released_Grabbed_Willie_Collision_Enable_L(class AWillie_BP_C* Grabbed_Other_Willie)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Released Grabbed Willie Collision Enable L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Released Grabbed Willie Collision Enable L", FnName));
 
 	Params::Willie_BP_C_Event_Released_Grabbed_Willie_Collision_Enable_L Parms{};
 
@@ -1541,10 +1377,8 @@ void AWillie_BP_C::Event_Released_Grabbed_Willie_Collision_Enable_L(class AWilli
 
 void AWillie_BP_C::Event_Released_Grabbed_Willie_Collision_Enable_R(class AWillie_BP_C* Grabbed_Other_Willie)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Released Grabbed Willie Collision Enable R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Released Grabbed Willie Collision Enable R", FnName));
 
 	Params::Willie_BP_C_Event_Released_Grabbed_Willie_Collision_Enable_R Parms{};
 
@@ -1559,10 +1393,8 @@ void AWillie_BP_C::Event_Released_Grabbed_Willie_Collision_Enable_R(class AWilli
 
 void AWillie_BP_C::Event_Reset_Noise()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Reset Noise");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Noise", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1573,10 +1405,8 @@ void AWillie_BP_C::Event_Reset_Noise()
 
 void AWillie_BP_C::Event_Reset_Noises__Allies_()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Reset Noises (Allies)");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Noises (Allies)", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1587,10 +1417,8 @@ void AWillie_BP_C::Event_Reset_Noises__Allies_()
 
 void AWillie_BP_C::Event_Reset_Voice_Noise()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Reset Voice Noise");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Voice Noise", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1601,10 +1429,8 @@ void AWillie_BP_C::Event_Reset_Voice_Noise()
 
 void AWillie_BP_C::Event_Reverse_Grip()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Reverse Grip");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reverse Grip", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1615,10 +1441,8 @@ void AWillie_BP_C::Event_Reverse_Grip()
 
 void AWillie_BP_C::Event_Set_Physics_Substep_Time()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Set Physics Substep Time");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Set Physics Substep Time", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1629,10 +1453,8 @@ void AWillie_BP_C::Event_Set_Physics_Substep_Time()
 
 void AWillie_BP_C::Event_Slide_Right_Hand_Along_Shaft()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Slide Right Hand Along Shaft");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Slide Right Hand Along Shaft", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1643,10 +1465,8 @@ void AWillie_BP_C::Event_Slide_Right_Hand_Along_Shaft()
 
 void AWillie_BP_C::Event_Swap_Hands_AI()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Swap Hands AI");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Swap Hands AI", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1657,10 +1477,8 @@ void AWillie_BP_C::Event_Swap_Hands_AI()
 
 void AWillie_BP_C::Event_Temporary_Block_Sheathing_After_Grab()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Event Temporary Block Sheathing After Grab");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Temporary Block Sheathing After Grab", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1673,10 +1491,8 @@ void AWillie_BP_C::Event_Temporary_Block_Sheathing_After_Grab()
 
 void AWillie_BP_C::ExecuteUbergraph_Willie_BP(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "ExecuteUbergraph_Willie_BP");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "Willie_BP_C", "ExecuteUbergraph_Willie_BP", FuncInfo);
 
 	Params::Willie_BP_C_ExecuteUbergraph_Willie_BP Parms{};
 
@@ -1691,10 +1507,8 @@ void AWillie_BP_C::ExecuteUbergraph_Willie_BP(int32 EntryPoint)
 
 void AWillie_BP_C::Fall()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Fall");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Fall", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1705,10 +1519,8 @@ void AWillie_BP_C::Fall()
 
 void AWillie_BP_C::Feet_Rotation_and_Normal()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Feet Rotation and Normal");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Feet Rotation and Normal", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1719,10 +1531,8 @@ void AWillie_BP_C::Feet_Rotation_and_Normal()
 
 void AWillie_BP_C::Find_Ass_Touching_Ground_Loc_NOW()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Ass Touching Ground Loc NOW");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Ass Touching Ground Loc NOW", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1733,10 +1543,8 @@ void AWillie_BP_C::Find_Ass_Touching_Ground_Loc_NOW()
 
 void AWillie_BP_C::Find_Grab_Location_Left_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Grab Location Left Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Grab Location Left Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1747,10 +1555,8 @@ void AWillie_BP_C::Find_Grab_Location_Left_Event()
 
 void AWillie_BP_C::Find_Grab_Location_Right_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Grab Location Right Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Grab Location Right Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1768,10 +1574,8 @@ void AWillie_BP_C::Find_Grab_Location_Right_Event()
 
 void AWillie_BP_C::Find_Hit_Armor(class UPrimitiveComponent* Hit_Component_0, class FName Hit_Bone, const struct FVector& Location, const struct FVector& Normal, struct FStr_Passport_Armor1* Armor_Passport, bool* Armor_Found)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Hit Armor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Hit Armor", FnName));
 
 	Params::Willie_BP_C_Find_Hit_Armor Parms{};
 
@@ -1795,10 +1599,8 @@ void AWillie_BP_C::Find_Hit_Armor(class UPrimitiveComponent* Hit_Component_0, cl
 
 void AWillie_BP_C::Find_Node_Time_Begin()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Node Time Begin");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Node Time Begin", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1809,10 +1611,8 @@ void AWillie_BP_C::Find_Node_Time_Begin()
 
 void AWillie_BP_C::Find_Node_Time_End()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Node Time End");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Node Time End", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1826,10 +1626,8 @@ void AWillie_BP_C::Find_Node_Time_End()
 
 double AWillie_BP_C::Find_Sheath_Length(class AModularWeaponBP_C* InputPin)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Find Sheath Length");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Find Sheath Length", FnName));
 
 	Params::Willie_BP_C_Find_Sheath_Length Parms{};
 
@@ -1846,10 +1644,8 @@ double AWillie_BP_C::Find_Sheath_Length(class AModularWeaponBP_C* InputPin)
 
 void AWillie_BP_C::Force_Finish_Match()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Force Finish Match");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Force Finish Match", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1860,10 +1656,8 @@ void AWillie_BP_C::Force_Finish_Match()
 
 void AWillie_BP_C::Force_TPP()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Force TPP");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Force TPP", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -1894,10 +1688,8 @@ void AWillie_BP_C::Force_TPP()
 
 void AWillie_BP_C::Get_Damage(const struct FVector& Impulse, const struct FVector& Velocity, const struct FVector& Location, const struct FVector& Normal, class FName bone, double Raw_Damage, double Cutting_Power_0, bool Inside, class UPrimitiveComponent* Damaged_Mesh, int32 Dism_Blunt, bool Lower_Threshold, bool Shockwave, class UPrimitiveComponent* Hit_By_Component, bool Stab__0, class UBoxComponent* Hit_Box, double Pain_Rate, bool Hit_Flesh, double Draw_Cut, double* Damage_Out)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Get Damage");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Damage", FnName));
 
 	Params::Willie_BP_C_Get_Damage Parms{};
 
@@ -1937,10 +1729,8 @@ void AWillie_BP_C::Get_Damage(const struct FVector& Impulse, const struct FVecto
 
 void AWillie_BP_C::Get_Insulted(double Other_Guy_Weight, double Other_Guy_Protection, bool Other_Guy_Armed, class AWillie_BP_C* Other_Guy)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Get Insulted");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Insulted", FnName));
 
 	Params::Willie_BP_C_Get_Insulted Parms{};
 
@@ -1960,10 +1750,8 @@ void AWillie_BP_C::Get_Insulted(double Other_Guy_Weight, double Other_Guy_Protec
 
 void AWillie_BP_C::Get_Up__Pal(class AWillie_BP_C* Pal)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Get Up, Pal");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Up, Pal", FnName));
 
 	Params::Willie_BP_C_Get_Up__Pal Parms{};
 
@@ -1981,10 +1769,8 @@ void AWillie_BP_C::Get_Up__Pal(class AWillie_BP_C* Pal)
 
 void AWillie_BP_C::Grab_Specific_Object_L_H(class UPrimitiveComponent* Grab_Component_L_0, const struct FVector& NewLocation)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Grab Specific Object L H");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Specific Object L H", FnName));
 
 	Params::Willie_BP_C_Grab_Specific_Object_L_H Parms{};
 
@@ -2003,10 +1789,8 @@ void AWillie_BP_C::Grab_Specific_Object_L_H(class UPrimitiveComponent* Grab_Comp
 
 void AWillie_BP_C::Grab_Specific_Object_R_H(class UPrimitiveComponent* Grab_Component_R_0, const struct FVector& NewLocation)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Grab Specific Object R H");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Specific Object R H", FnName));
 
 	Params::Willie_BP_C_Grab_Specific_Object_R_H Parms{};
 
@@ -2022,10 +1806,8 @@ void AWillie_BP_C::Grab_Specific_Object_R_H(class UPrimitiveComponent* Grab_Comp
 
 void AWillie_BP_C::Helmet_Muffle_Voice()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Helmet Muffle Voice");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Helmet Muffle Voice", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -2036,10 +1818,8 @@ void AWillie_BP_C::Helmet_Muffle_Voice()
 
 void AWillie_BP_C::Initialize_Camera_Settings()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Initialize Camera Settings");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Initialize Camera Settings", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -2053,10 +1833,8 @@ void AWillie_BP_C::Initialize_Camera_Settings()
 
 void AWillie_BP_C::InpActEvt_B_K2Node_InputDebugKeyEvent_2(const struct FKey& Key, const struct FInputActionValue& ActionValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_B_K2Node_InputDebugKeyEvent_2");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_B_K2Node_InputDebugKeyEvent_2", FnName));
 
 	Params::Willie_BP_C_InpActEvt_B_K2Node_InputDebugKeyEvent_2 Parms{};
 
@@ -2074,10 +1852,8 @@ void AWillie_BP_C::InpActEvt_B_K2Node_InputDebugKeyEvent_2(const struct FKey& Ke
 
 void AWillie_BP_C::InpActEvt_CapsLock_K2Node_InputKeyEvent_3(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_CapsLock_K2Node_InputKeyEvent_3");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_CapsLock_K2Node_InputKeyEvent_3", FnName));
 
 	Params::Willie_BP_C_InpActEvt_CapsLock_K2Node_InputKeyEvent_3 Parms{};
 
@@ -2094,10 +1870,8 @@ void AWillie_BP_C::InpActEvt_CapsLock_K2Node_InputKeyEvent_3(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_Change_Camera_K2Node_InputActionEvent_2(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Change Camera_K2Node_InputActionEvent_2");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Change Camera_K2Node_InputActionEvent_2", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Change_Camera_K2Node_InputActionEvent_2 Parms{};
 
@@ -2114,10 +1888,8 @@ void AWillie_BP_C::InpActEvt_Change_Camera_K2Node_InputActionEvent_2(const struc
 
 void AWillie_BP_C::InpActEvt_Crouch_Hold_K2Node_InputActionEvent_10(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Crouch Hold_K2Node_InputActionEvent_10");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Crouch Hold_K2Node_InputActionEvent_10", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Crouch_Hold_K2Node_InputActionEvent_10 Parms{};
 
@@ -2134,10 +1906,8 @@ void AWillie_BP_C::InpActEvt_Crouch_Hold_K2Node_InputActionEvent_10(const struct
 
 void AWillie_BP_C::InpActEvt_Crouch_Hold_K2Node_InputActionEvent_9(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Crouch Hold_K2Node_InputActionEvent_9");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Crouch Hold_K2Node_InputActionEvent_9", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Crouch_Hold_K2Node_InputActionEvent_9 Parms{};
 
@@ -2154,10 +1924,8 @@ void AWillie_BP_C::InpActEvt_Crouch_Hold_K2Node_InputActionEvent_9(const struct 
 
 void AWillie_BP_C::InpActEvt_Crouch_Key_K2Node_InputActionEvent_6(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Crouch Key_K2Node_InputActionEvent_6");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Crouch Key_K2Node_InputActionEvent_6", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Crouch_Key_K2Node_InputActionEvent_6 Parms{};
 
@@ -2174,10 +1942,8 @@ void AWillie_BP_C::InpActEvt_Crouch_Key_K2Node_InputActionEvent_6(const struct F
 
 void AWillie_BP_C::InpActEvt_Crouch_Key_K2Node_InputActionEvent_7(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Crouch Key_K2Node_InputActionEvent_7");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Crouch Key_K2Node_InputActionEvent_7", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Crouch_Key_K2Node_InputActionEvent_7 Parms{};
 
@@ -2194,10 +1960,8 @@ void AWillie_BP_C::InpActEvt_Crouch_Key_K2Node_InputActionEvent_7(const struct F
 
 void AWillie_BP_C::InpActEvt_Grab_Left_K2Node_InputActionEvent_18(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Grab Left_K2Node_InputActionEvent_18");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Grab Left_K2Node_InputActionEvent_18", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Grab_Left_K2Node_InputActionEvent_18 Parms{};
 
@@ -2214,10 +1978,8 @@ void AWillie_BP_C::InpActEvt_Grab_Left_K2Node_InputActionEvent_18(const struct F
 
 void AWillie_BP_C::InpActEvt_Grab_Left_K2Node_InputActionEvent_19(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Grab Left_K2Node_InputActionEvent_19");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Grab Left_K2Node_InputActionEvent_19", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Grab_Left_K2Node_InputActionEvent_19 Parms{};
 
@@ -2234,10 +1996,8 @@ void AWillie_BP_C::InpActEvt_Grab_Left_K2Node_InputActionEvent_19(const struct F
 
 void AWillie_BP_C::InpActEvt_Grab_Right_K2Node_InputActionEvent_20(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Grab Right_K2Node_InputActionEvent_20");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Grab Right_K2Node_InputActionEvent_20", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Grab_Right_K2Node_InputActionEvent_20 Parms{};
 
@@ -2254,10 +2014,8 @@ void AWillie_BP_C::InpActEvt_Grab_Right_K2Node_InputActionEvent_20(const struct 
 
 void AWillie_BP_C::InpActEvt_Grab_Right_K2Node_InputActionEvent_21(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Grab Right_K2Node_InputActionEvent_21");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Grab Right_K2Node_InputActionEvent_21", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Grab_Right_K2Node_InputActionEvent_21 Parms{};
 
@@ -2274,10 +2032,8 @@ void AWillie_BP_C::InpActEvt_Grab_Right_K2Node_InputActionEvent_21(const struct 
 
 void AWillie_BP_C::InpActEvt_H_K2Node_InputKeyEvent_4(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_H_K2Node_InputKeyEvent_4");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_H_K2Node_InputKeyEvent_4", FnName));
 
 	Params::Willie_BP_C_InpActEvt_H_K2Node_InputKeyEvent_4 Parms{};
 
@@ -2294,10 +2050,8 @@ void AWillie_BP_C::InpActEvt_H_K2Node_InputKeyEvent_4(const struct FKey& Key)
 
 void AWillie_BP_C::InpActEvt_Inventory_K2Node_InputActionEvent_33(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Inventory_K2Node_InputActionEvent_33");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Inventory_K2Node_InputActionEvent_33", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Inventory_K2Node_InputActionEvent_33 Parms{};
 
@@ -2314,10 +2068,8 @@ void AWillie_BP_C::InpActEvt_Inventory_K2Node_InputActionEvent_33(const struct F
 
 void AWillie_BP_C::InpActEvt_Jump_K2Node_InputActionEvent_14(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Jump_K2Node_InputActionEvent_14");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Jump_K2Node_InputActionEvent_14", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Jump_K2Node_InputActionEvent_14 Parms{};
 
@@ -2334,10 +2086,8 @@ void AWillie_BP_C::InpActEvt_Jump_K2Node_InputActionEvent_14(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_Jump_K2Node_InputActionEvent_15(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Jump_K2Node_InputActionEvent_15");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Jump_K2Node_InputActionEvent_15", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Jump_K2Node_InputActionEvent_15 Parms{};
 
@@ -2354,10 +2104,8 @@ void AWillie_BP_C::InpActEvt_Jump_K2Node_InputActionEvent_15(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_26(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Back_K2Node_InputActionEvent_26");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Back_K2Node_InputActionEvent_26", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Back_K2Node_InputActionEvent_26 Parms{};
 
@@ -2374,10 +2122,8 @@ void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_26(const struct FK
 
 void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_27(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Back_K2Node_InputActionEvent_27");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Back_K2Node_InputActionEvent_27", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Back_K2Node_InputActionEvent_27 Parms{};
 
@@ -2394,10 +2140,8 @@ void AWillie_BP_C::InpActEvt_Key_Back_K2Node_InputActionEvent_27(const struct FK
 
 void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_24(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Forward_K2Node_InputActionEvent_24");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Forward_K2Node_InputActionEvent_24", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Forward_K2Node_InputActionEvent_24 Parms{};
 
@@ -2414,10 +2158,8 @@ void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_24(const struct
 
 void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_25(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Forward_K2Node_InputActionEvent_25");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Forward_K2Node_InputActionEvent_25", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Forward_K2Node_InputActionEvent_25 Parms{};
 
@@ -2434,10 +2176,8 @@ void AWillie_BP_C::InpActEvt_Key_Forward_K2Node_InputActionEvent_25(const struct
 
 void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_30(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Left_K2Node_InputActionEvent_30");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Left_K2Node_InputActionEvent_30", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Left_K2Node_InputActionEvent_30 Parms{};
 
@@ -2454,10 +2194,8 @@ void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_30(const struct FK
 
 void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_31(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Left_K2Node_InputActionEvent_31");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Left_K2Node_InputActionEvent_31", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Left_K2Node_InputActionEvent_31 Parms{};
 
@@ -2474,10 +2212,8 @@ void AWillie_BP_C::InpActEvt_Key_Left_K2Node_InputActionEvent_31(const struct FK
 
 void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_28(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Right_K2Node_InputActionEvent_28");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Right_K2Node_InputActionEvent_28", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Right_K2Node_InputActionEvent_28 Parms{};
 
@@ -2494,10 +2230,8 @@ void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_28(const struct F
 
 void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_29(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Key Right_K2Node_InputActionEvent_29");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Key Right_K2Node_InputActionEvent_29", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Key_Right_K2Node_InputActionEvent_29 Parms{};
 
@@ -2515,10 +2249,8 @@ void AWillie_BP_C::InpActEvt_Key_Right_K2Node_InputActionEvent_29(const struct F
 
 void AWillie_BP_C::InpActEvt_M_K2Node_InputDebugKeyEvent_1(const struct FKey& Key, const struct FInputActionValue& ActionValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_M_K2Node_InputDebugKeyEvent_1");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_M_K2Node_InputDebugKeyEvent_1", FnName));
 
 	Params::Willie_BP_C_InpActEvt_M_K2Node_InputDebugKeyEvent_1 Parms{};
 
@@ -2536,10 +2268,8 @@ void AWillie_BP_C::InpActEvt_M_K2Node_InputDebugKeyEvent_1(const struct FKey& Ke
 
 void AWillie_BP_C::InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2", FnName));
 
 	Params::Willie_BP_C_InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2 Parms{};
 
@@ -2557,10 +2287,8 @@ void AWillie_BP_C::InpActEvt_MiddleMouseButton_K2Node_InputKeyEvent_2(const stru
 
 void AWillie_BP_C::InpActEvt_N_K2Node_InputDebugKeyEvent_0(const struct FKey& Key, const struct FInputActionValue& ActionValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_N_K2Node_InputDebugKeyEvent_0");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_N_K2Node_InputDebugKeyEvent_0", FnName));
 
 	Params::Willie_BP_C_InpActEvt_N_K2Node_InputDebugKeyEvent_0 Parms{};
 
@@ -2578,10 +2306,8 @@ void AWillie_BP_C::InpActEvt_N_K2Node_InputDebugKeyEvent_0(const struct FKey& Ke
 
 void AWillie_BP_C::InpActEvt_Pause_K2Node_InputActionEvent_3(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Pause_K2Node_InputActionEvent_3");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Pause_K2Node_InputActionEvent_3", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Pause_K2Node_InputActionEvent_3 Parms{};
 
@@ -2598,10 +2324,8 @@ void AWillie_BP_C::InpActEvt_Pause_K2Node_InputActionEvent_3(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_PhotoMode_K2Node_InputActionEvent_32(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_PhotoMode_K2Node_InputActionEvent_32");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_PhotoMode_K2Node_InputActionEvent_32", FnName));
 
 	Params::Willie_BP_C_InpActEvt_PhotoMode_K2Node_InputActionEvent_32 Parms{};
 
@@ -2618,10 +2342,8 @@ void AWillie_BP_C::InpActEvt_PhotoMode_K2Node_InputActionEvent_32(const struct F
 
 void AWillie_BP_C::InpActEvt_RightMouseButton_K2Node_InputKeyEvent_0(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_RightMouseButton_K2Node_InputKeyEvent_0");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_RightMouseButton_K2Node_InputKeyEvent_0", FnName));
 
 	Params::Willie_BP_C_InpActEvt_RightMouseButton_K2Node_InputKeyEvent_0 Parms{};
 
@@ -2638,10 +2360,8 @@ void AWillie_BP_C::InpActEvt_RightMouseButton_K2Node_InputKeyEvent_0(const struc
 
 void AWillie_BP_C::InpActEvt_RightMouseButton_K2Node_InputKeyEvent_1(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_RightMouseButton_K2Node_InputKeyEvent_1");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_RightMouseButton_K2Node_InputKeyEvent_1", FnName));
 
 	Params::Willie_BP_C_InpActEvt_RightMouseButton_K2Node_InputKeyEvent_1 Parms{};
 
@@ -2658,10 +2378,8 @@ void AWillie_BP_C::InpActEvt_RightMouseButton_K2Node_InputKeyEvent_1(const struc
 
 void AWillie_BP_C::InpActEvt_Run_K2Node_InputActionEvent_4(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Run_K2Node_InputActionEvent_4");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Run_K2Node_InputActionEvent_4", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Run_K2Node_InputActionEvent_4 Parms{};
 
@@ -2678,10 +2396,8 @@ void AWillie_BP_C::InpActEvt_Run_K2Node_InputActionEvent_4(const struct FKey& Ke
 
 void AWillie_BP_C::InpActEvt_Run_K2Node_InputActionEvent_5(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Run_K2Node_InputActionEvent_5");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Run_K2Node_InputActionEvent_5", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Run_K2Node_InputActionEvent_5 Parms{};
 
@@ -2698,10 +2414,8 @@ void AWillie_BP_C::InpActEvt_Run_K2Node_InputActionEvent_5(const struct FKey& Ke
 
 void AWillie_BP_C::InpActEvt_SloMo_K2Node_InputActionEvent_8(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_SloMo_K2Node_InputActionEvent_8");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_SloMo_K2Node_InputActionEvent_8", FnName));
 
 	Params::Willie_BP_C_InpActEvt_SloMo_K2Node_InputActionEvent_8 Parms{};
 
@@ -2718,10 +2432,8 @@ void AWillie_BP_C::InpActEvt_SloMo_K2Node_InputActionEvent_8(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_Swap_Hands_K2Node_InputActionEvent_16(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Swap Hands_K2Node_InputActionEvent_16");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Swap Hands_K2Node_InputActionEvent_16", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Swap_Hands_K2Node_InputActionEvent_16 Parms{};
 
@@ -2738,10 +2450,8 @@ void AWillie_BP_C::InpActEvt_Swap_Hands_K2Node_InputActionEvent_16(const struct 
 
 void AWillie_BP_C::InpActEvt_Swap_Hands_K2Node_InputActionEvent_17(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Swap Hands_K2Node_InputActionEvent_17");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Swap Hands_K2Node_InputActionEvent_17", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Swap_Hands_K2Node_InputActionEvent_17 Parms{};
 
@@ -2758,10 +2468,8 @@ void AWillie_BP_C::InpActEvt_Swap_Hands_K2Node_InputActionEvent_17(const struct 
 
 void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_22(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Talk_K2Node_InputActionEvent_22");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Talk_K2Node_InputActionEvent_22", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Talk_K2Node_InputActionEvent_22 Parms{};
 
@@ -2778,10 +2486,8 @@ void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_22(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_23(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Talk_K2Node_InputActionEvent_23");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Talk_K2Node_InputActionEvent_23", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Talk_K2Node_InputActionEvent_23 Parms{};
 
@@ -2798,10 +2504,8 @@ void AWillie_BP_C::InpActEvt_Talk_K2Node_InputActionEvent_23(const struct FKey& 
 
 void AWillie_BP_C::InpActEvt_Thrust_Gamepad_K2Node_InputActionEvent_11(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Thrust Gamepad_K2Node_InputActionEvent_11");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Thrust Gamepad_K2Node_InputActionEvent_11", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Thrust_Gamepad_K2Node_InputActionEvent_11 Parms{};
 
@@ -2818,10 +2522,8 @@ void AWillie_BP_C::InpActEvt_Thrust_Gamepad_K2Node_InputActionEvent_11(const str
 
 void AWillie_BP_C::InpActEvt_Thrust_Gamepad_K2Node_InputActionEvent_12(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Thrust Gamepad_K2Node_InputActionEvent_12");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Thrust Gamepad_K2Node_InputActionEvent_12", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Thrust_Gamepad_K2Node_InputActionEvent_12 Parms{};
 
@@ -2838,10 +2540,8 @@ void AWillie_BP_C::InpActEvt_Thrust_Gamepad_K2Node_InputActionEvent_12(const str
 
 void AWillie_BP_C::InpActEvt_Thrust_K2Node_InputActionEvent_0(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Thrust_K2Node_InputActionEvent_0");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Thrust_K2Node_InputActionEvent_0", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Thrust_K2Node_InputActionEvent_0 Parms{};
 
@@ -2858,10 +2558,8 @@ void AWillie_BP_C::InpActEvt_Thrust_K2Node_InputActionEvent_0(const struct FKey&
 
 void AWillie_BP_C::InpActEvt_Thrust_K2Node_InputActionEvent_1(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Thrust_K2Node_InputActionEvent_1");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Thrust_K2Node_InputActionEvent_1", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Thrust_K2Node_InputActionEvent_1 Parms{};
 
@@ -2878,10 +2576,8 @@ void AWillie_BP_C::InpActEvt_Thrust_K2Node_InputActionEvent_1(const struct FKey&
 
 void AWillie_BP_C::InpActEvt_Toggle_Camera_Lock_K2Node_InputActionEvent_13(const struct FKey& Key)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpActEvt_Toggle Camera Lock_K2Node_InputActionEvent_13");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpActEvt_Toggle Camera Lock_K2Node_InputActionEvent_13", FnName));
 
 	Params::Willie_BP_C_InpActEvt_Toggle_Camera_Lock_K2Node_InputActionEvent_13 Parms{};
 
@@ -2898,10 +2594,8 @@ void AWillie_BP_C::InpActEvt_Toggle_Camera_Lock_K2Node_InputActionEvent_13(const
 
 void AWillie_BP_C::InpAxisEvt_Left_Arm_Axis_K2Node_InputAxisEvent_3(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpAxisEvt_Left Arm Axis_K2Node_InputAxisEvent_3");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpAxisEvt_Left Arm Axis_K2Node_InputAxisEvent_3", FnName));
 
 	Params::Willie_BP_C_InpAxisEvt_Left_Arm_Axis_K2Node_InputAxisEvent_3 Parms{};
 
@@ -2918,10 +2612,8 @@ void AWillie_BP_C::InpAxisEvt_Left_Arm_Axis_K2Node_InputAxisEvent_3(float AxisVa
 
 void AWillie_BP_C::InpAxisEvt_Left_Guard_Axis_K2Node_InputAxisEvent_7(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpAxisEvt_Left Guard Axis_K2Node_InputAxisEvent_7");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpAxisEvt_Left Guard Axis_K2Node_InputAxisEvent_7", FnName));
 
 	Params::Willie_BP_C_InpAxisEvt_Left_Guard_Axis_K2Node_InputAxisEvent_7 Parms{};
 
@@ -2938,10 +2630,8 @@ void AWillie_BP_C::InpAxisEvt_Left_Guard_Axis_K2Node_InputAxisEvent_7(float Axis
 
 void AWillie_BP_C::_Down_Gamepad_K2Node_InputAxisEvent_1(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", " Down Gamepad_K2Node_InputAxisEvent_1");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L" Down Gamepad_K2Node_InputAxisEvent_1", FnName));
 
 	Params::Willie_BP_C__Down_Gamepad_K2Node_InputAxisEvent_1 Parms{};
 
@@ -2958,10 +2648,8 @@ void AWillie_BP_C::_Down_Gamepad_K2Node_InputAxisEvent_1(float AxisValue)
 
 void AWillie_BP_C::_Down_Mouse_K2Node_InputAxisEvent_17(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", " Down Mouse_K2Node_InputAxisEvent_17");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L" Down Mouse_K2Node_InputAxisEvent_17", FnName));
 
 	Params::Willie_BP_C__Down_Mouse_K2Node_InputAxisEvent_17 Parms{};
 
@@ -2978,10 +2666,8 @@ void AWillie_BP_C::_Down_Mouse_K2Node_InputAxisEvent_17(float AxisValue)
 
 void AWillie_BP_C::_Backward_K2Node_InputAxisEvent_14(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", " Backward_K2Node_InputAxisEvent_14");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L" Backward_K2Node_InputAxisEvent_14", FnName));
 
 	Params::Willie_BP_C__Backward_K2Node_InputAxisEvent_14 Parms{};
 
@@ -2998,10 +2684,8 @@ void AWillie_BP_C::_Backward_K2Node_InputAxisEvent_14(float AxisValue)
 
 void AWillie_BP_C::_Left_K2Node_InputAxisEvent_19(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", " Left_K2Node_InputAxisEvent_19");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L" Left_K2Node_InputAxisEvent_19", FnName));
 
 	Params::Willie_BP_C__Left_K2Node_InputAxisEvent_19 Parms{};
 
@@ -3018,10 +2702,8 @@ void AWillie_BP_C::_Left_K2Node_InputAxisEvent_19(float AxisValue)
 
 void AWillie_BP_C::InpAxisEvt_Right_Arm_Axis_K2Node_InputAxisEvent_2(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpAxisEvt_Right Arm Axis_K2Node_InputAxisEvent_2");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpAxisEvt_Right Arm Axis_K2Node_InputAxisEvent_2", FnName));
 
 	Params::Willie_BP_C_InpAxisEvt_Right_Arm_Axis_K2Node_InputAxisEvent_2 Parms{};
 
@@ -3038,10 +2720,8 @@ void AWillie_BP_C::InpAxisEvt_Right_Arm_Axis_K2Node_InputAxisEvent_2(float AxisV
 
 void AWillie_BP_C::InpAxisEvt_Right_Guard_Axis_K2Node_InputAxisEvent_6(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "InpAxisEvt_Right Guard Axis_K2Node_InputAxisEvent_6");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"InpAxisEvt_Right Guard Axis_K2Node_InputAxisEvent_6", FnName));
 
 	Params::Willie_BP_C_InpAxisEvt_Right_Guard_Axis_K2Node_InputAxisEvent_6 Parms{};
 
@@ -3058,10 +2738,8 @@ void AWillie_BP_C::InpAxisEvt_Right_Guard_Axis_K2Node_InputAxisEvent_6(float Axi
 
 void AWillie_BP_C::_Left_Gamepad_K2Node_InputAxisEvent_0(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", " Left Gamepad_K2Node_InputAxisEvent_0");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L" Left Gamepad_K2Node_InputAxisEvent_0", FnName));
 
 	Params::Willie_BP_C__Left_Gamepad_K2Node_InputAxisEvent_0 Parms{};
 
@@ -3078,10 +2756,8 @@ void AWillie_BP_C::_Left_Gamepad_K2Node_InputAxisEvent_0(float AxisValue)
 
 void AWillie_BP_C::_Left_Mouse_K2Node_InputAxisEvent_16(float AxisValue)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", " Left Mouse_K2Node_InputAxisEvent_16");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L" Left Mouse_K2Node_InputAxisEvent_16", FnName));
 
 	Params::Willie_BP_C__Left_Mouse_K2Node_InputAxisEvent_16 Parms{};
 
@@ -3096,10 +2772,8 @@ void AWillie_BP_C::_Left_Mouse_K2Node_InputAxisEvent_16(float AxisValue)
 
 void AWillie_BP_C::Kick_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Kick Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Kick Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3110,10 +2784,8 @@ void AWillie_BP_C::Kick_Event()
 
 void AWillie_BP_C::Kick_L_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Kick L Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Kick L Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3124,10 +2796,8 @@ void AWillie_BP_C::Kick_L_Timeline__FinishedFunc()
 
 void AWillie_BP_C::Kick_L_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Kick L Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Kick L Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3138,10 +2808,8 @@ void AWillie_BP_C::Kick_L_Timeline__UpdateFunc()
 
 void AWillie_BP_C::Kick_R_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Kick R Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Kick R Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3152,10 +2820,8 @@ void AWillie_BP_C::Kick_R_Timeline__FinishedFunc()
 
 void AWillie_BP_C::Kick_R_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Kick R Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Kick R Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3166,10 +2832,8 @@ void AWillie_BP_C::Kick_R_Timeline__UpdateFunc()
 
 void AWillie_BP_C::Kneel_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Kneel Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Kneel Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3180,10 +2844,8 @@ void AWillie_BP_C::Kneel_Event()
 
 void AWillie_BP_C::L_Hand_Sheath_Start()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "L Hand Sheath Start");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"L Hand Sheath Start", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3196,10 +2858,8 @@ void AWillie_BP_C::L_Hand_Sheath_Start()
 
 double AWillie_BP_C::L_Hand_Stamina_Burn_Rate_f()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "L Hand Stamina Burn Rate f");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"L Hand Stamina Burn Rate f", FnName));
 
 	Params::Willie_BP_C_L_Hand_Stamina_Burn_Rate_f Parms{};
 
@@ -3214,10 +2874,8 @@ double AWillie_BP_C::L_Hand_Stamina_Burn_Rate_f()
 
 void AWillie_BP_C::L_Step_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "L Step Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"L Step Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3228,10 +2886,8 @@ void AWillie_BP_C::L_Step_Timeline__FinishedFunc()
 
 void AWillie_BP_C::L_Step_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "L Step Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"L Step Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3245,10 +2901,8 @@ void AWillie_BP_C::L_Step_Timeline__UpdateFunc()
 
 void AWillie_BP_C::Muscle_Motor(class USkeletalMeshComponent* Body_Mesh, bool UpperBody)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Muscle Motor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Muscle Motor", FnName));
 
 	Params::Willie_BP_C_Muscle_Motor Parms{};
 
@@ -3269,10 +2923,8 @@ void AWillie_BP_C::Muscle_Motor(class USkeletalMeshComponent* Body_Mesh, bool Up
 
 void AWillie_BP_C::Paint_Blood_Bleed(const struct FVector& Location, class FName BoneName, double Size, double Rate)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Paint Blood Bleed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint Blood Bleed", FnName));
 
 	Params::Willie_BP_C_Paint_Blood_Bleed Parms{};
 
@@ -3295,10 +2947,8 @@ void AWillie_BP_C::Paint_Blood_Bleed(const struct FVector& Location, class FName
 
 void AWillie_BP_C::Paint_Blood_Splash(const struct FVector& Location, class FName BoneName, double Size, double Rate)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Paint Blood Splash");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Paint Blood Splash", FnName));
 
 	Params::Willie_BP_C_Paint_Blood_Splash Parms{};
 
@@ -3320,10 +2970,8 @@ void AWillie_BP_C::Paint_Blood_Splash(const struct FVector& Location, class FNam
 
 void AWillie_BP_C::Pick_Up_Armor(class USceneComponent* Picked_Armor, class ABP_Armor_Master_C* Armor_Actor, bool* Picked_Up)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Pick Up Armor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Pick Up Armor", FnName));
 
 	Params::Willie_BP_C_Pick_Up_Armor Parms{};
 
@@ -3342,10 +2990,8 @@ void AWillie_BP_C::Pick_Up_Armor(class USceneComponent* Picked_Armor, class ABP_
 
 void AWillie_BP_C::Pick_Up_Left_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Pick Up Left Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Pick Up Left Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3356,10 +3002,8 @@ void AWillie_BP_C::Pick_Up_Left_Event()
 
 void AWillie_BP_C::Pick_Up_Right_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Pick Up Right Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Pick Up Right Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3370,10 +3014,8 @@ void AWillie_BP_C::Pick_Up_Right_Event()
 
 void AWillie_BP_C::Play_Curse_VO()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Play Curse VO");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Play Curse VO", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3386,10 +3028,8 @@ void AWillie_BP_C::Play_Curse_VO()
 
 void AWillie_BP_C::Play_Pain_Sound(double Volume)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Play Pain Sound");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Play Pain Sound", FnName));
 
 	Params::Willie_BP_C_Play_Pain_Sound Parms{};
 
@@ -3404,10 +3044,8 @@ void AWillie_BP_C::Play_Pain_Sound(double Volume)
 
 void AWillie_BP_C::Polearm_Hands_Switch()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Polearm Hands Switch");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Polearm Hands Switch", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3418,10 +3056,8 @@ void AWillie_BP_C::Polearm_Hands_Switch()
 
 void AWillie_BP_C::R_Hand_Sheath_Start()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "R Hand Sheath Start");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"R Hand Sheath Start", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3434,10 +3070,8 @@ void AWillie_BP_C::R_Hand_Sheath_Start()
 
 double AWillie_BP_C::R_Hand_Stamina_Burn_Rate_f()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "R Hand Stamina Burn Rate f");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"R Hand Stamina Burn Rate f", FnName));
 
 	Params::Willie_BP_C_R_Hand_Stamina_Burn_Rate_f Parms{};
 
@@ -3452,10 +3086,8 @@ double AWillie_BP_C::R_Hand_Stamina_Burn_Rate_f()
 
 void AWillie_BP_C::R_Step_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "R Step Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"R Step Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3466,10 +3098,8 @@ void AWillie_BP_C::R_Step_Timeline__FinishedFunc()
 
 void AWillie_BP_C::R_Step_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "R Step Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"R Step Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3480,10 +3110,8 @@ void AWillie_BP_C::R_Step_Timeline__UpdateFunc()
 
 void AWillie_BP_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3496,10 +3124,8 @@ void AWillie_BP_C::ReceiveBeginPlay()
 
 void AWillie_BP_C::ReceiveTick(float DeltaSeconds)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "ReceiveTick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
 
 	Params::Willie_BP_C_ReceiveTick Parms{};
 
@@ -3514,10 +3140,8 @@ void AWillie_BP_C::ReceiveTick(float DeltaSeconds)
 
 void AWillie_BP_C::Reenable_Weapon_Collision_L_Hand()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reenable Weapon Collision L Hand");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reenable Weapon Collision L Hand", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3528,10 +3152,8 @@ void AWillie_BP_C::Reenable_Weapon_Collision_L_Hand()
 
 void AWillie_BP_C::Reenable_Weapon_Collision_R_Hand()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reenable Weapon Collision R Hand");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reenable Weapon Collision R Hand", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3546,10 +3168,8 @@ void AWillie_BP_C::Reenable_Weapon_Collision_R_Hand()
 
 struct FTransform AWillie_BP_C::Relative_Rotate(const struct FTransform& InputPin, const struct FRotator& Rotation)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Relative Rotate");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Relative Rotate", FnName));
 
 	Params::Willie_BP_C_Relative_Rotate Parms{};
 
@@ -3567,10 +3187,8 @@ struct FTransform AWillie_BP_C::Relative_Rotate(const struct FTransform& InputPi
 
 void AWillie_BP_C::Release_Grab_L()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Release Grab L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Grab L", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3581,10 +3199,8 @@ void AWillie_BP_C::Release_Grab_L()
 
 void AWillie_BP_C::Release_Grab_R()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Release Grab R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Grab R", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3595,10 +3211,8 @@ void AWillie_BP_C::Release_Grab_R()
 
 void AWillie_BP_C::Release_No_Dismember_Bones()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Release No Dismember Bones");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release No Dismember Bones", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3609,10 +3223,8 @@ void AWillie_BP_C::Release_No_Dismember_Bones()
 
 void AWillie_BP_C::Release_Offhand()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Release Offhand");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Offhand", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3628,10 +3240,8 @@ void AWillie_BP_C::Release_Offhand()
 
 void AWillie_BP_C::Remove_Armor(const struct FTransform& SpawnTransform, const EArmorSlots_Enum& Slot, class USkeletalMeshComponent* Disable_Collision_With, class ABP_Armor_Modular_Core_Master_C** Spawned_Armor1)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Remove Armor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Remove Armor", FnName));
 
 	Params::Willie_BP_C_Remove_Armor Parms{};
 
@@ -3651,10 +3261,8 @@ void AWillie_BP_C::Remove_Armor(const struct FTransform& SpawnTransform, const E
 
 void AWillie_BP_C::Remove_Hat()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Remove Hat");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Remove Hat", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3665,10 +3273,8 @@ void AWillie_BP_C::Remove_Hat()
 
 void AWillie_BP_C::Rescale_Character()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Rescale Character");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Rescale Character", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3679,10 +3285,8 @@ void AWillie_BP_C::Rescale_Character()
 
 void AWillie_BP_C::Reset_Blood_Bleed()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Blood Bleed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Blood Bleed", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3693,10 +3297,8 @@ void AWillie_BP_C::Reset_Blood_Bleed()
 
 void AWillie_BP_C::Reset_Blood_Splash()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Blood Splash");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Blood Splash", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3707,10 +3309,8 @@ void AWillie_BP_C::Reset_Blood_Splash()
 
 void AWillie_BP_C::Reset_Body_Hit_Sound()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Body Hit Sound");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Body Hit Sound", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3721,10 +3321,8 @@ void AWillie_BP_C::Reset_Body_Hit_Sound()
 
 void AWillie_BP_C::Reset_Character()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Character");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Character", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3735,10 +3333,8 @@ void AWillie_BP_C::Reset_Character()
 
 void AWillie_BP_C::Reset_Last_Damage_Taken()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Last Damage Taken");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Last Damage Taken", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3749,10 +3345,8 @@ void AWillie_BP_C::Reset_Last_Damage_Taken()
 
 void AWillie_BP_C::Reset_Latest_Complex_Damage()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Latest Complex Damage");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Latest Complex Damage", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3763,10 +3357,8 @@ void AWillie_BP_C::Reset_Latest_Complex_Damage()
 
 void AWillie_BP_C::Reset_Latest_VP_Damage()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Latest VP Damage");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Latest VP Damage", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3777,10 +3369,8 @@ void AWillie_BP_C::Reset_Latest_VP_Damage()
 
 void AWillie_BP_C::Reset_OffHand_Locked()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset OffHand Locked");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset OffHand Locked", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3791,10 +3381,8 @@ void AWillie_BP_C::Reset_OffHand_Locked()
 
 void AWillie_BP_C::Reset_Parry()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Parry");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Parry", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3805,10 +3393,8 @@ void AWillie_BP_C::Reset_Parry()
 
 void AWillie_BP_C::Reset_Splatter_Spawn_Cooldown()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Splatter Spawn Cooldown");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Splatter Spawn Cooldown", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3819,10 +3405,8 @@ void AWillie_BP_C::Reset_Splatter_Spawn_Cooldown()
 
 void AWillie_BP_C::Reset_Step_Sound_L()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Step Sound L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Step Sound L", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3833,10 +3417,8 @@ void AWillie_BP_C::Reset_Step_Sound_L()
 
 void AWillie_BP_C::Reset_Step_Sound_R()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Step Sound R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Step Sound R", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3847,10 +3429,8 @@ void AWillie_BP_C::Reset_Step_Sound_R()
 
 void AWillie_BP_C::Reset_Sustained_Damage()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Sustained Damage");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Sustained Damage", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3863,10 +3443,8 @@ void AWillie_BP_C::Reset_Sustained_Damage()
 
 void AWillie_BP_C::Reset_Trail_Blood(float Duration)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Reset Trail Blood");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Reset Trail Blood", FnName));
 
 	Params::Willie_BP_C_Reset_Trail_Blood Parms{};
 
@@ -3881,10 +3459,8 @@ void AWillie_BP_C::Reset_Trail_Blood(float Duration)
 
 void AWillie_BP_C::RT_DRAW_EVENT()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "RT DRAW EVENT");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"RT DRAW EVENT", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3895,10 +3471,8 @@ void AWillie_BP_C::RT_DRAW_EVENT()
 
 void AWillie_BP_C::Send_My_Regards_to_Dress_Up_Darling()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Send My Regards to Dress Up Darling");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Send My Regards to Dress Up Darling", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3914,10 +3488,8 @@ void AWillie_BP_C::Send_My_Regards_to_Dress_Up_Darling()
 
 void AWillie_BP_C::Send_Threat_Location_R(const struct FVector& Threat_Location_0, const struct FVector& Offset, bool Immediate, bool* Nul)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Send Threat Location R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Send Threat Location R", FnName));
 
 	Params::Willie_BP_C_Send_Threat_Location_R Parms{};
 
@@ -3937,10 +3509,8 @@ void AWillie_BP_C::Send_Threat_Location_R(const struct FVector& Threat_Location_
 
 void AWillie_BP_C::Set_Character_Height()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Character Height");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Character Height", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -3953,10 +3523,8 @@ void AWillie_BP_C::Set_Character_Height()
 
 double AWillie_BP_C::Set_Equipment_Weight_to_Strength()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Equipment Weight to Strength");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Equipment Weight to Strength", FnName));
 
 	Params::Willie_BP_C_Set_Equipment_Weight_to_Strength Parms{};
 
@@ -3973,10 +3541,8 @@ double AWillie_BP_C::Set_Equipment_Weight_to_Strength()
 
 double AWillie_BP_C::Set_Equipment_Weight_to_Strength_Upper()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Equipment Weight to Strength Upper");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Equipment Weight to Strength Upper", FnName));
 
 	Params::Willie_BP_C_Set_Equipment_Weight_to_Strength_Upper Parms{};
 
@@ -3994,10 +3560,8 @@ double AWillie_BP_C::Set_Equipment_Weight_to_Strength_Upper()
 
 void AWillie_BP_C::Set_Pain_Location(class FName BoneName, const struct FVector& A_0)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Pain Location");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Pain Location", FnName));
 
 	Params::Willie_BP_C_Set_Pain_Location Parms{};
 
@@ -4016,10 +3580,8 @@ void AWillie_BP_C::Set_Pain_Location(class FName BoneName, const struct FVector&
 
 void AWillie_BP_C::Set_Physics_LOD_Int(const class AActor* OtherActor, int32* Out_LOD)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Physics LOD Int");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Physics LOD Int", FnName));
 
 	Params::Willie_BP_C_Set_Physics_LOD_Int Parms{};
 
@@ -4040,10 +3602,8 @@ void AWillie_BP_C::Set_Physics_LOD_Int(const class AActor* OtherActor, int32* Ou
 
 void AWillie_BP_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl__)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Up Armor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Armor", FnName));
 
 	Params::Willie_BP_C_Set_Up_Armor Parms{};
 
@@ -4065,10 +3625,8 @@ void AWillie_BP_C::Set_Up_Armor(bool Clear_Previous, bool No_Check_Block__Kostyl
 
 void AWillie_BP_C::Set_Up_Left_Hand_Weapon(class UClass* Weapon_Class, class AModularWeaponBP_C* Weapon_L_0, bool Dropped_With_no_Damage, bool Destroy_Previous, const struct FStr_Passport_Weapon1& Weapon_Passport)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Up Left Hand Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Left Hand Weapon", FnName));
 
 	Params::Willie_BP_C_Set_Up_Left_Hand_Weapon Parms{};
 
@@ -4091,10 +3649,8 @@ void AWillie_BP_C::Set_Up_Left_Hand_Weapon(class UClass* Weapon_Class, class AMo
 
 void AWillie_BP_C::Set_Up_Proxy_Collisions(class UStaticMesh* Collision_Mesh, const struct FStr_ArmorProtection& Protection_Str, const struct FStr_Passport_Armor1& Current_Armor_Passport)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Up Proxy Collisions");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Proxy Collisions", FnName));
 
 	Params::Willie_BP_C_Set_Up_Proxy_Collisions Parms{};
 
@@ -4117,10 +3673,8 @@ void AWillie_BP_C::Set_Up_Proxy_Collisions(class UStaticMesh* Collision_Mesh, co
 
 void AWillie_BP_C::Set_Up_Right_Hand_Weapon(class UClass* Weapon_Class, class AModularWeaponBP_C* Weapon_R_0, bool Dropped_With_no_Damage, bool Destroy_Previous, const struct FStr_Passport_Weapon1& Str_Weapon_Passport)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Set Up Right Hand Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Set Up Right Hand Weapon", FnName));
 
 	Params::Willie_BP_C_Set_Up_Right_Hand_Weapon Parms{};
 
@@ -4145,10 +3699,8 @@ void AWillie_BP_C::Set_Up_Right_Hand_Weapon(class UClass* Weapon_Class, class AM
 
 void AWillie_BP_C::Setup_Armor_Material(class USkeletalMeshComponent* AddedArmorMesh, const struct FStr_Passport_Armor1& Passport, class UMaterialInstanceDynamic* SetupArmorDynamicMaterial, class ABP_Armor_Modular_Core_Master_C* Set_Up_Armor_Instance, bool Core)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Setup Armor Material");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Setup Armor Material", FnName));
 
 	Params::Willie_BP_C_Setup_Armor_Material Parms{};
 
@@ -4167,10 +3719,8 @@ void AWillie_BP_C::Setup_Armor_Material(class USkeletalMeshComponent* AddedArmor
 
 void AWillie_BP_C::Setup_Character_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Setup Character Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Setup Character Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4181,10 +3731,8 @@ void AWillie_BP_C::Setup_Character_Event()
 
 void AWillie_BP_C::Setup_FootIK_Placement()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Setup FootIK Placement");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Setup FootIK Placement", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4195,10 +3743,8 @@ void AWillie_BP_C::Setup_FootIK_Placement()
 
 void AWillie_BP_C::Setup_Simulated_Bones_Array()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Setup Simulated Bones Array");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Setup Simulated Bones Array", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4212,10 +3758,8 @@ void AWillie_BP_C::Setup_Simulated_Bones_Array()
 
 void AWillie_BP_C::Sheath_L(class FName Sheath_Slot, bool Scabbard_)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Sheath L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Sheath L", FnName));
 
 	Params::Willie_BP_C_Sheath_L Parms{};
 
@@ -4234,10 +3778,8 @@ void AWillie_BP_C::Sheath_L(class FName Sheath_Slot, bool Scabbard_)
 
 void AWillie_BP_C::Sheath_R(class FName Sheath_Slot, bool Scabbard_)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Sheath R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Sheath R", FnName));
 
 	Params::Willie_BP_C_Sheath_R Parms{};
 
@@ -4256,10 +3798,8 @@ void AWillie_BP_C::Sheath_R(class FName Sheath_Slot, bool Scabbard_)
 
 void AWillie_BP_C::Sheathe_on_Spawn(class AModularWeaponBP_C* Weapon, ESheathSlots_Enum Slot)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Sheathe on Spawn");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Sheathe on Spawn", FnName));
 
 	Params::Willie_BP_C_Sheathe_on_Spawn Parms{};
 
@@ -4275,10 +3815,8 @@ void AWillie_BP_C::Sheathe_on_Spawn(class AModularWeaponBP_C* Weapon, ESheathSlo
 
 void AWillie_BP_C::Slomo_Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Slomo Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Slomo Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4289,10 +3827,8 @@ void AWillie_BP_C::Slomo_Timeline__FinishedFunc()
 
 void AWillie_BP_C::Slomo_Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Slomo Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Slomo Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4303,10 +3839,8 @@ void AWillie_BP_C::Slomo_Timeline__UpdateFunc()
 
 void AWillie_BP_C::Snap_Neck()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Snap Neck");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Snap Neck", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4328,10 +3862,8 @@ void AWillie_BP_C::Snap_Neck()
 
 void AWillie_BP_C::Spawn_Blood(const struct FTransform& Transform, double Spawn_Rate, class FName bone, EBodyPart_Enum Body_Partt, class USkeletalMeshComponent* Body_Mesh, int32 Loop_Count, bool Extra_Velocity, const struct FVector& Velocity, const struct FVector& Pover, bool Skip_Check)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Spawn Blood");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Spawn Blood", FnName));
 
 	Params::Willie_BP_C_Spawn_Blood Parms{};
 
@@ -4355,10 +3887,8 @@ void AWillie_BP_C::Spawn_Blood(const struct FTransform& Transform, double Spawn_
 
 void AWillie_BP_C::Start_Up_First_Person_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Start Up First Person Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Start Up First Person Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4372,10 +3902,8 @@ void AWillie_BP_C::Start_Up_First_Person_Event()
 
 void AWillie_BP_C::StopThatBlade(double Power, bool* Nul)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "StopThatBlade");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"StopThatBlade", FnName));
 
 	Params::Willie_BP_C_StopThatBlade Parms{};
 
@@ -4397,10 +3925,8 @@ void AWillie_BP_C::StopThatBlade(double Power, bool* Nul)
 
 void AWillie_BP_C::Strip_Armor_From_Bone(class FName In_Bone, class AWillie_BP_C* Stripped_Willie, bool Right_Hand_Strip)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Strip Armor From Bone");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Strip Armor From Bone", FnName));
 
 	Params::Willie_BP_C_Strip_Armor_From_Bone Parms{};
 
@@ -4417,10 +3943,8 @@ void AWillie_BP_C::Strip_Armor_From_Bone(class FName In_Bone, class AWillie_BP_C
 
 void AWillie_BP_C::Swap_Weapons()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Swap Weapons");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Swap Weapons", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4431,10 +3955,8 @@ void AWillie_BP_C::Swap_Weapons()
 
 void AWillie_BP_C::Thrust_L()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Thrust L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Thrust L", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4445,10 +3967,8 @@ void AWillie_BP_C::Thrust_L()
 
 void AWillie_BP_C::Thrust_R()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Thrust R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Thrust R", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4459,10 +3979,8 @@ void AWillie_BP_C::Thrust_R()
 
 void AWillie_BP_C::Timeline_0__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_0__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_0__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4473,10 +3991,8 @@ void AWillie_BP_C::Timeline_0__FinishedFunc()
 
 void AWillie_BP_C::Timeline_0__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_0__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_0__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4487,10 +4003,8 @@ void AWillie_BP_C::Timeline_0__UpdateFunc()
 
 void AWillie_BP_C::Timeline_10__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_10__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_10__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4501,10 +4015,8 @@ void AWillie_BP_C::Timeline_10__FinishedFunc()
 
 void AWillie_BP_C::Timeline_10__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_10__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_10__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4515,10 +4027,8 @@ void AWillie_BP_C::Timeline_10__UpdateFunc()
 
 void AWillie_BP_C::Timeline_11__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_11__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_11__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4529,10 +4039,8 @@ void AWillie_BP_C::Timeline_11__FinishedFunc()
 
 void AWillie_BP_C::Timeline_11__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_11__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_11__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4543,10 +4051,8 @@ void AWillie_BP_C::Timeline_11__UpdateFunc()
 
 void AWillie_BP_C::Timeline_12__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_12__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_12__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4557,10 +4063,8 @@ void AWillie_BP_C::Timeline_12__FinishedFunc()
 
 void AWillie_BP_C::Timeline_12__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_12__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_12__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4571,10 +4075,8 @@ void AWillie_BP_C::Timeline_12__UpdateFunc()
 
 void AWillie_BP_C::Timeline_13__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_13__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_13__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4585,10 +4087,8 @@ void AWillie_BP_C::Timeline_13__FinishedFunc()
 
 void AWillie_BP_C::Timeline_13__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_13__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_13__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4599,10 +4099,8 @@ void AWillie_BP_C::Timeline_13__UpdateFunc()
 
 void AWillie_BP_C::Timeline_14__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_14__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_14__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4613,10 +4111,8 @@ void AWillie_BP_C::Timeline_14__FinishedFunc()
 
 void AWillie_BP_C::Timeline_14__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_14__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_14__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4627,10 +4123,8 @@ void AWillie_BP_C::Timeline_14__UpdateFunc()
 
 void AWillie_BP_C::Timeline_15__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_15__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_15__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4641,10 +4135,8 @@ void AWillie_BP_C::Timeline_15__FinishedFunc()
 
 void AWillie_BP_C::Timeline_15__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_15__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_15__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4655,10 +4147,8 @@ void AWillie_BP_C::Timeline_15__UpdateFunc()
 
 void AWillie_BP_C::Timeline_16__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_16__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_16__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4669,10 +4159,8 @@ void AWillie_BP_C::Timeline_16__FinishedFunc()
 
 void AWillie_BP_C::Timeline_16__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_16__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_16__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4683,10 +4171,8 @@ void AWillie_BP_C::Timeline_16__UpdateFunc()
 
 void AWillie_BP_C::Timeline_17__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_17__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_17__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4697,10 +4183,8 @@ void AWillie_BP_C::Timeline_17__FinishedFunc()
 
 void AWillie_BP_C::Timeline_17__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_17__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_17__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4711,10 +4195,8 @@ void AWillie_BP_C::Timeline_17__UpdateFunc()
 
 void AWillie_BP_C::Timeline_18__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_18__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_18__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4725,10 +4207,8 @@ void AWillie_BP_C::Timeline_18__FinishedFunc()
 
 void AWillie_BP_C::Timeline_18__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_18__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_18__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4739,10 +4219,8 @@ void AWillie_BP_C::Timeline_18__UpdateFunc()
 
 void AWillie_BP_C::Timeline_19__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_19__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_19__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4753,10 +4231,8 @@ void AWillie_BP_C::Timeline_19__FinishedFunc()
 
 void AWillie_BP_C::Timeline_19__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_19__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_19__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4767,10 +4243,8 @@ void AWillie_BP_C::Timeline_19__UpdateFunc()
 
 void AWillie_BP_C::Timeline_1__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_1__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_1__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4781,10 +4255,8 @@ void AWillie_BP_C::Timeline_1__FinishedFunc()
 
 void AWillie_BP_C::Timeline_1__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_1__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_1__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4795,10 +4267,8 @@ void AWillie_BP_C::Timeline_1__UpdateFunc()
 
 void AWillie_BP_C::Timeline_20__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_20__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_20__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4809,10 +4279,8 @@ void AWillie_BP_C::Timeline_20__FinishedFunc()
 
 void AWillie_BP_C::Timeline_20__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_20__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_20__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4823,10 +4291,8 @@ void AWillie_BP_C::Timeline_20__UpdateFunc()
 
 void AWillie_BP_C::Timeline_21__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_21__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_21__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4837,10 +4303,8 @@ void AWillie_BP_C::Timeline_21__FinishedFunc()
 
 void AWillie_BP_C::Timeline_21__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_21__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_21__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4851,10 +4315,8 @@ void AWillie_BP_C::Timeline_21__UpdateFunc()
 
 void AWillie_BP_C::Timeline_2__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_2__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_2__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4865,10 +4327,8 @@ void AWillie_BP_C::Timeline_2__FinishedFunc()
 
 void AWillie_BP_C::Timeline_2__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_2__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_2__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4879,10 +4339,8 @@ void AWillie_BP_C::Timeline_2__UpdateFunc()
 
 void AWillie_BP_C::Timeline_3__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_3__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_3__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4893,10 +4351,8 @@ void AWillie_BP_C::Timeline_3__FinishedFunc()
 
 void AWillie_BP_C::Timeline_3__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_3__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_3__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4907,10 +4363,8 @@ void AWillie_BP_C::Timeline_3__UpdateFunc()
 
 void AWillie_BP_C::Timeline_4__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_4__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_4__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4921,10 +4375,8 @@ void AWillie_BP_C::Timeline_4__FinishedFunc()
 
 void AWillie_BP_C::Timeline_4__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_4__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_4__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4935,10 +4387,8 @@ void AWillie_BP_C::Timeline_4__UpdateFunc()
 
 void AWillie_BP_C::Timeline_5__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_5__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_5__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4949,10 +4399,8 @@ void AWillie_BP_C::Timeline_5__FinishedFunc()
 
 void AWillie_BP_C::Timeline_5__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_5__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_5__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4963,10 +4411,8 @@ void AWillie_BP_C::Timeline_5__UpdateFunc()
 
 void AWillie_BP_C::Timeline_6__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_6__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_6__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4977,10 +4423,8 @@ void AWillie_BP_C::Timeline_6__FinishedFunc()
 
 void AWillie_BP_C::Timeline_6__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_6__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_6__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -4991,10 +4435,8 @@ void AWillie_BP_C::Timeline_6__UpdateFunc()
 
 void AWillie_BP_C::Timeline_7__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_7__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_7__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5005,10 +4447,8 @@ void AWillie_BP_C::Timeline_7__FinishedFunc()
 
 void AWillie_BP_C::Timeline_7__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_7__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_7__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5019,10 +4459,8 @@ void AWillie_BP_C::Timeline_7__UpdateFunc()
 
 void AWillie_BP_C::Timeline_8__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_8__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_8__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5033,10 +4471,8 @@ void AWillie_BP_C::Timeline_8__FinishedFunc()
 
 void AWillie_BP_C::Timeline_8__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_8__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_8__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5047,10 +4483,8 @@ void AWillie_BP_C::Timeline_8__UpdateFunc()
 
 void AWillie_BP_C::Timeline_9__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_9__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_9__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5061,10 +4495,8 @@ void AWillie_BP_C::Timeline_9__FinishedFunc()
 
 void AWillie_BP_C::Timeline_9__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline_9__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline_9__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5075,10 +4507,8 @@ void AWillie_BP_C::Timeline_9__UpdateFunc()
 
 void AWillie_BP_C::Timeline__FinishedFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline__FinishedFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline__FinishedFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5089,10 +4519,8 @@ void AWillie_BP_C::Timeline__FinishedFunc()
 
 void AWillie_BP_C::Timeline__UpdateFunc()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Timeline__UpdateFunc");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Timeline__UpdateFunc", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5103,10 +4531,8 @@ void AWillie_BP_C::Timeline__UpdateFunc()
 
 void AWillie_BP_C::Toggle_Invert()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Toggle Invert");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Toggle Invert", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5117,10 +4543,8 @@ void AWillie_BP_C::Toggle_Invert()
 
 void AWillie_BP_C::Un_Bite_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Un Bite Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Un Bite Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5131,10 +4555,8 @@ void AWillie_BP_C::Un_Bite_Event()
 
 void AWillie_BP_C::Un_Kneel_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Un Kneel Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Un Kneel Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5147,10 +4569,8 @@ void AWillie_BP_C::Un_Kneel_Event()
 
 void AWillie_BP_C::Unsheath_Event_L_Delayed(class UPrimitiveComponent* Grab_Component_R_0)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Unsheath Event L Delayed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unsheath Event L Delayed", FnName));
 
 	Params::Willie_BP_C_Unsheath_Event_L_Delayed Parms{};
 
@@ -5167,10 +4587,8 @@ void AWillie_BP_C::Unsheath_Event_L_Delayed(class UPrimitiveComponent* Grab_Comp
 
 void AWillie_BP_C::Unsheath_Event_R_Delayed(class UPrimitiveComponent* Grab_Component_R_0)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Unsheath Event R Delayed");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unsheath Event R Delayed", FnName));
 
 	Params::Willie_BP_C_Unsheath_Event_R_Delayed Parms{};
 
@@ -5187,10 +4605,8 @@ void AWillie_BP_C::Unsheath_Event_R_Delayed(class UPrimitiveComponent* Grab_Comp
 
 void AWillie_BP_C::Unsheath_L(class AModularWeaponBP_C* Unsheathed_Weapon)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Unsheath L");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unsheath L", FnName));
 
 	Params::Willie_BP_C_Unsheath_L Parms{};
 
@@ -5207,10 +4623,8 @@ void AWillie_BP_C::Unsheath_L(class AModularWeaponBP_C* Unsheathed_Weapon)
 
 void AWillie_BP_C::Unsheath_R(class AModularWeaponBP_C* Unsheathed_Weapon)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Unsheath R");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unsheath R", FnName));
 
 	Params::Willie_BP_C_Unsheath_R Parms{};
 
@@ -5225,10 +4639,8 @@ void AWillie_BP_C::Unsheath_R(class AModularWeaponBP_C* Unsheathed_Weapon)
 
 void AWillie_BP_C::Unsheath_R_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Unsheath R Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Unsheath R Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5239,10 +4651,8 @@ void AWillie_BP_C::Unsheath_R_Event()
 
 void AWillie_BP_C::Update_Aim()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Update Aim");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Update Aim", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5253,10 +4663,8 @@ void AWillie_BP_C::Update_Aim()
 
 void AWillie_BP_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5272,10 +4680,8 @@ void AWillie_BP_C::UserConstructionScript()
 
 void AWillie_BP_C::Velocity_Calculator_V(const struct FVector& Current_Location, const struct FVector& Delayed_Location, struct FVector* Velocity, struct FVector* Delayed_Out)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Velocity Calculator V");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Velocity Calculator V", FnName));
 
 	Params::Willie_BP_C_Velocity_Calculator_V Parms{};
 
@@ -5297,10 +4703,8 @@ void AWillie_BP_C::Velocity_Calculator_V(const struct FVector& Current_Location,
 
 void AWillie_BP_C::VO_Bark()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "VO Bark");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Bark", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5311,10 +4715,8 @@ void AWillie_BP_C::VO_Bark()
 
 void AWillie_BP_C::VO_Curse()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "VO Curse");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Curse", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5325,10 +4727,8 @@ void AWillie_BP_C::VO_Curse()
 
 void AWillie_BP_C::VO_Deescalate()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "VO Deescalate");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Deescalate", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5339,10 +4739,8 @@ void AWillie_BP_C::VO_Deescalate()
 
 void AWillie_BP_C::VO_Insult()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "VO Insult");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Insult", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5353,10 +4751,8 @@ void AWillie_BP_C::VO_Insult()
 
 void AWillie_BP_C::VO_Interrupt()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "VO Interrupt");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Interrupt", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5367,10 +4763,8 @@ void AWillie_BP_C::VO_Interrupt()
 
 void AWillie_BP_C::VO_Plead()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "VO Plead");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"VO Plead", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5381,10 +4775,8 @@ void AWillie_BP_C::VO_Plead()
 
 void AWillie_BP_C::Wake_Up()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Wake Up");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Wake Up", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -5402,10 +4794,8 @@ void AWillie_BP_C::Wake_Up()
 
 void AWillie_BP_C::Weapon_HIt(class UPrimitiveComponent* Hit_Component_0, const struct FVector& Weapon_Velocity, const struct FHitResult& Hit_Result, double EdgeAllignment_Dot, bool Laser_temp_, class UClass* Weapon)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Weapon HIt");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Weapon HIt", FnName));
 
 	Params::Willie_BP_C_Weapon_HIt Parms{};
 
@@ -5425,10 +4815,8 @@ void AWillie_BP_C::Weapon_HIt(class UPrimitiveComponent* Hit_Component_0, const 
 
 void AWillie_BP_C::Weapon_Skill_Up()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Willie_BP_C", "Weapon Skill Up");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Weapon Skill Up", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

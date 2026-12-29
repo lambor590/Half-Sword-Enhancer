@@ -1,0 +1,155 @@
+/// The part of TOML that the launchers write.
+namespace hse.toml
+
+@derive(Eq)
+pub enum Value { Text(str), Whole(i64), Flag(bool), List(Vec<str>) }
+
+@derive(Eq)
+struct Row { table: str, key: str, value: Value }
+
+pub struct Toml { rows: Vec<Row> = [], repeats: Map<str, u64> = Map.new() }
+
+struct Reader { text: str, at: u64 = 0 }
+
+fn Reader.peek(r: Reader) -> u8 { if r.at < r.text.len() { r.text.byte(r.at) } else { 0 } }
+
+fn Reader.skip(mut r: Reader, lines: bool) {
+    for _ in r.at..r.text.len() {
+        let c: u8 = r.peek()
+        if c == 35 {
+            for _ in r.at..r.text.len() { if r.peek() != 10 { r.at += 1 } }
+            continue
+        }
+        if c == 32 || c == 9 || c == 13 || lines && c == 10 { r.at += 1 } else { break }
+    }
+}
+
+fn Reader.take(mut r: Reader, c: u8) -> bool {
+    if r.peek() != c { return false }
+    r.at += 1
+    true
+}
+
+fn Reader.word(mut r: Reader) -> str {
+    let from: u64 = r.at
+    for _ in r.at..r.text.len() {
+        let c: u8 = r.peek()
+        if c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95 || c == 45 || c == 43 || c == 46 { r.at += 1 } else { break }
+    }
+    r.text[from..r.at].clone()
+}
+
+fn Reader.quoted(mut r: Reader) -> Option<str> {
+    let end: u8 = r.peek()
+    r.at += 1
+    let out: str = ""
+    let from: u64 = r.at
+    for _ in r.at..r.text.len() + 1 {
+        let c: u8 = r.peek()
+        if c == end {
+            out.push(r.text[from..r.at])
+            r.at += 1
+            return .Some(out)
+        }
+        if c == 0 || c == 10 { return .None }
+        r.at += 1
+        if c != 92 || end != 34 { continue }
+        out.push(r.text[from..r.at - 1])
+        let e: u8 = r.peek()
+        r.at += 1
+        match e {
+            110 => out.push("\n")
+            116 => out.push("\t")
+            114 => out.push("\r")
+            34 => out.push("\"")
+            92 => out.push("\\")
+            117 | 85 => {
+                let n: u64 = if e == 117 { 4 } else { 8 }
+                if r.at + n > r.text.len() { return .None }
+                let code: u32 = 0
+                for i in 0..n {
+                    let .Some(d) = std.enc.hex_nibble(r.text.byte(r.at + i)) else { return .None }
+                    code = code % 0x1000000 * 16 + d.to_u32()
+                }
+                if code > 0x10ffff || code >= 0xd800 && code < 0xe000 { return .None }
+                out.push(std.text.from_scalar(code))
+                r.at += n
+            }
+            _ => return .None
+        }
+        from = r.at
+    }
+    .None
+}
+
+fn Reader.value(mut r: Reader) -> Option<Value> {
+    let c: u8 = r.peek()
+    if c == 34 || c == 39 { return if r.quoted() is .Some(s) { .Some(.Text(s)) } else { .None } }
+    if r.take(91) {
+        let out: Vec<str> = []
+        for _ in 0..r.text.len() {
+            r.skip(true)
+            if r.take(93) { return .Some(.List(out)) }
+            let .Some(.Text(s)) = r.value() else { return .None }
+            out.push(s)
+            r.skip(true)
+            if r.peek() != 93 && !r.take(44) { return .None }
+        }
+        return .None
+    }
+    let w: str = r.word()
+    match w {
+        "true" => .Some(.Flag(true))
+        "false" => .Some(.Flag(false))
+        _ => try { .Some(.Whole(std.num.parse_i64(w)?)) } catch { _ => .None }
+    }
+}
+
+pub fn read(text: str) -> Option<Toml> {
+    let t: Toml = Toml {}
+    let r: Reader = Reader { text: text.clone() }
+    let table: str = ""
+    for _ in 0..text.len() + 1 {
+        r.skip(true)
+        if r.at >= r.text.len() { return .Some(t) }
+        if r.take(91) {
+            let many: bool = r.take(91)
+            table = r.word()
+            if table.len() == 0 || !r.take(93) || many && !r.take(93) { return .None }
+            if many {
+                let n: u64 = t.many(table)
+                t.repeats.insert(table.clone(), n + 1)
+                table = "$table#$n"
+            }
+        } else {
+            let key: str = r.word()
+            r.skip(false)
+            if key.len() == 0 || !r.take(61) { return .None }
+            r.skip(false)
+            let .Some(value) = r.value() else { return .None }
+            t.rows.push(Row { table: table.clone(), key, value })
+        }
+        r.skip(false)
+        if r.at < r.text.len() && r.peek() != 10 { return .None }
+    }
+    .Some(t)
+}
+
+/// How many `[[table]]` there are; they go by `table#0`, `table#1`…
+pub fn Toml.many(t: Toml, table: str) -> u64 { t.repeats.lookup(table) ?? 0 }
+
+fn Toml.get(t: Toml, table: str, key: str) -> Option<Value> {
+    for r in t.rows { if r.table == table && r.key == key { return .Some(r.value.clone()) } }
+    .None
+}
+
+pub fn Toml.text(t: Toml, table: str, key: str) -> str { if t.get(table, key) is .Some(.Text(s)) { s } else { "" } }
+pub fn Toml.whole(t: Toml, table: str, key: str) -> i64 { if t.get(table, key) is .Some(.Whole(n)) { n } else { 0 } }
+pub fn Toml.flag(t: Toml, table: str, key: str, usual: bool) -> bool { if t.get(table, key) is .Some(.Flag(b)) { b } else { usual } }
+pub fn Toml.list(t: Toml, table: str, key: str) -> Vec<str> { if t.get(table, key) is .Some(.List(all)) { all } else { [] } }
+pub fn Toml.has(t: Toml, table: str) -> bool {
+    for r in t.rows { if r.table == table { return true } }
+    false
+}
+
+pub fn quoted(s: str) -> str { "\"${s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")}\"" }

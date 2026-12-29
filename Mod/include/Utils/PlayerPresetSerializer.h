@@ -6,7 +6,7 @@
 #include "Utils/PlayerEditorOverrides.h"
 
 struct PlayerPresetData : PresetDataBase {
-    static constexpr const char* K_PRESETS_SUBDIR = "player_presets";
+    static constexpr const char* K_PRESETS_SUBDIR = "presets/players";
     static constexpr const char* K_PRESET_KIND = "player";
 
     PlayerEditorOverrides overrides{};

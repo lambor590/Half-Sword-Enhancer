@@ -1,0 +1,110 @@
+namespace rune.shape
+
+@derive(Copy, Eq)
+pub struct Point { pub x: f32, pub y: f32 }
+
+pub struct Stroke { pub points: Vec<Point>, pub closed: bool }
+
+pub struct Path { pub strokes: Vec<Stroke> }
+
+fn apart(a: Point, b: Point) -> f32 { ((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)).sqrt() }
+
+const TOLERANCE: f32 = 0.1
+const TAU: f64 = 6.283185307179586
+
+fn cubic(mut points: Vec<Point>, a: Point, b: Point, c: Point, d: Point) {
+    let long: f32 = apart(a, b) + apart(b, c) + apart(c, d)
+    let n: u32 = ((long / TOLERANCE).sqrt() * 0.5).ceil().max(1.0).min(256.0).to_u32()
+    for i in 1..n + 1 {
+        let t: f32 = i.to_f32() / n.to_f32()
+        let u: f32 = 1.0 - t
+        let (k0, k1, k2, k3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t)
+        points.push(Point { x: k0 * a.x + k1 * b.x + k2 * c.x + k3 * d.x, y: k0 * a.y + k1 * b.y + k2 * c.y + k3 * d.y })
+    }
+}
+
+fn arc(mut points: Vec<Point>, from: Point, radius: f64, large: bool, sweep: bool, to: Point) {
+    let hx: f64 = (from.x.to_f64() - to.x.to_f64()) * 0.5
+    let hy: f64 = (from.y.to_f64() - to.y.to_f64()) * 0.5
+    let half: f64 = hx * hx + hy * hy
+    let r: f64 = if half > radius * radius { half.sqrt() } else { radius }
+    let off: f64 = ((r * r - half).max(0.0) / half).sqrt() * (if large == sweep { -1.0 } else { 1.0 })
+    let cx: f64 = off * hy
+    let cy: f64 = 0.0 - off * hx
+    let mx: f64 = (from.x.to_f64() + to.x.to_f64()) * 0.5 + cx
+    let my: f64 = (from.y.to_f64() + to.y.to_f64()) * 0.5 + cy
+    let (ux, uy) = ((hx - cx) / r, (hy - cy) / r)
+    let (vx, vy) = ((0.0 - hx - cx) / r, (0.0 - hy - cy) / r)
+    let start: f64 = std.f64.atan2(uy, ux)
+    let turn: f64 = std.f64.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    if !sweep && turn > 0.0 { turn -= TAU } else if sweep && turn < 0.0 { turn += TAU }
+    let n: u32 = (turn.abs() / (TAU / 4.0) - 1e-9).ceil().max(1.0).to_u32()
+    let step: f64 = turn / n.to_f64()
+    let k: f64 = 4.0 / 3.0 * std.f64.tan(step / 4.0)
+    let at: Point = from
+    for i in 0..n {
+        let (s0, c0) = std.f64.sin_cos(start + step * i.to_f64())
+        let (s1, c1) = std.f64.sin_cos(start + step * (i + 1).to_f64())
+        let b: Point = Point { x: (mx + r * (c0 - k * s0)).to_f32(), y: (my + r * (s0 + k * c0)).to_f32() }
+        let c: Point = Point { x: (mx + r * (c1 + k * s1)).to_f32(), y: (my + r * (s1 - k * c1)).to_f32() }
+        let d: Point = if i + 1 == n { to } else { Point { x: (mx + r * c1).to_f32(), y: (my + r * s1).to_f32() } }
+        cubic(mut points, at, b, c, d)
+        at = d
+    }
+}
+
+/// SVG path data in absolute `M L H V A Z`, spaces between numbers; an arc's radii are equal.
+pub fn parse(d: str) -> Path {
+    let strokes: Vec<Stroke> = []
+    let at: Point = Point { x: 0.0, y: 0.0 }
+    let command: u8 = 0
+    let args: Vec<f32> = []
+    for word in std.text.split(d, " ") {
+        let first: u8 = std.bytes.of_str(word)[0]
+        let letter: bool = first >= 65
+        if letter {
+            command = first
+            args.clear()
+        }
+        let rest: str = if letter { word[1..word.len()] } else { word }
+        if rest.len() > 0 { args.push(std.num.parse_f32(rest) ?? 0.0) }
+        if command == 90 {
+            if strokes.len() > 0 { strokes[strokes.len() - 1].closed = true }
+            continue
+        }
+        let want: u64 = match command { 72 => 1, 86 => 1, 65 => 7, _ => 2 }
+        if args.len() < want { continue }
+        let to: Point = match command {
+            72 => Point { x: args[0], y: at.y }
+            86 => Point { x: at.x, y: args[0] }
+            _ => Point { x: args[want - 2], y: args[want - 1] }
+        }
+        if command == 77 { strokes.push(Stroke { points: [to], closed: false }) } else {
+            let last: u64 = strokes.len() - 1
+            if command == 65 {
+                arc(mut strokes[last].points, at, args[0].to_f64(), args[3] != 0.0, args[4] != 0.0, to)
+            } else { strokes[last].points.push(to) }
+        }
+        at = to
+        args.clear()
+    }
+    Path { strokes: move strokes }
+}
+
+@derive(Copy)
+pub struct Place { pub x: f32, pub y: f32, pub k: f32, pub ky: f32, pub half: f32 }
+
+pub fn Path.stroke(path: Path, p: Place, fill: [f32; 4], clip: [f32; 4], mut out: Vec<rune.Instance>) {
+    let pad: f32 = p.half.max(0.5) + 1.0
+    for s in path.strokes {
+        let n: u64 = s.points.len()
+        for i in 0..if s.closed { n } else { n - 1 } {
+            let a: Point = s.points[i]
+            let b: Point = s.points[(i + 1) % n]
+            let (ax, ay, bx, by) = (p.x + a.x * p.k, p.y + a.y * p.ky, p.x + b.x * p.k, p.y + b.y * p.ky)
+            let x: f32 = ax.min(bx) - pad
+            let y: f32 = ay.min(by) - pad
+            out.push(rune.Instance { rect: [x, y, ax.max(bx) + pad - x, ay.max(by) + pad - y], radii: [ax, ay, bx, by], fill, params: [p.half, rune.SEGMENT, 0.0, 0.0], clip })
+        }
+    }
+}

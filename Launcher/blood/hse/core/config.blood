@@ -1,0 +1,104 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Channel { Stable, Experimental, ClosedTest }
+
+pub const CHANNELS: [Channel; 3] = [Channel.Stable, Channel.Experimental, Channel.ClosedTest]
+
+pub fn Channel.id(c: Channel) -> str { match c { .Stable => "stable", .Experimental => "experimental", .ClosedTest => "closedtest" } }
+pub fn Channel.of_id(id: str) -> Option<Channel> { match id { "stable" => .Some(.Stable), "experimental" => .Some(.Experimental), "closedtest" => .Some(.ClosedTest), _ => .None } }
+pub fn Channel.folder(c: Channel) -> str { match c { .Stable => "release", .Experimental => "experimental", .ClosedTest => "closed-test" } }
+pub fn Channel.title(c: Channel) -> str { match c { .Stable => "Stable", .Experimental => "Experimental", .ClosedTest => "Closed Test" } }
+pub fn Channel.expect(c: Channel) -> str { match c { .Stable => "Recommended", .Experimental => "Preview builds", .ClosedTest => "For Patreon and Ko-fi supporters" } }
+
+@derive(Copy, Eq)
+pub enum OnLaunch { Stay, Tray, Close }
+
+pub const ON_LAUNCH: [OnLaunch; 3] = [OnLaunch.Stay, OnLaunch.Tray, OnLaunch.Close]
+pub fn OnLaunch.id(o: OnLaunch) -> str { match o { .Stay => "stay_open", .Tray => "minimize_to_tray", .Close => "close_on_launch" } }
+pub fn OnLaunch.of_id(id: str) -> Option<OnLaunch> { match id { "stay_open" => .Some(.Stay), "minimize_to_tray" => .Some(.Tray), "close_on_launch" => .Some(.Close), _ => .None } }
+pub fn OnLaunch.title(o: OnLaunch) -> str { match o { .Stay => "Stay Open", .Tray => "Minimize to Tray", .Close => "Close" } }
+
+@derive(Copy, Eq)
+pub struct Bounds { pub x: i32, pub y: i32, pub w: u32, pub h: u32, pub maximized: bool = false }
+
+@derive(Eq)
+pub struct Settings {
+    pub channel: Channel = Channel.Stable
+    pub edition: Edition = Edition.Full
+    pub check_updates: bool = true
+    pub calm: bool = false
+    pub torch: bool = true
+    pub on_launch: OnLaunch = OnLaunch.Stay
+    pub links: bool = true
+    /// Per edition, as `EDITIONS` has them.
+    pub folders: [str; 2] = ["", ""]
+    pub closed_test_builds: [u64; 2] = [0, 0]
+    pub experimental_build: str = ""
+    pub welcomed: bool = false
+    pub bounds: Option<Bounds> = .None
+}
+
+pub fn Edition.at(e: Edition) -> u64 { match e { .Full => 0, .Demo => 1 } }
+
+pub fn Settings.parse(text: str) -> Option<Settings> {
+    let .Some(t) = hse.toml.read(text) else { return .None }
+    let s: Settings = Settings {}
+    s.channel = Channel.of_id(t.text("", "channel")) ?? s.channel
+    s.edition = Edition.of_id(t.text("", "selected_edition")) ?? s.edition
+    s.on_launch = OnLaunch.of_id(t.text("", "launch_behavior")) ?? s.on_launch
+    s.check_updates = t.flag("", "check_for_updates", true)
+    s.calm = t.flag("", "low_gpu_mode", false)
+    s.torch = t.flag("", "startup_torch_animation", true)
+    s.links = t.flag("", "register_protocol_on_start", true)
+    s.welcomed = t.flag("", "first_run_completed", false)
+    s.experimental_build = t.text("", "experimental_package_build")
+    for e in EDITIONS {
+        s.folders[e.at()] = t.text("custom_game_paths", e.id())
+        s.closed_test_builds[e.at()] = std.num.max(t.whole("installed_closed_test_builds", e.id()), 0).to_u64()
+    }
+    let b: str = "window_bounds"
+    if t.has(b) { s.bounds = .Some(Bounds { x: t.whole(b, "x").to_i32(), y: t.whole(b, "y").to_i32(), w: t.whole(b, "width").to_u32(), h: t.whole(b, "height").to_u32(), maximized: t.flag(b, "maximized", false) }) }
+    .Some(s)
+}
+
+/// What the C++ launcher had in `launcher_config.ini`.
+pub fn Settings.of_old(text: str, tester: bool) -> Settings {
+    let s: Settings = Settings {}
+    let folder: str = ""
+    for (section, key, value) in ini(text) {
+        match (section, key) {
+            ("launcher", "check_for_updates") => { s.check_updates = value != "false" }
+            ("install", "game_path") => { folder = value.clone() }
+            ("install", "game_edition") => { s.edition = Edition.of_id(value) ?? s.edition }
+            ("experimentalupdate", "package_build") => { s.experimental_build = value.clone() }
+            _ => {}
+        }
+    }
+    // It wrote down every game it found; those in a Steam library are found again.
+    if !std.text.contains(folder.ascii_lower_str(), "steamapps") { s.folders[s.edition.at()] = folder }
+    s.channel = if tester { .ClosedTest } else if s.experimental_build.len() > 0 { .Experimental } else { .Stable }
+    s
+}
+
+pub fn Settings.text(s: Settings) -> str {
+    let out: str = "channel = \"${s.channel.id()}\"\nselected_edition = \"${s.edition.id()}\"\ncheck_for_updates = ${s.check_updates}\nlow_gpu_mode = ${s.calm}\nstartup_torch_animation = ${s.torch}\nlaunch_behavior = \"${s.on_launch.id()}\"\nregister_protocol_on_start = ${s.links}\n"
+    if s.experimental_build.len() > 0 { out.push("experimental_package_build = ${hse.toml.quoted(s.experimental_build)}\n") }
+    out.push("first_run_completed = ${s.welcomed}\n\n[custom_game_paths]\n")
+    for e in EDITIONS { if s.folders[e.at()].len() > 0 { out.push("${e.id()} = ${hse.toml.quoted(s.folders[e.at()])}\n") } }
+    out.push("\n[installed_closed_test_builds]\n")
+    for e in EDITIONS { if s.closed_test_builds[e.at()] > 0 { out.push("${e.id()} = ${s.closed_test_builds[e.at()]}\n") } }
+    if s.bounds is .Some(b) { out.push("\n[window_bounds]\nx = ${b.x}\ny = ${b.y}\nwidth = ${b.w}\nheight = ${b.h}\nmaximized = ${b.maximized}\n") }
+    out
+}
+
+pub fn Settings.load(p: Paths) -> Settings needs { std.sys.Fs, std.sys.Clock } {
+    let .Some(text) = hse.files.read_text(p.settings()) else { return Settings {} }
+    let .Some(s) = Settings.parse(text) else {
+        hse.log.set_aside(p, p.settings())
+        return Settings {}
+    }
+    s
+}
+
+pub fn Settings.save(s: Settings, p: Paths) needs { std.sys.Fs } fails { std.sys.IoError } { hse.files.save(p.settings(), std.bytes.of_str(s.text()))? }

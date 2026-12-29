@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -14,6 +15,7 @@
 #include "SDK/Willie_BP_classes.hpp"
 #include "SDK/Willie_BP_parameters.hpp"
 #include "Hooks/GameHook.h"
+#include "Utils/EngineArray.h"
 #include "Utils/GameConstants.h"
 #include "Utils/ActorUtils.h"
 #include "Utils/BoneControl.h"
@@ -171,7 +173,6 @@ namespace {
 
     struct PossessionWillieFlags {
         int objectIndex = -1;
-        std::uint8_t actorBitPad = 0;
         std::array<bool, POSSESSION_WILLIE_FLAG_MEMBERS.size()> values{};
     };
 
@@ -181,10 +182,7 @@ namespace {
 
     PossessionWillieFlags CapturePossessionWillieFlags(SDK::AWillie_BP_C* willie) {
         if (!willie) return {};
-        PossessionWillieFlags flags{
-            .objectIndex = willie->Index,
-            .actorBitPad = static_cast<std::uint8_t>(willie->BitPad_5C_0),
-        };
+        PossessionWillieFlags flags{.objectIndex = willie->Index};
         for (std::size_t i = 0; i < POSSESSION_WILLIE_FLAG_MEMBERS.size(); ++i)
             flags.values[i] = willie->*POSSESSION_WILLIE_FLAG_MEMBERS[i];
         return flags;
@@ -194,7 +192,6 @@ namespace {
         if (!willie || flags.objectIndex < 0 || SDK::UObject::GObjects->GetByIndex(flags.objectIndex) != willie ||
             willie->IsActorBeingDestroyed())
             return;
-        willie->BitPad_5C_0 = flags.actorBitPad;
         for (std::size_t i = 0; i < POSSESSION_WILLIE_FLAG_MEMBERS.size(); ++i)
             willie->*POSSESSION_WILLIE_FLAG_MEMBERS[i] = flags.values[i];
     }
@@ -328,6 +325,51 @@ namespace {
             .started = std::chrono::steady_clock::now(),
         });
         QueuePossessionCameraActivation(activation);
+    }
+
+    // The game tags every worn armor mesh with its slot: some versions with the enumerator's own name, others with its
+    // display name ("Head 2"), which an update can rename, so that one is read from the slot enum. Modular helmets use
+    // the first of these slots and the older one-piece helmets the second.
+    [[nodiscard]] std::vector<SDK::FName> HelmetSlotTags() {
+        std::vector<SDK::FName> tags;
+        auto* slots = SDK::UObject::FindObjectFast<SDK::UEnum>("ArmorSlots_Enum", SDK::EClassCastFlags::Enum);
+        if (!slots || !EngineMemory::freeBuffer) return tags;
+        tags = {
+            SDK::BasicFilesImplUtils::StringToName(L"ArmorSlots_Enum::NewEnumerator14"),
+            SDK::BasicFilesImplUtils::StringToName(L"ArmorSlots_Enum::NewEnumerator0"),
+        };
+        for (const auto slot : {SDK::EArmorSlots_Enum::NewEnumerator14, SDK::EArmorSlots_Enum::NewEnumerator0}) {
+            auto name =
+                SDK::UKismetNodeHelperLibrary::GetEnumeratorUserFriendlyName(slots, static_cast<SDK::uint8>(slot));
+            const std::unique_ptr<wchar_t, EngineMemory::FreeFunction> storage(
+                const_cast<wchar_t*>(name.GetDataPtr()), EngineMemory::freeBuffer
+            );
+            if (name.IsValid()) tags.push_back(SDK::BasicFilesImplUtils::StringToName(name.CStr()));
+        }
+        return tags;
+    }
+
+    [[nodiscard]] bool HasAnyTag(const SDK::UActorComponent* component, const std::vector<SDK::FName>& tags) {
+        for (const auto& tag : component->ComponentTags)
+            if (std::ranges::find(tags, tag) != tags.end()) return true;
+        return false;
+    }
+
+    void SetHelmetHiddenFromOwner(SDK::AWillie_BP_C* willie, bool hidden) {
+        const auto tags = HelmetSlotTags();
+        for (auto* mesh : willie->Worn_Armor) {
+            if (!mesh || (mesh->bOwnerNoSee != 0) == hidden || !HasAnyTag(mesh, tags)) continue;
+            mesh->SetOwnerNoSee(hidden);
+            // An owner-hidden mesh stops casting shadows unless it is told to keep them.
+            mesh->SetCastHiddenShadow(hidden);
+        }
+    }
+
+    // The values Half Sword ships for a Willie: what a feature scales and what it gives back when switched off. A copy
+    // in the Mod went stale when an update changed them (run speed 1.5 to 2, grip 10000 to 250000).
+    [[nodiscard]] const SDK::AWillie_BP_C* ShippedWillie() {
+        auto* game = SDK::AWillie_BP_C::GetDefaultObj();
+        return game && game->IsDefaultObject() ? game : nullptr;
     }
 
     SDK::AWeapon_Feet_C* GetKickFoot(SDK::AWillie_BP_C* player, bool leftKick) {
@@ -913,11 +955,10 @@ void PlayerAbilitiesSection::InitKeybinds() {
         .callback =
             [this](bool active, const RuntimeContextSnapshot& runtime) {
                 auto* p = runtime.player;
-                if (!p) return;
-                p->Running_Speed_Rate = active ? (GameConstants::DEFAULT_PLAYER_SPEED * cfg.playerRunMultiplier)
-                                               : GameConstants::DEFAULT_PLAYER_SPEED;
-                p->Walk_Speed_Rate_Run = active ? (GameConstants::DEFAULT_PLAYER_SPEED * cfg.playerWalkMultiplier)
-                                                : GameConstants::DEFAULT_PLAYER_SPEED;
+                const auto* game = ShippedWillie();
+                if (!p || !game) return;
+                p->Running_Speed_Rate = game->Running_Speed_Rate * (active ? cfg.playerRunMultiplier : 1.0f);
+                p->Walk_Speed_Rate_Run = game->Walk_Speed_Rate_Run * (active ? cfg.playerWalkMultiplier : 1.0f);
             },
         .kind = KeybindKind::State,
         .applyOnToggle = true,
@@ -942,16 +983,13 @@ void PlayerAbilitiesSection::InitKeybinds() {
         .callback =
             [this](bool active, const RuntimeContextSnapshot& runtime) {
                 auto* p = runtime.player;
-                if (!p) return;
-                p->Muscle_Power = active ? (GameConstants::DEFAULT_MUSCLE_POWER * cfg.playerStrengthMultiplier)
-                                         : GameConstants::DEFAULT_MUSCLE_POWER;
-                p->R_Grab_Force_Limit = active ? (GameConstants::DEFAULT_GRAB_FORCE * cfg.playerGrabForceMultiplier)
-                                               : GameConstants::DEFAULT_GRAB_FORCE;
-                p->L_Grab_Force_Limit = active ? (GameConstants::DEFAULT_GRAB_FORCE * cfg.playerGrabForceMultiplier)
-                                               : GameConstants::DEFAULT_GRAB_FORCE;
+                const auto* game = ShippedWillie();
+                if (!p || !game) return;
+                p->Muscle_Power = game->Muscle_Power * (active ? cfg.playerStrengthMultiplier : 1.0f);
+                p->R_Grab_Force_Limit = game->R_Grab_Force_Limit * (active ? cfg.playerGrabForceMultiplier : 1.0f);
+                p->L_Grab_Force_Limit = game->L_Grab_Force_Limit * (active ? cfg.playerGrabForceMultiplier : 1.0f);
                 p->Hands_Rigidity__Gauntlets_ =
-                    active ? (GameConstants::DEFAULT_HANDS_RIGIDITY * cfg.playerHandsRigidityMultiplier)
-                           : GameConstants::DEFAULT_HANDS_RIGIDITY;
+                    game->Hands_Rigidity__Gauntlets_ * (active ? cfg.playerHandsRigidityMultiplier : 1.0f);
             },
         .kind = KeybindKind::State,
         .applyOnToggle = true,
@@ -980,9 +1018,9 @@ void PlayerAbilitiesSection::InitKeybinds() {
         .callback =
             [this](bool active, const RuntimeContextSnapshot& runtime) {
                 auto* p = runtime.player;
-                if (!p) return;
-                p->All_Body_Tonus =
-                    GameConstants::DEFAULT_ALL_BODY_TONUS * (active ? cfg.bodyTonusAllBodyMultiplier : 1.0f);
+                const auto* game = ShippedWillie();
+                if (!p || !game) return;
+                p->All_Body_Tonus = game->All_Body_Tonus * (active ? cfg.bodyTonusAllBodyMultiplier : 1.0f);
                 if (active && cfg.bodyTonusNoBodyWeakening) [[unlikely]] {
                     p->Head_Tonus = GameConstants::FULL_TONUS;
                     p->Arm_L_Tonus = GameConstants::FULL_TONUS;
@@ -1173,7 +1211,6 @@ void PlayerAbilitiesSection::InitKeybinds() {
             [](bool active, const RuntimeContextSnapshot& runtime) {
                 auto* p = runtime.player;
                 if (!p) return;
-                p->BitPad_5C_0 = active;
                 p->Invulnerable = active;
             },
         .kind = KeybindKind::State,
@@ -1315,5 +1352,20 @@ void PlayerAbilitiesSection::InitKeybinds() {
         .keyPtr = &cfg.possessWillieKey,
         .callback = [](bool, const RuntimeContextSnapshot& runtime) { TogglePossession(runtime); },
         .group = "Special Abilities",
+    });
+
+    keybinds.Add({
+        .name = "Hide Helmet in First Person",
+        .tooltip = "Clears your view. Others still see the helmet",
+        .configSection = "HideHelmetFirstPerson",
+        .keyPtr = &cfg.hideHelmetFirstPersonKey,
+        .callback =
+            [](bool active, const RuntimeContextSnapshot& runtime) {
+                if (auto* p = runtime.player) SetHelmetHiddenFromOwner(p, active && p->First_Person);
+            },
+        .kind = KeybindKind::State,
+        .applyOnToggle = true,
+        .events = {GameEvent::OffLedge},
+        .group = "Camera",
     });
 }

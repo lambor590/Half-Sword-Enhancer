@@ -94,15 +94,15 @@ private:
     static constexpr int MODULE_SLOT_COUNT = static_cast<int>(WeaponModuleSlot::Count);
     static constexpr const char* MODULE_SLOT_NAMES[] = {"Head", "Guard", "Grip", "Pommel"};
 
+    // Models are kept by path: the game frees a map's own models when it leaves the map.
     struct MeshPoolEntry {
-        SDK::UObject* mesh;
+        std::string path;
         std::string name;
         std::string display;
         MeshType type;
     };
 
     struct MeshOverride : MeshOverrideSettings {
-        SDK::UObject* mesh = nullptr;
         int poolIndex = -1;
         std::string path;
     };
@@ -142,7 +142,6 @@ private:
 
         std::uint64_t revision = 0;
         WeaponPresetData data;
-        SDK::UObject* loadedMeshes[MODULE_SLOT_COUNT] = {};
         bool replaceAll = false;
         bool presetApply = false;
         std::optional<EquippedBinding> equippedBinding;
@@ -229,7 +228,7 @@ private:
     void PublishPresetError(std::string message, std::uint64_t revision);
     void DrainPendingRenderUpdates();
     void ApplyDraftUpdate(PendingDraftUpdate update);
-    int FindMeshPoolIndexByObject(SDK::UObject* mesh) const;
+    int FindMeshPoolIndex(std::string_view path) const;
     void ResolveMeshOverrideIndices();
     void RenderMeshTab();
     void RenderStatsTab();

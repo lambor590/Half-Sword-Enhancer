@@ -1,0 +1,3 @@
+Workspace {
+    members: ["rune", "hse", "launcher"]
+}

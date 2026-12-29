@@ -1,0 +1,315 @@
+namespace hse
+
+@derive(Eq)
+pub struct Texture { pub inside: str, pub target: str, pub path: str, pub size: u64 }
+
+@derive(Eq)
+pub struct Pack { pub id: str, pub name: str, pub on: bool, pub added: u64, pub files: Vec<Texture> = [], pub size: u64 = 0 }
+
+@derive(Eq)
+pub struct Clash { pub target: str, pub packs: Vec<u64> }
+
+@derive(Eq)
+pub struct Wardrobe { pub packs: Vec<Pack> = [], pub loose: Vec<Texture> = [], pub clashes: Vec<Clash> = [], pub active: u64 = 0 }
+
+const IMAGES: [str; 3] = [".png", ".jpg", ".jpeg"]
+const LARGEST_TEXTURE: u64 = 64 * 1024 * 1024
+const LARGEST_PACK: u64 = 512 * 1024 * 1024
+const MANAGED: str = ".hse-managed-overrides.json"
+
+/// As the mod's `AssetOverrideManager.cpp` names it.
+fn target_of(inside: str) -> str {
+    let cut: u64 = hse.text.rfind(inside, ".") ?? inside.len()
+    let bare: str = inside[0..cut].clone()
+    let parts: Vec<str> = std.text.split(bare, "/")
+    "/Game/Assets/$bare.${parts[parts.len() - 1]}"
+}
+
+fn Texture.of(path: str, inside: str) -> Texture needs { std.sys.Fs } { Texture { inside: inside.clone(), target: target_of(inside), path: path.clone(), size: if hse.files.stat(path) is .Some(s) { s.len } else { 0 } } }
+
+fn textures_in(dir: str) -> Vec<Texture> needs { std.sys.Fs } {
+    let out: Vec<Texture> = []
+    for (path, inside) in under(dir, IMAGES) { out.push(Texture.of(path, inside)) }
+    out.sort_by(|a, b| a.inside.cmp(b.inside))
+    out
+}
+
+fn Paths.pack_list(p: Paths) -> str { p.at("overrides/packs/packs.toml") }
+
+fn Paths.read_packs(p: Paths) -> Vec<Pack> needs { std.sys.Fs, std.sys.Clock } {
+    let out: Vec<Pack> = []
+    let .Some(text) = hse.files.read_text(p.pack_list()) else { return out }
+    let .Some(t) = hse.toml.read(text) else {
+        hse.log.set_aside(p, p.pack_list())
+        return out
+    }
+    for i in 0..t.many("packs") {
+        let at: str = "packs#$i"
+        let id: str = t.text(at, "id")
+        if id.contains("/") || (hse.zip.inside(id) ?? "") != id || id.len() == 0 { continue }
+        out.push(Pack { id, name: t.text(at, "name"), on: t.flag(at, "enabled", false), added: std.num.max(t.whole(at, "imported_epoch"), 0).to_u64() })
+    }
+    out
+}
+
+fn Paths.write_packs(p: Paths, packs: [Pack]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out: str = ""
+    for x in packs { out.push("[[packs]]\nid = ${hse.toml.quoted(x.id)}\nname = ${hse.toml.quoted(x.name)}\nenabled = ${x.on}\nimported_epoch = ${x.added}\n\n") }
+    hse.files.save(p.pack_list(), std.bytes.of_str(out))?
+}
+
+fn clashes(packs: [Pack]) -> Vec<Clash> {
+    let whose: Map<str, Vec<u64>> = Map.new()
+    for i in 0..packs.len() {
+        if !packs[i].on { continue }
+        for f in packs[i].files {
+            let key: str = f.target.ascii_lower_str()
+            let have: Vec<u64> = (whose.get(key) ?? []).clone()
+            if have.contains(i) { continue }
+            have.push(i)
+            whose.insert(key, have)
+        }
+    }
+    let out: Vec<Clash> = []
+    for i in 0..packs.len() {
+        for f in packs[i].files {
+            let v: Vec<u64> = (whose.get(f.target.ascii_lower_str()) ?? []).clone()
+            if packs[i].on && v.len() > 1 && v[0] == i && (out.len() == 0 || out[out.len() - 1].target != f.target) { out.push(Clash { target: f.target.clone(), packs: v }) }
+        }
+    }
+    out.sort_by(|a, b| a.target.cmp(b.target))
+    out
+}
+
+pub fn Paths.wardrobe(p: Paths) -> Wardrobe needs { std.sys.Fs, std.sys.Clock } {
+    let w: Wardrobe = Wardrobe {}
+    for x in p.read_packs() {
+        let dir: str = hse.files.join(p.packs(), x.id)
+        if !hse.files.is_dir(dir) { continue }
+        let pack: Pack = x.clone()
+        pack.files = textures_in(dir)
+        for f in pack.files { pack.size += f.size }
+        w.packs.push(pack)
+    }
+    let ours: Vec<Managed> = p.managed()
+    for f in textures_in(p.active_textures()) {
+        w.active += 1
+        let key: str = f.inside.ascii_lower_str()
+        let its: bool = false
+        for m in ours { if m.key == key { its = true } }
+        if !its { w.loose.push(f.clone()) }
+    }
+    w.clashes = clashes(w.packs)
+    w
+}
+
+@derive(Eq)
+struct Managed { key: str, inside: str, pack: str = "", size: u64 = 0, changed: u64 = 0 }
+
+fn Paths.managed(p: Paths) -> Vec<Managed> needs { std.sys.Fs } {
+    let out: Vec<Managed> = []
+    let .Some(json) = hse.files.read(hse.files.join(p.active_textures(), MANAGED)) else { return out }
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(json)
+        // The first launchers only kept a list of names.
+        let old: bool = c.kind()? == .Array
+        let list: std.json.Cursor = if old { c } else { c.field("entries")? }
+        while list.next_elem()? is .Some(e) {
+            let .Some(inside) = hse.zip.inside(if old { e.as_str()? } else { e.field("rel")?.as_str()? }) else { continue }
+            let m: Managed = Managed { key: inside.ascii_lower_str(), inside }
+            if !old {
+                m.pack = e.str_or("pack_id", "")?
+                m.size = e.u64_or("size", 0)?
+                m.changed = e.u64_or("mtime_secs", 0)?
+            }
+            out.push(m)
+        }
+    } catch { std.json.Bad { .. } => {} }
+    out
+}
+
+fn Paths.list_managed(p: Paths, all: [Managed]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let json: str = ""
+    for m in all {
+        if json.len() > 0 { json.push(",") }
+        json.push("{\"rel\":${std.json.encode(m.inside)},\"pack_id\":${std.json.encode(m.pack)},\"size\":${m.size},\"mtime_secs\":${m.changed}}")
+    }
+    hse.files.save(hse.files.join(p.active_textures(), MANAGED), std.bytes.of_str("{\"entries\":[$json]}"))?
+}
+
+/// What the player put there by hand stays, unless a pack has the same file.
+fn Paths.dress(p: Paths) needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    let active: str = p.active_textures()
+    std.sys.Fs.make_dir_all(active)?
+    let was: Map<str, Managed> = Map.new()
+    for m in p.managed() { was.insert(m.key.clone(), m.clone()) }
+    let taken: Map<str, bool> = Map.new()
+    let now: Map<str, bool> = Map.new()
+    let want: Vec<(Managed, str)> = []
+    for pack in p.read_packs() {
+        if !pack.on { continue }
+        for f in textures_in(hse.files.join(p.packs(), pack.id)) {
+            // The game goes by the target, so one in a .png and in a .jpg is still the same.
+            let target: str = f.target.ascii_lower_str()
+            if taken.contains(target) { continue }
+            taken.insert(target, true)
+            let changed: u64 = if hse.files.stat(f.path) is .Some(s) { (s.modified.ns / 1000000000).to_u64() } else { 0 }
+            let m: Managed = Managed { key: f.inside.ascii_lower_str(), inside: f.inside.clone(), pack: pack.id.clone(), size: f.size, changed }
+            now.insert(m.key.clone(), true)
+            want.push((m, f.path.clone()))
+        }
+    }
+    for m in p.managed() {
+        if now.contains(m.key) { continue }
+        let path: str = hse.files.join(active, m.inside.replace("/", "\\"))
+        hse.files.remove(path)
+        let dir: str = hse.files.parent(path)
+        while dir.len() > active.len() && hse.files.is_dir(dir) && hse.files.list(dir).len() == 0 {
+            hse.files.remove_tree(dir)
+            dir = hse.files.parent(dir)
+        }
+    }
+    // Listed before they are there, so that the ones that made it are still known when the rest fail.
+    let begun: Vec<Managed> = []
+    for (m, _) in want { begun.push(Managed { key: m.key.clone(), inside: m.inside.clone(), pack: m.pack.clone() }) }
+    p.list_managed(begun)?
+    let done: Vec<Managed> = []
+    for (m, from) in want {
+        let to: str = hse.files.join(active, m.inside.replace("/", "\\"))
+        let old: Managed = (was.get(m.key) ?? Managed { key: "", inside: "" }).clone()
+        let same: bool = if hse.files.stat(to) is .Some(s) { old.key == m.key && old.pack == m.pack && old.size == m.size && old.changed == m.changed && s.kind is .File && s.len == m.size } else { false }
+        if !same { put_whole(from, to)? }
+        done.push(m.clone())
+    }
+    p.list_managed(done)?
+}
+
+/// Has a file appear at once, as the game may be reading there. A second name for the same data saves the copy.
+fn put_whole(from: str, to: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    hse.files.make_room(to)?
+    let part: str = "$to.part"
+    hse.files.remove(part)
+    try { std.sys.Fs.link_os(std.path.OsPath.from_str(from), std.path.OsPath.from_str(part))? } catch { std.sys.IoError { .. } => { let _ = std.sys.Fs.copy_file(from, part)? } }
+    std.sys.Fs.rename(part, to)?
+}
+
+const FOLDERS: [str; 11] = ["weapons", "armor", "armour", "characters", "character", "materials", "textures", "props", "environment", "blood", "ui"]
+
+fn unwrapped(names: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    for n in names {
+        let kept: str = n.clone()
+        for mark in ["overrides/active/", "asset_overrides/"] {
+            if hse.text.find(n.ascii_lower_str(), mark) is .Some(i) {
+                kept = n[i + mark.len()..n.len()].clone()
+                break
+            }
+        }
+        out.push(kept)
+    }
+    if out.len() == 0 { return out }
+    let .Some((head, _)) = hse.text.cut(out[0], "/") else { return out }
+    if hse.text.among(head.ascii_lower_str(), FOLDERS) { return out }
+    for n in out { if !n.starts_with("$head/") { return out } }
+    for i in 0..out.len() { out[i] = out[i][head.len() + 1..out[i].len()].clone() }
+    out
+}
+
+pub fn Paths.add_pack(p: Paths, from: str) -> str needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let folder: bool = hse.files.is_dir(from)
+    if !folder && !hse.text.ends_fold(from, ".zip") { fail Trouble { text: "Only .zip files and folders can be imported." } }
+    let (names, paths, zipped): (Vec<str>, Vec<str>, Vec<hse.zip.Entry>) = ([], [], [])
+    let archive: hse.zip.Zip = .File { path: from.clone() }
+    if folder { for (path, inside) in under(from, IMAGES) { names.push(inside.clone()); paths.push(path.clone()) } }
+    else {
+        for e in archive.entries()? {
+            let .Some(inside) = hse.zip.inside(e.name) else { continue }
+            for end in IMAGES { if hse.text.ends_fold(inside, end) { names.push(inside.clone()); zipped.push(e.clone()); break } }
+        }
+    }
+    if names.len() == 0 { fail Trouble { text: "${if folder { "Folder" } else { "ZIP" }} has no .png or .jpg textures." } }
+    let all: u64 = 0
+    for e in zipped {
+        if e.size > LARGEST_TEXTURE { fail Trouble { text: "Texture entry '${e.name}' exceeds the 64 MiB limit." } }
+        all += e.size
+    }
+    if all > LARGEST_PACK { fail Trouble { text: "Texture pack exceeds the 512 MiB total uncompressed limit." } }
+
+    let name: str = if folder { hse.files.name(from) } else { hse.files.stem(from) }
+    let now: u64 = (std.sys.Clock.wall().ns / 1000000000).to_u64()
+    let slug: str = ""
+    for c in std.bytes.of_str(name.ascii_lower_str()) { slug.push(if std.text.is_ascii_alnum(c) { std.text.from_utf8_lossy([c]) } else { "-" }) }
+    slug = slug.trim_matches("-").clone()
+    let id: str = "${if slug.len() > 0 { slug } else { "pack" }}-$now"
+    while hse.files.stat(hse.files.join(p.packs(), id)) is .Some(_) { id.push("-2") }
+    for e in hse.files.list(p.packs()) { if e.name.starts_with(".incoming-") { hse.files.remove_tree(hse.files.join(p.packs(), e.name)) } }
+    let staging: str = hse.files.join(p.packs(), ".incoming-$now")
+    defer hse.files.remove_tree(staging)
+    let places: Vec<str> = unwrapped(names)
+    for i in 0..places.len() {
+        let to: str = hse.files.join(staging, places[i].replace("/", "\\"))
+        if folder {
+            try {
+                hse.files.make_room(to)?
+                let _ = std.sys.Fs.copy_file(paths[i], to)?
+            } catch { e => fail Trouble.of(e) }
+        } else {
+            let bytes: Vec<u8> = archive.read(zipped[i], LARGEST_TEXTURE)?
+            try {
+                hse.files.make_room(to)?
+                std.sys.Fs.write_atomic(to, bytes)?
+            } catch { e => fail Trouble.of(e) }
+        }
+    }
+    try {
+        hse.files.rename(staging, hse.files.join(p.packs(), id))?
+        let packs: Vec<Pack> = [Pack { id, name: name.clone(), on: true, added: now }]
+        for x in p.read_packs() { packs.push(x.clone()) }
+        p.write_packs(packs)?
+        p.dress()?
+    } catch { e => fail Trouble.of(e) }
+    name
+}
+
+pub fn Paths.turn(p: Paths, ids: [str], on: bool) -> Vec<str> needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    let packs: Vec<Pack> = p.read_packs()
+    let out: Vec<str> = []
+    for i in 0..packs.len() {
+        if packs[i].on == on || !hse.text.among(packs[i].id, ids) { continue }
+        packs[i].on = on
+        out.push(packs[i].id.clone())
+    }
+    if out.len() > 0 {
+        p.write_packs(packs)?
+        p.dress()?
+    }
+    out
+}
+
+pub fn Paths.move_pack(p: Paths, id: str, to: u64) needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    let packs: Vec<Pack> = p.read_packs()
+    for i in 0..packs.len() {
+        if packs[i].id != id { continue }
+        let at: u64 = std.num.min(to, packs.len() - 1)
+        if at == i { return }
+        let step: i64 = if at > i { 1 } else { -1 }
+        let j: i64 = i.to_i64()
+        while j != at.to_i64() {
+            packs.swap(j.to_u64(), (j + step).to_u64())
+            j += step
+        }
+        p.write_packs(packs)?
+        p.dress()?
+        return
+    }
+}
+
+pub fn Paths.drop_pack(p: Paths, id: str) needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    let packs: Vec<Pack> = p.read_packs()
+    let left: Vec<Pack> = []
+    for x in packs { if x.id != id { left.push(x.clone()) } }
+    if left.len() == packs.len() { return }
+    p.write_packs(left)?
+    hse.files.remove_tree(hse.files.join(p.packs(), id))
+    p.dress()?
+}

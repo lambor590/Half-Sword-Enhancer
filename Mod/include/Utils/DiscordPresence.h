@@ -15,6 +15,15 @@ namespace DiscordPresence {
         bool operator==(const Activity&) const = default;
     };
 
+    struct Session {
+        std::string mode;
+        std::string map;
+        int enemies = -1;
+    };
+
+    // Game thread. What cannot be told stays empty.
+    [[nodiscard]] Session Observe(const RuntimeContextSnapshot& runtime);
+
     void Start() noexcept;
     void Poll();
     // Call on the game thread before the runtime hooks are removed.

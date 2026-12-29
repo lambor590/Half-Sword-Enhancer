@@ -1,0 +1,344 @@
+namespace rune.layout
+
+/// Sizes are in points.
+@derive(Copy, Eq)
+pub struct Style {
+    pub family: rune.fonts.Family = rune.fonts.Family.Sans
+    pub size: f32
+    pub weight: u32 = 400
+    pub line: f32
+    pub italic: bool = false
+    pub tabular: bool = false
+}
+
+/// `weight` and `size` are 0 to keep the paragraph's.
+@derive(Copy, Eq)
+pub struct Span {
+    pub start: u64
+    pub end: u64
+    pub mono: bool = false
+    pub weight: u32 = 0
+    pub italic: bool = false
+    pub size: f32 = 0.0
+}
+
+@derive(Copy, Eq)
+pub enum Align { Start, Center, End }
+
+@derive(Copy)
+struct Look {
+    family: rune.fonts.Family
+    weight: u32
+    italic: bool
+    tabular: bool
+    size: f32
+    over: f32
+    under: f32
+}
+
+@derive(Copy, Eq)
+enum Kind { Text, Space, Newline }
+
+/// One character. A cluster's first character carries its glyphs; a ligature's characters share its advance.
+@derive(Copy)
+struct Atom {
+    byte: u32
+    len: u32
+    kind: Kind
+    soft: bool
+    run: u32
+    look: u32
+    advance: f32
+    glyph: u32
+    glyphs: u32
+}
+
+@derive(Copy)
+struct Shape { id: u32, advance: f32, dx: f32, dy: f32 }
+
+@derive(Copy)
+struct Run { font: u32, size: f32 }
+
+pub struct Shaped {
+    len: u32
+    atoms: Vec<Atom>
+    shapes: Vec<Shape>
+    runs: Vec<Run>
+    looks: Vec<Look>
+}
+
+@derive(Copy)
+pub struct Glyph {
+    pub id: u32
+    pub font: u32
+    pub size: f32
+    pub x: f32
+    pub y: f32
+    pub byte: u32
+}
+
+@derive(Copy)
+pub struct Line {
+    pub start: u32
+    pub end: u32
+    pub top: f32
+    pub bottom: f32
+    pub baseline: f32
+    pub x: f32
+    pub advance: f32
+    pub hanging: f32
+    pub glyphs: (u32, u32)
+}
+
+@derive(Copy)
+pub struct Reach { pub line: u64, pub from: f32, pub to: f32 }
+
+pub struct Layout {
+    pub width: f32
+    pub full_width: f32
+    pub height: f32
+    pub lines: Vec<Line>
+    pub glyphs: Vec<Glyph>
+    pub stops: Vec<(u32, f32)>
+}
+
+fn Layout.edge(l: Layout, byte: u64) -> f32 {
+    for (b, x) in l.stops { if b.to_u64() >= byte { return x } }
+    0.0
+}
+
+pub fn Layout.reaches(l: Layout, start: u64, end: u64) -> Vec<Reach> {
+    let out: Vec<Reach> = []
+    for i in 0..l.lines.len() {
+        let n: Line = l.lines[i]
+        let (a, b): (u64, u64) = (std.num.max(start, n.start.to_u64()), std.num.min(end, n.end.to_u64()))
+        if a >= b { continue }
+        let to: f32 = n.x + n.advance - n.hanging
+        if b < n.end.to_u64() { to = to.min(l.edge(b)) }
+        if to > l.edge(a) { out.push(Reach { line: i, from: l.edge(a), to }) }
+    }
+    out
+}
+
+fn ascii_alnum(c: u32) -> bool { c >= 0x30 && c <= 0x39 || c >= 0x41 && c <= 0x5a || c >= 0x61 && c <= 0x7a }
+
+/// Whether a line may break between the printing ASCII characters `p` and `c`: Blink's table, which breaks more than Unicode's rules do.
+fn ascii_break(p: u32, c: u32) -> bool {
+    let open: bool = c == 0x28 || c == 0x3c || c == 0x5b || c == 0x7b
+    if p == 0x7f || ascii_alnum(p) || p == 0x7b || p == 0x5e || p == 0x5f || p == 0x60 || p == 0x5b || p == 0x40 || p == 0x3c || p == 0x2f || p == 0x28 || p == 0x27 || p == 0x24 { return false }
+    if c == 0x7d || c == 0x5d || c == 0x3f || c == 0x3b || c == 0x3a || c == 0x2f || c == 0x2e || c == 0x2c || c == 0x29 || c == 0x21 { return false }
+    if p == 0x3f { return c != 0x22 && c != 0x27 }
+    if p == 0x2d { return c != 0x24 && !(c >= 0x30 && c <= 0x39) }
+    open
+}
+
+fn may_break(q: u32, p: u32, c: u32, unicode: bool) -> bool {
+    if p == 0x20 { return c != 0x20 }
+    if p == 0x2d && c >= 0x30 && c <= 0x39 { return ascii_alnum(q) }
+    if p > 0x20 && p < 0x80 && c > 0x20 && c < 0x80 { return ascii_break(p, c) }
+    unicode
+}
+
+fn reach(font: u32, size: f32, line: f32) -> (f32, f32) needs { rune.Win } {
+    let (up, down) = rune.fonts.reach(font, size)
+    let over: f32 = up + ((line - (up + down)) / 2.0).floor()
+    (over, line - over)
+}
+
+pub fn shape(mut fonts: rune.fonts.Fonts, text: str, spans: [Span], style: Style, scale: f32) -> Shaped needs { rune.Win } {
+    let looks: Vec<Look> = []
+    let base: u32 = fonts.primary(style.family, style.weight, style.italic)
+    let (over, under) = reach(base, style.size * scale, style.line * scale)
+    looks.push(Look { family: style.family, weight: style.weight, italic: style.italic, tabular: style.tabular, size: style.size * scale, over, under })
+    for s in spans {
+        let family: rune.fonts.Family = if s.mono { rune.fonts.Family.Mono } else { style.family }
+        let weight: u32 = if s.weight > 0 { s.weight } else { style.weight }
+        let italic: bool = s.italic || style.italic
+        let size: f32 = (if s.size > 0.0 { s.size } else { style.size }) * scale
+        let line: f32 = if s.size > 0.0 { size * (style.line / style.size) } else { style.line * scale }
+        let font: u32 = fonts.primary(family, weight, italic)
+        let (o, u) = reach(font, size, line)
+        looks.push(Look { family, weight, italic, tabular: style.tabular, size, over: o, under: u })
+    }
+
+    // A tab shapes as a space, which is as long in bytes.
+    let units: Vec<u16> = std.utf16.utf8_to_utf16(text)
+    for i in 0..units.len() { if units[i] == 9 { units[i] = 32 } }
+    let breaks: Vec<u8> = std.Vec.zeroed_u8(units.len())
+    let _ = rune.Win.rn_text_breaks(units, mut breaks)
+
+    let atoms: Vec<Atom> = []
+    let codes: Vec<u32> = []
+    let at: Vec<u32> = std.Vec.filled(units.len() + 1, 0u32)
+    let byte: u32 = 0
+    let unit: u64 = 0
+    let span: u64 = 0
+    let q: u32 = 0
+    let p: u32 = 0
+    for _ in 0..units.len() {
+        if unit >= units.len() { break }
+        let first: u16 = units[unit]
+        let pair: bool = std.utf16.is_high_surrogate(first) && unit + 1 < units.len()
+        let c: u32 = if pair { std.utf16.surrogate_scalar(first, units[unit + 1]) } else { first.to_u32() }
+        let len: u32 = if c < 0x80 { 1 } else if c < 0x800 { 2 } else if c < 0x10000 { 3 } else { 4 }
+        for _ in 0..spans.len() { if span < spans.len() && spans[span].end <= byte.to_u64() { span += 1 } }
+        let look: u32 = if span < spans.len() && spans[span].start <= byte.to_u64() { span.to_u32() + 1 } else { 0 }
+        let kind: Kind = if c == 10 { Kind.Newline } else if c == 32 || c == 0x3000 { Kind.Space } else { Kind.Text }
+        at[unit] = atoms.len().to_u32()
+        if pair { at[unit + 1] = atoms.len().to_u32() }
+        atoms.push(Atom { byte, len, kind, soft: atoms.len() > 0 && may_break(q, p, c, breaks[unit] == 1), run: 0, look, advance: 0.0, glyph: 0, glyphs: 0 })
+        codes.push(c)
+        q = p
+        p = c
+        byte += len
+        unit += if pair { 2 } else { 1 }
+    }
+
+    let shapes: Vec<Shape> = []
+    let runs: Vec<Run> = []
+    let from: u64 = 0
+    let unit_from: u64 = 0
+    let font: u32 = base
+    let unit_at: u64 = 0
+    // A run ends where its look or font does, and at a newline, which has no glyphs.
+    for i in 0..atoms.len() + 1 {
+        let next: u32 = font
+        if i < atoms.len() && atoms[i].kind != Kind.Newline {
+            let k: Look = looks[atoms[i].look.to_u64()]
+            let c: u32 = codes[i]
+            let joins: bool = i > from && (c == 0x200d || c >= 0xfe00 && c <= 0xfe0f || c >= 0x300 && c < 0x370)
+            if !joins || atoms[i].look != atoms[from].look {
+                next = fonts.covering(k.family, k.weight, k.italic, c, units[unit_at..units.len()])
+            }
+        }
+        let ends: bool = i == atoms.len() || atoms[i].kind == Kind.Newline
+            || i > from && (atoms[from].kind == Kind.Newline || next != font || atoms[i].look != atoms[from].look)
+        if ends && i > from && atoms[from].kind != Kind.Newline {
+            let k: Look = looks[atoms[from].look.to_u64()]
+            place(units[unit_from..unit_at], at[unit_from..unit_at], k, font, mut atoms, i, mut shapes, mut runs)
+        }
+        if ends {
+            from = i
+            unit_from = unit_at
+        }
+        font = next
+        if i < atoms.len() { unit_at += if codes[i] >= 0x10000 { 2 } else { 1 } }
+    }
+    Shaped { len: byte, atoms: move atoms, shapes: move shapes, runs: move runs, looks: move looks }
+}
+
+fn place(units: [u16], at: [u32], look: Look, font: u32, mut atoms: Vec<Atom>, end: u64, mut shapes: Vec<Shape>, mut runs: Vec<Run>) needs { rune.Win } {
+    let out: Vec<rune.WinGlyph> = std.Vec.filled(units.len() * 3 + 16, rune.WinGlyph { id: 0, unit: 0, advance: 0.0, dx: 0.0, dy: 0.0 })
+    let plain: u32 = if look.family == rune.fonts.Family.Mono { 1 } else { 0 }
+    let n: u64 = rune.Win.rn_text_shape(font, look.size, units, plain, if look.tabular { 1 } else { 0 }, mut out).to_u64()
+    let run: u32 = runs.len().to_u32()
+    runs.push(Run { font, size: look.size })
+    for a in at[0].to_u64()..end { atoms[a].run = run }
+    for g in 0..n {
+        let s: rune.WinGlyph = out[g]
+        let a: u64 = at[s.unit.to_u64()].to_u64()
+        if atoms[a].glyphs == 0 { atoms[a].glyph = shapes.len().to_u32() }
+        atoms[a].glyphs += 1
+        atoms[a].advance += s.advance
+        shapes.push(Shape { id: s.id, advance: s.advance, dx: s.dx, dy: s.dy })
+    }
+    // Characters with no glyph of their own came out in the ligature before them.
+    let a: u64 = at[0].to_u64()
+    loop (a: u64 = a) {
+        if a >= end { break }
+        let b: u64 = a + 1
+        for _ in a..end { if b < end && atoms[b].glyphs == 0 { b += 1 } }
+        if b > a + 1 && atoms[a].advance > 0.0 {
+            let each: f32 = atoms[a].advance / (b - a).to_f32()
+            for i in a..b { atoms[i].advance = each }
+        }
+        continue(b)
+    }
+}
+
+pub fn break_lines(s: Shaped, width: Option<f32>, align: Align) -> Layout {
+    let most: f32 = width ?? 3.0e38
+    let lines: Vec<Line> = []
+    let starts: Vec<(u64, u64)> = []
+    let from: u64 = 0
+    let y: f64 = 0.0
+    let widest: f32 = 0.0
+    let full: f32 = 0.0
+    let more: bool = true
+    for _ in 0..s.atoms.len() + 1 {
+        if !more { break }
+        let end: u64 = s.atoms.len()
+        let x: f32 = 0.0
+        let best: Option<u64> = .None
+        let forced: bool = false
+        for i in from..s.atoms.len() {
+            let a: Atom = s.atoms[i]
+            if a.kind == Kind.Newline {
+                end = i + 1
+                forced = true
+                break
+            }
+            if a.soft && x != 0.0 { best = .Some(i) }
+            let next: f32 = x + a.advance
+            if next > most && a.kind != Kind.Space && best is .Some(b) {
+                end = b
+                break
+            }
+            x = next
+        }
+        let advance: f32 = 0.0
+        let over: f32 = s.looks[0].over
+        let under: f32 = s.looks[0].under
+        for i in from..end {
+            advance += s.atoms[i].advance
+            let k: Look = s.looks[s.atoms[i].look.to_u64()]
+            over = over.max(k.over)
+            under = under.max(k.under)
+        }
+        let spaces: f32 = 0.0
+        for i in 0..end - from {
+            let a: Atom = s.atoms[end - 1 - i]
+            if a.kind == Kind.Text { break }
+            spaces += a.advance
+        }
+        // Spaces that end the paragraph take room as far as they fit in the line.
+        let last: bool = forced || end == s.atoms.len()
+        let hanging: f32 = if last { spaces.min((advance - most).max(0.0)) } else { spaces }
+        let top: f32 = y.to_f32().round()
+        let baseline: f32 = top + over
+        lines.push(Line { start: if from < s.atoms.len() { s.atoms[from].byte } else { s.len }, end: if end < s.atoms.len() { s.atoms[end].byte } else { s.len }, top, bottom: (baseline + under).round(), baseline, x: 0.0, advance, hanging, glyphs: (0, 0) })
+        starts.push((from, end))
+        y += (over + under).to_f64()
+        widest = widest.max(advance - hanging)
+        full = full.max(advance)
+        from = end
+        // A newline at the very end leaves an empty line after it.
+        more = end < s.atoms.len() || forced
+    }
+
+    let glyphs: Vec<Glyph> = std.Vec.with_capacity(s.shapes.len())
+    let stops: Vec<(u32, f32)> = std.Vec.with_capacity(s.atoms.len() + 1)
+    for l in 0..lines.len() {
+        let line: Line = lines[l]
+        let free: f32 = (width ?? widest) - line.advance + line.hanging
+        let x: f32 = if free <= 0.0 { 0.0 } else { match align { .Start => 0.0, .Center => free * 0.5, .End => free } }
+        lines[l].x = x
+        let first: u32 = glyphs.len().to_u32()
+        let (a, b) = starts[l]
+        for i in a..b {
+            let atom: Atom = s.atoms[i]
+            stops.push((atom.byte, x))
+            let run: Run = if atom.glyphs > 0 { s.runs[atom.run.to_u64()] } else { Run { font: 0, size: 0.0 } }
+            let pen: f32 = x
+            for g in atom.glyph..atom.glyph + atom.glyphs {
+                let shape: Shape = s.shapes[g.to_u64()]
+                glyphs.push(Glyph { id: shape.id, font: run.font, size: run.size, x: pen + shape.dx, y: line.baseline - shape.dy, byte: atom.byte })
+                pen += shape.advance
+            }
+            x += atom.advance
+        }
+        if l + 1 == lines.len() { stops.push((s.len, x)) }
+        lines[l].glyphs = (first, glyphs.len().to_u32())
+    }
+    Layout { width: widest, full_width: full, height: y.to_f32(), lines: move lines, glyphs: move glyphs, stops: move stops }
+}

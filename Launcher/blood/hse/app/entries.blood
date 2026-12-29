@@ -1,0 +1,92 @@
+namespace hse
+
+/// A version that can be read about, installed, or both.
+pub struct Entry { pub tag: str, pub name: str, pub title: str = "", pub date: str = "", pub size: u64 = 0, pub release: Option<Release> = .None, pub kept: Option<Package> = .None, pub here: bool = false }
+
+/// The notes on show, parsed once.
+pub struct Page { pub tag: str, notes: str, pub body: Vec<hse.notes.Block> }
+
+const MANY: u64 = 14
+
+/// What a release is called: by its title, when its tag moves from one to the next.
+pub fn Release.called(r: Release) -> str {
+    let name: str = if r.tag.ends_with("-latest") { hse.notes.title(r.title, r.tag) } else { "" }
+    if name.len() > 0 { name } else { r.tag.clone() }
+}
+
+/// A stable release as the experimental channel tells it: experimental-latest has what is new since the last experimental
+/// build. Until its notes are written they are about another version, or none.
+fn Feed.for_testers(f: Feed, stable: Release) -> Release {
+    let out: Release = stable.clone()
+    let .Some(v) = stable.version else { return out }
+    for r in f.releases { if r.tag == "experimental-latest" && r.notes.starts_with("# ${v.text()} ") { out.notes = r.notes.clone() } }
+    out
+}
+
+pub fn Entry.tested(e: Entry) -> bool { if e.release is .Some(r) { r.channel == .ClosedTest } else { false } }
+pub fn Entry.weight(e: Entry) -> str { if e.kept is .None && e.size > 0 { "${megabytes(e.size)} MB" } else { "" } }
+
+pub fn State.entries(s: State) -> Vec<Entry> {
+    if s.settings.edition == .Demo { return [] }
+    if s.settings.channel == .ClosedTest { return s.test_entries() }
+    let out: Vec<Entry> = []
+    let (have, tried): (Option<Version>, u64) = (s.version(), s.test_installed())
+    let kept: Vec<Package> = s.kept(s.settings.channel)
+    let from: Option<Package> = if s.game() is .Some(g) { g.package.clone() } else { .None }
+    let lead: Option<Release> = s.feed.latest(s.settings.channel)
+    if s.settings.channel == .Experimental && lead is .Some(l) && l.channel == .Stable {
+        for p in s.kept(.Stable) { if l.version == .Some(p.version.clone()) { kept.push(p.clone()) } }
+    }
+    for r in s.feed.releases {
+        if (r.channel != s.settings.channel && lead != .Some(r.clone())) || out.len() == MANY { continue }
+        // Only the launchers before this one take it from there.
+        if r.package is .None && r.tag.ends_with("-latest") && s.feed.latest(r.channel) is .Some(_) { continue }
+        let at: Option<u64> = .None
+        for i in 0..kept.len() { if kept[i].channel == r.channel && (if r.build.len() > 0 { r.package is .Some(_) && r.build == kept[i].build } else { r.version == .Some(kept[i].version.clone()) }) { at = .Some(i) } }
+        out.push(Entry {
+            tag: r.tag.clone(), name: r.called(), title: if r.tag.ends_with("-latest") { "" } else { hse.notes.title(r.title, r.tag) }, date: r.date.clone(), size: if r.package is .Some(p) { p.size } else { 0 }
+            here: tried == 0 && r.version is .Some(_) && r.version == have && (if from is .Some(it) { it.channel == r.channel } else { true })
+            kept: if at is .Some(i) { .Some(kept.swap_remove(i) ?? { continue }) } else { .None }
+            release: .Some(if r.channel == s.settings.channel { r.clone() } else { s.feed.for_testers(r) })
+        })
+    }
+    for p in kept {
+        let name: str = "v${p.version.text()}"
+        if p.channel == .Experimental { name.push(" (${p.build[0..std.num.min(p.build.len(), 7)]})") }
+        let here: bool = if from is .Some(it) { it.build == p.build } else { p.channel == .Stable && have == .Some(p.version.clone()) }
+        out.push(Entry { tag: name.clone(), name, here: tried == 0 && here, kept: .Some(p.clone()) })
+    }
+    out
+}
+
+fn State.test_entries(s: State) -> Vec<Entry> {
+    let all: Vec<Release> = s.feed.tests(s.branch())
+    let newest: u64 = s.signed_build() ?? s.feed.closed_test(s.branch())
+    let told: bool = newest == 0
+    for r in all { if r.build == "$newest" { told = true } }
+    if !told { all.push(Release { tag: "Build #$newest", title: "", channel: .ClosedTest, build: "$newest", date: build_day(newest) }) }
+    all.sort_by(|a, b| (hse.text.number(b.build) ?? 0).cmp(hse.text.number(a.build) ?? 0))
+    let out: Vec<Entry> = []
+    for r in all {
+        let build: u64 = hse.text.number(r.build) ?? 0
+        let size: u64 = 0
+        if s.signed_build() == .Some(build) && s.signed is .Some(b) { for f in b.files { if f.name == MOD { size = f.size } } }
+        out.push(Entry { tag: "Build #$build", name: build_name(build), title: if r.title == r.tag { "" } else { r.title.trim().clone() }, date: if r.date.len() > 0 { r.date.clone() } else { build_day(build) }, size, here: build > 0 && s.test_installed() == build, release: .Some(r.clone()) })
+    }
+    out
+}
+
+/// Which of `all` is on show: the one picked in Versions, or else the newest.
+pub fn State.opened(s: State, all: [Entry]) -> Option<u64> {
+    if s.tab == .Versions && s.picked.len() > 0 { for i in 0..all.len() { if all[i].tag == s.picked { return .Some(i) } } }
+    if all.len() > 0 { .Some(0) } else { .None }
+}
+
+pub fn State.turn_page(mut s: State) {
+    if s.tab != .Home && s.tab != .Versions { return }
+    let all: Vec<Entry> = s.entries()
+    let .Some(i) = s.opened(all) else { return }
+    let notes: str = if all[i].release is .Some(r) { r.notes.clone() } else { "" }
+    if s.page is .Some(p) && p.tag == all[i].tag && p.notes == notes { return }
+    s.page = .Some(Page { tag: all[i].tag.clone(), body: hse.notes.parse(notes), notes })
+}

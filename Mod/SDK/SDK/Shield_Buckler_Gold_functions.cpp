@@ -27,10 +27,8 @@ SDK_NAMESPACE_START
 
 void AShield_Buckler_Gold_C::BndEvt__Buckler_Buckler_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature(class UPrimitiveComponent* HitComponent, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, const struct FVector& NormalImpulse, const struct FHitResult& Hit)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Shield_Buckler_Gold_C", "BndEvt__Buckler_Buckler_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__Buckler_Buckler_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature", FnName));
 
 	Params::Shield_Buckler_Gold_C_BndEvt__Buckler_Buckler_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature Parms{};
 
@@ -51,10 +49,8 @@ void AShield_Buckler_Gold_C::BndEvt__Buckler_Buckler_K2Node_ComponentBoundEvent_
 
 void AShield_Buckler_Gold_C::ExecuteUbergraph_Shield_Buckler_Gold(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Shield_Buckler_Gold_C", "ExecuteUbergraph_Shield_Buckler_Gold");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "Shield_Buckler_Gold_C", "ExecuteUbergraph_Shield_Buckler_Gold", FuncInfo);
 
 	Params::Shield_Buckler_Gold_C_ExecuteUbergraph_Shield_Buckler_Gold Parms{};
 
@@ -69,10 +65,8 @@ void AShield_Buckler_Gold_C::ExecuteUbergraph_Shield_Buckler_Gold(int32 EntryPoi
 
 void AShield_Buckler_Gold_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Shield_Buckler_Gold_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -83,10 +77,8 @@ void AShield_Buckler_Gold_C::ReceiveBeginPlay()
 
 void AShield_Buckler_Gold_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("Shield_Buckler_Gold_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

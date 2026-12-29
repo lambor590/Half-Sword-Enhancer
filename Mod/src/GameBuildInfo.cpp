@@ -1,4 +1,9 @@
 #include "Utils/GameBuildInfo.h"
+
+#include <Windows.h>
+
+#include <cstddef>
+
 #include "SDK/Engine_classes.hpp"
 #include "SDK/Engine_parameters.hpp"
 #include "Logger.h"
@@ -7,6 +12,14 @@
 GameBuildInfo& GameBuildInfo::Get() {
     static GameBuildInfo instance;
     return instance;
+}
+
+bool GameBuildInfo::IsSupportedExecutable() noexcept {
+    const auto* image = reinterpret_cast<const std::byte*>(GetModuleHandleW(nullptr));
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(image);
+    const auto* headers = reinterpret_cast<const IMAGE_NT_HEADERS64*>(image + dos->e_lfanew);
+    return headers->FileHeader.TimeDateStamp == HSE_TARGET_IMAGE_TIMESTAMP &&
+           headers->OptionalHeader.SizeOfImage == HSE_TARGET_IMAGE_SIZE;
 }
 
 void GameBuildInfo::Query() {

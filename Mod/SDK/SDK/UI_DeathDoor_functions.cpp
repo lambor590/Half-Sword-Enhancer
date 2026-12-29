@@ -21,10 +21,8 @@ SDK_NAMESPACE_START
 
 void UUI_DeathDoor_C::BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_3_OnButtonHoverEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -35,10 +33,8 @@ void UUI_DeathDoor_C::BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoun
 
 void UUI_DeathDoor_C::BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_4_OnButtonHoverEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_4_OnButtonHoverEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_4_OnButtonHoverEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -49,10 +45,8 @@ void UUI_DeathDoor_C::BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoun
 
 void UUI_DeathDoor_C::BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_5_OnButtonClickedEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_5_OnButtonClickedEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoundEvent_5_OnButtonClickedEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -63,10 +57,8 @@ void UUI_DeathDoor_C::BndEvt__UI_DeathDoor_Button_Restart_1_K2Node_ComponentBoun
 
 void UUI_DeathDoor_C::BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_0_OnButtonHoverEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_0_OnButtonHoverEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_0_OnButtonHoverEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -77,10 +69,8 @@ void UUI_DeathDoor_C::BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_0_OnB
 
 void UUI_DeathDoor_C::BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_1_OnButtonHoverEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_1_OnButtonHoverEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_1_OnButtonHoverEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -91,10 +81,8 @@ void UUI_DeathDoor_C::BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_1_OnB
 
 void UUI_DeathDoor_C::BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -105,10 +93,8 @@ void UUI_DeathDoor_C::BndEvt__UI_DED_Button_155_K2Node_ComponentBoundEvent_2_OnB
 
 void UUI_DeathDoor_C::Construct()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "Construct");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Construct", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -121,10 +107,8 @@ void UUI_DeathDoor_C::Construct()
 
 void UUI_DeathDoor_C::ExecuteUbergraph_UI_DeathDoor(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "ExecuteUbergraph_UI_DeathDoor");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "UI_DeathDoor_C", "ExecuteUbergraph_UI_DeathDoor", FuncInfo);
 
 	Params::UI_DeathDoor_C_ExecuteUbergraph_UI_DeathDoor Parms{};
 
@@ -141,10 +125,8 @@ void UUI_DeathDoor_C::ExecuteUbergraph_UI_DeathDoor(int32 EntryPoint)
 
 class FText UUI_DeathDoor_C::GetText()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "GetText");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText", FnName));
 
 	Params::UI_DeathDoor_C_GetText Parms{};
 
@@ -161,10 +143,8 @@ class FText UUI_DeathDoor_C::GetText()
 
 ESlateVisibility UUI_DeathDoor_C::GetVisibility_0()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "GetVisibility_0");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetVisibility_0", FnName));
 
 	Params::UI_DeathDoor_C_GetVisibility_0 Parms{};
 
@@ -181,10 +161,8 @@ ESlateVisibility UUI_DeathDoor_C::GetVisibility_0()
 
 void UUI_DeathDoor_C::PreConstruct(bool IsDesignTime)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "PreConstruct");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"PreConstruct", FnName));
 
 	Params::UI_DeathDoor_C_PreConstruct Parms{};
 
@@ -202,10 +180,8 @@ void UUI_DeathDoor_C::PreConstruct(bool IsDesignTime)
 
 void UUI_DeathDoor_C::Tick(const struct FGeometry& MyGeometry, float InDeltaTime)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_DeathDoor_C", "Tick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Tick", FnName));
 
 	Params::UI_DeathDoor_C_Tick Parms{};
 

@@ -8,11 +8,12 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   publish:
     runs-on: windows-2025-vs2026
-    timeout-minutes: 30
+    timeout-minutes: 25
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -21,31 +22,40 @@ jobs:
           fetch-depth: 0
 
       - name: Prepare
+        shell: pwsh
         run: |
-          $resource = Get-Content "Launcher/resource/Launcher.rc" -Raw
-          if ($resource -notmatch 'FILEVERSION\s+(\d+),\s*(\d+),\s*(\d+)') {
-            throw "Failed to read the release version"
+          $versionHeader = Get-Content "Mod/include/Version.h" -Raw
+          if (
+            $versionHeader -notmatch '(?m)^#define\s+HSE_VERSION_MAJOR\s+(\d+)' -or
+            $versionHeader -notmatch '(?m)^#define\s+HSE_VERSION_MINOR\s+(\d+)' -or
+            $versionHeader -notmatch '(?m)^#define\s+HSE_VERSION_PATCH\s+(\d+)'
+          ) {
+            throw "Failed to read the mod release version from Mod/include/Version.h"
           }
+          $major = ([regex]::Match($versionHeader, '(?m)^#define\s+HSE_VERSION_MAJOR\s+(\d+)')).Groups[1].Value
+          $minor = ([regex]::Match($versionHeader, '(?m)^#define\s+HSE_VERSION_MINOR\s+(\d+)')).Groups[1].Value
+          $patch = ([regex]::Match($versionHeader, '(?m)^#define\s+HSE_VERSION_PATCH\s+(\d+)')).Groups[1].Value
+          $modVersion = "$major.$minor.$patch"
 
-          $tag = "v$($Matches[1]).$($Matches[2]).$($Matches[3])"
-          $version = $tag.Substring(1)
+          $tag = "v$modVersion"
           if (git tag --list "$tag") {
             throw "Release $tag already exists"
           }
 
           "VERSION=$tag" >> $env:GITHUB_ENV
-          "PRODUCT_VERSION=$version" >> $env:GITHUB_ENV
+          "PRODUCT_VERSION=$modVersion" >> $env:GITHUB_ENV
           "PACKAGE_SEQUENCE=$([uint64]${{ github.run_id }} * 100 + [uint64]${{ github.run_attempt }})" >> $env:GITHUB_ENV
-          "### Release $tag" >> $env:GITHUB_STEP_SUMMARY
+          "### Mod Release $tag" >> $env:GITHUB_STEP_SUMMARY
 
       - uses: microsoft/setup-msbuild@v2
 
-      - name: Build
+      - name: Build Mod, Proxy & UE4SSBridge
+        shell: pwsh
         run: >-
           msbuild "Half Sword Enhancer.sln" /t:Rebuild /m
-          /p:Configuration=Release /p:Platform=x64 /p:SkipGameInstall=true
+          /p:Configuration=Release /p:Platform=x64
 
-      - name: Package
+      - name: Package Mod
         shell: pwsh
         run: >-
           & ".\scripts\package-release.ps1"
@@ -54,9 +64,22 @@ jobs:
           -BuildId "${{ github.sha }}"
           -Sequence $env:PACKAGE_SEQUENCE
 
-      - name: Create draft
+      # The latest release is where launchers up to v0.5.3 get the mod and the launcher from, by these names.
+      - name: Add the launcher
+        shell: pwsh
         run: |
-          gh release create $env:VERSION "release_files/HSEnhancer.zip" `
+          $tag = (gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json).tagName -like "launcher-v*" | Sort-Object { [version]$_.Substring(10) } | Select-Object -Last 1
+          if (-not $tag) { throw "Release the launcher first" }
+          gh release download $tag --repo "${{ github.repository }}" --pattern HSEnhancerLauncher.exe --dir release_files
+          if ($LASTEXITCODE) { throw "Failed to download the launcher of $tag" }
+          Copy-Item release_files/HSEnhancerLauncher.exe release_files/HS_Enhancer_Launcher.exe
+          Copy-Item bin/HSEnhancer.dll release_files/HSEnhancer.dll
+          Copy-Item bin/HSEnhancer.dll release_files/HS-Enhancer.dll
+
+      - name: Create draft
+        shell: pwsh
+        run: |
+          gh release create $env:VERSION (Get-ChildItem release_files -File).FullName `
             --repo "${{ github.repository }}" `
             --target "${{ github.sha }}" `
             --title $env:VERSION `

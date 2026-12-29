@@ -1,0 +1,27 @@
+namespace rune
+
+@derive(Copy)
+@repr(C)
+pub struct Instance {
+    pub rect: [f32; 4]
+    pub radii: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    pub fill: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    pub border: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    pub params: [f32; 4]
+    pub uv: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    pub clip: [f32; 4] = rune.NO_CLIP
+    /// How far the top and bottom edges fade, how much each does, and how round the clip is.
+    pub fade: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+}
+
+/// `params[1]`.
+pub const BOX: f32 = 0.0
+pub const GLYPH: f32 = 1.0
+pub const SEGMENT: f32 = 2.0
+pub const IMAGE: f32 = 3.0
+pub const LAYER: f32 = 4.0
+pub const LAYER_END: f32 = 5.0
+pub const EFFECT: f32 = 6.0
+pub const GLOW: f32 = 7.0
+
+pub const NO_CLIP: [f32; 4] = [-1000000.0, -1000000.0, 1000000.0, 1000000.0]

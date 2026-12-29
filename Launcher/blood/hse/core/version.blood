@@ -1,0 +1,60 @@
+namespace hse
+
+@derive(Eq)
+pub struct Version {
+    pub major: u16 = 0
+    pub minor: u16 = 0
+    pub patch: u16 = 0
+    pub pre: str = ""
+    /// Which of its day, for a closed test build: the rest is the date.
+    pub nth: u16 = 0
+}
+
+fn part(s: str) -> Option<u16> { if hse.text.number(s) is .Some(n) && n <= 0xffff { .Some(n.to_u16()) } else { .None } }
+
+pub fn Version.parse(text: str) -> Option<Version> {
+    let s: str = text.trim()
+    if s.starts_with("v") || s.starts_with("V") { s = s[1..s.len()].clone() }
+    let pre: str = ""
+    if hse.text.cut(s, "-") is .Some(both) {
+        s = both.0
+        pre = both.1
+        if pre.len() == 0 { return .None }
+    }
+    for b in std.bytes.of_str(pre) { if !std.text.is_ascii_alnum(b) && b != '.' && b != '-' && b != '_' { return .None } }
+    let parts: Vec<str> = std.text.split(s, ".")
+    if parts.len() != 3 { return .None }
+    let .Some(major) = part(parts[0]) else { return .None }
+    let .Some(minor) = part(parts[1]) else { return .None }
+    let .Some(patch) = part(parts[2]) else { return .None }
+    if major == 0 && minor == 0 && patch == 0 { return .None }
+    .Some(Version { major, minor, patch, pre })
+}
+
+pub fn Version.text(v: Version) -> str { if v.nth > 0 { "${v.major}.${v.minor}.${v.patch}.${v.nth}" } else if v.pre.len() == 0 { "${v.major}.${v.minor}.${v.patch}" } else { "${v.major}.${v.minor}.${v.patch}-${v.pre}" } }
+
+/// An experimental package has the version it leads to, without the numbers of its build.
+pub fn Version.leads_to(v: Version, to: Version) -> bool { v.major == to.major && v.minor == to.minor && v.patch == to.patch && (v.pre == to.pre || to.pre.len() == 0) }
+
+fn order_previews(a: str, b: str) -> std.Ordering {
+    let (x, y) = (std.text.split(a, "."), std.text.split(b, "."))
+    for i in 0..std.num.min(x.len(), y.len()) {
+        let by: std.Ordering = match (hse.text.number(x[i]), hse.text.number(y[i])) {
+            (.Some(n), .Some(m)) => n.cmp(m)
+            (.Some(_), .None) => .Less
+            (.None, .Some(_)) => .Greater
+            (.None, .None) => std.text.cmp(x[i], y[i])
+        }
+        if by != .Equal { return by }
+    }
+    x.len().cmp(y.len())
+}
+
+impl std.Ord for Version {
+    fn cmp(a: Version, b: Version) -> std.Ordering {
+        for by in [a.major.cmp(b.major), a.minor.cmp(b.minor), a.patch.cmp(b.patch)] { if by != .Equal { return by } }
+        if a.pre.len() == 0 || b.pre.len() == 0 { return b.pre.len().cmp(a.pre.len()) }
+        order_previews(a.pre, b.pre)
+    }
+    fn unordered(v: Version) -> bool { false }
+}

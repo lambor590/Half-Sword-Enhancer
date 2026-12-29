@@ -30,10 +30,8 @@ SDK_NAMESPACE_START
 
 void ABP_Generator_Armor_Random_C::Generate_Armor(Enum_Ranks Tier, EArmorSlots_Enum Slot, double Module_Spawn_Chance, bool Mercenary_Colors, bool Force_Armor_Metal_Material, ESteel_Type Armor_Steel_Type_Forced, ESecondaryMetal_Type Armor_Metal_Pieces_Type_Forced, struct FStr_Passport_Armor1* Armor_Passport)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Generator_Armor_Random_C", "Generate Armor");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Generate Armor", FnName));
 
 	Params::BP_Generator_Armor_Random_C_Generate_Armor Parms{};
 

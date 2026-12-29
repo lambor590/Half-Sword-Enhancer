@@ -1,0 +1,45 @@
+namespace rune.layout
+
+const ELLIPSIS: str = "…"
+
+pub struct Elided { pub layout: Layout, pub head: u64 }
+
+fn blank(text: str, from: u64, to: u64) -> bool { std.text.trim(text[from..to]).len() == 0 }
+
+fn cut_spans(spans: [Span], head: u64) -> Vec<Span> {
+    let out: Vec<Span> = []
+    for s in spans {
+        if s.start >= head { continue }
+        let end: u64 = if s.end > head { head + ELLIPSIS.len() } else { s.end }
+        out.push(Span { start: s.start, end, mono: s.mono, weight: s.weight, italic: s.italic, size: s.size })
+    }
+    out
+}
+
+pub fn elide(mut fonts: rune.fonts.Fonts, text: str, spans: [Span], style: Style, scale: f32, most: f32) -> Option<Elided> needs { rune.Win } {
+    let bounds: Vec<u64> = [0]
+    let at: u64 = 0
+    for _ in 0..text.len() {
+        if at >= text.len() { break }
+        at = std.text.next_grapheme(text, at)
+        bounds.push(at)
+    }
+    if bounds.len() <= 2 { return .None }
+    let lo: u64 = 0
+    let hi: u64 = bounds.len() - 1
+    let best: Option<Elided> = .None
+    for _ in 0..64 {
+        if lo >= hi && best is .Some(_) { break }
+        let mid: u64 = if lo >= hi { 1 } else { (lo + hi + 1) / 2 }
+        let keep: u64 = mid
+        for _ in 0..mid { if keep > 0 && blank(text, bounds[keep - 1], bounds[keep]) { keep -= 1 } }
+        let head: u64 = bounds[keep]
+        let cut: str = "${text[0..head]}$ELLIPSIS"
+        let layout: Layout = break_lines(shape(mut fonts, cut, cut_spans(spans, head), style, scale), .None, Align.Start)
+        let fits: bool = layout.full_width <= most + 0.5
+        if fits || lo >= hi { best = .Some(Elided { layout: move layout, head }) }
+        if lo >= hi { break }
+        if fits { lo = mid } else { hi = mid - 1 }
+    }
+    best
+}

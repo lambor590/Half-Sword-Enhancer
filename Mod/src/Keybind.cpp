@@ -627,6 +627,21 @@ bool KeybindUi::RenderKeycap(const char* id, const char* label, float width) {
 }
 
 
+void KeybindEntry::Invoke(bool notify) {
+    KeybindManager::CancelRebind();
+    InvokeEntry(this, notify);
+}
+
+void KeybindEntry::SetKey(int key) {
+    KeybindManager::CancelRebind();
+    *keyPtr = key;
+    ApplyKey(*this);
+}
+
+void KeybindEntry::CommitParams() {
+    CommitParamChanges(*this);
+}
+
 void KeybindEntry::Render(bool highlight, bool scrollIntoView, float cellWidth) {
     ImGui::PushID(this);
     const float availableWidth = (std::max)(1.0f, ImGui::GetContentRegionAvail().x);

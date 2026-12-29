@@ -1,0 +1,228 @@
+namespace hse
+
+const DISCORD: str = "https://halfswordenhancer.com/discord"
+const GITHUB: str = "https://github.com/lambor590/Half-Sword-Enhancer"
+
+pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
+    match m {
+        .Go { tab } => s.go(tab)
+        .Window { call } => {
+            match call {
+                .Minimize => fx.acts.push(rune.MINIMIZE)
+                .Maximize => fx.acts.push(rune.MAXIMIZE)
+                .Close => s.close(mut fx)
+            }
+        }
+        .Ask { what } => s.start_asking(what, mut fx)
+        .Never { what } => s.stop_asking(mut fx)
+        .Sure { what } => s.sure(what, mut fx)
+        .PickEdition { edition } => s.pick_edition(edition, mut fx)
+        .PickChannel { channel } => s.pick_channel(channel, mut fx)
+        .PickOnLaunch { on } => { s.settings.on_launch = on; fx.save = true }
+        .ToggleUpdates => { s.settings.check_updates = !s.settings.check_updates; fx.save = true }
+        .ToggleTorch => {
+            s.settings.torch = !s.settings.torch
+            let _ = s.torch.settle()
+            fx.save = true
+        }
+        .ToggleCalm => {
+            s.settings.calm = !s.settings.calm
+            let _ = s.torch.settle()
+            fx.save = true
+        }
+        .HoldTorch { wide } => s.torch.hold(fx.at[0] * wide, fx.dragged, s.now)
+        .SkipTorch => { let _ = s.torch.settle() }
+        .PokeCredit => s.torch.credit(s.now)
+
+        .Do { deed } => s.do_deed(deed, mut fx)
+        .Mend { fix } => s.mend(fix, mut fx)
+        .SetVanilla { on } => s.set_vanilla(on, mut fx)
+        .CancelWork => s.cancel_work(mut fx)
+        .CloseCrashed => s.end_crashed(mut fx)
+        .ReloadTextures => fx.jobs.push(.ReloadTextures)
+        .OpenDoctor => s.open_doctor(mut fx)
+        .UpdateLauncher | .RestartToUpdate => s.renew(mut fx)
+        .CancelLauncherUpdate => s.cancel_renewal(mut fx)
+
+        .ChooseGameFolder => fx.jobs.push(.PickFolder { edition: s.settings.edition })
+        .ForgetGameFolder => s.forget_folder(mut fx)
+        .OpenGameFolder => { if s.game() is .Some(g) { fx.jobs.push(.Open { what: g.place.bin }) } }
+        .CopyGameFolder => {
+            if s.game() is .Some(g) {
+                fx.copy = g.place.bin.clone()
+                s.say(.Info, "Path copied", "")
+            }
+        }
+        .RegisterLinks => fx.jobs.push(.TakeLinks)
+        .AddShortcut { place } => fx.jobs.push(.Shortcut { place })
+        .Visit { site } => fx.jobs.push(.Open { what: match site { .Discord => DISCORD, .GitHub => GITHUB, .Issues => "$GITHUB/issues", .Releases => "$GITHUB/releases", .Linux => "$GITHUB/blob/main/Linux-Guide.md" } })
+
+        .Browse { url } => { if url.starts_with("https://") { fx.jobs.push(.Open { what: url.clone() }) } }
+        .TogglePalette => { if s.modal is .Some(.Palette) { s.modal = .None } else { s.open(.Palette, mut fx) } }
+        .OpenShortcuts => s.open(.Help, mut fx)
+        .CloseModal => s.modal = .None
+        .Give { order } => s.obey(order, mut fx)
+        .Read { tag } => { s.picked = tag; s.ask = .None }
+        .InstallRelease { release } => { s.install_release(release, mut fx); fx.focus = .Some(("versions-refresh", true)) }
+        .InstallKept { package } => { s.install_kept(package, mut fx); fx.focus = .Some(("versions-refresh", true)) }
+        .Refresh => { s.refresh(mut fx); s.focus_channel(mut fx) }
+
+        .Type { field } => s.put(field, fx.typed)
+        .Blank { field } => { s.put(field, ""); fx.focus = .Some((field.key(), true)) }
+        .Paste { now } => fx.paste = .Some(now)
+        .Pasted { text, now } => s.pasted(text, now, mut fx)
+        .ImportCode => { s.import_code(s.text(.Code), mut fx); fx.focus = .Some((Field.Code.key(), true)) }
+        .Import { packs, folder } => {
+            let ask: Picking = if folder { Picking { title: "Import texture folder" } } else { Picking { kind: .Open, title: if packs { "Import texture pack" } else { "Import presets" }, what: BUNDLE.0, ext: BUNDLE.1 } }
+            fx.jobs.push(.PickFile { ask, then: if packs { .Packs } else { .Presets } })
+        }
+        .Export { presets } => s.export(presets, mut fx)
+        .ExportShown => s.export_shown(mut fx)
+        .Picked { then, path } => s.picked(then, path, mut fx)
+        .PickKind { kind } => { s.kind = kind; s.preset = ""; s.ask = .None }
+        .ChoosePreset { path } => { if s.preset != path { s.preset = path; s.ask = .None; s.knob = .None } }
+        .ClearFilters => { s.kind = .None; s.put(.Filter, ""); fx.focus = .Some((Field.Filter.key(), true)) }
+
+        .ChoosePack { id } => s.choose_pack(id)
+        .LiftPack { id, up } => s.lift_pack(id, up, false, mut fx)
+        .Unroll => s.unrolled = !s.unrolled
+        .Compare { target } => s.wanted = .Texture { target, path: "", pack: "" }
+        .ShowTexture { target, path } => s.wanted = .Texture { target, path, pack: s.pack.clone() }
+        .NextLoser => s.next_loser()
+        .SwapWinner => s.swap(mut fx)
+        .HideTexture => {
+            fx.focus = .Some((if s.stage() is .Two { .. } { "tex-conflict-0" } else { "pack-file-0" }, true))
+            s.wanted = .Nothing
+        }
+        .SplitTexture => s.split = fx.at[0].max(0.12).min(0.88)
+        .RefreshTextures => s.do_errand(.Scan { presets: false, packs: true, kit: false }, mut fx)
+
+        .SaveProfile => { s.save_profile(mut fx); fx.focus = .Some((Field.Profile.key(), true)) }
+        .UseProfile { profile } => s.use_profile(profile, mut fx)
+        .OpenShelf { shelf } => fx.jobs.push(.Open { what: s.shelf(shelf) })
+        .OpenCrash { dir } => fx.jobs.push(.OpenCrash { dir })
+        .CrashGone => s.say(.Info, "That crash folder is gone", "")
+        .Rescan => {
+            s.look(mut fx)
+            s.ask_news(mut fx)
+            s.ask_newest(mut fx)
+            s.do_errand(.Examine { copy: false, zip: false, told: true }, mut fx)
+        }
+        .Shop { what } => s.do_errand(what, mut fx)
+
+        .PickArea { area } => { s.area = area; s.choose_feature("") }
+        .ShowProfiles { on } => { s.profiling = on; s.ask = .None }
+        .ChooseFeature { at } => s.choose_feature(at)
+        .Flip { at } => s.flip(at, mut fx)
+        .RunFeature { at } => s.run_feature(at, mut fx)
+        .FlipKnob { knob } => { if s.its_knob(knob) is .Some(k) { s.turn(k, if k.value != 0.0 { 0.0 } else { 1.0 }, mut fx) } }
+        .Slide { knob } => { if s.its_knob(knob) is .Some(k) { s.turn(k, k.along((fx.at[0] * SLIDER - KNOB * 0.5) / (SLIDER - KNOB)), mut fx) } }
+        .StepKnob { knob, up } => s.step_knob(knob, up, mut fx)
+        .EditKnob { knob } => s.edit_knob(knob, mut fx)
+        .Pick { knob, value } => { s.knob = .None; fx.focus = .Some(("knob-$knob", true)); if s.its_knob(knob) is .Some(k) { s.turn(k, value, mut fx) } }
+        .TurnLeaf { group } => { s.knob = .None; s.leaf = if s.leaf == group { "" } else { group } }
+        .Amend => s.do_errand(.Amend { to: s.amends.clone() }, mut fx)
+        .DropAmends => { s.knob = .None; s.amends = [] }
+        .Revert => s.revert_draft(mut fx)
+        .UsePreset { preset, how } => fx.jobs.push(.UsePreset { preset, how })
+        .PresetRead { path, text } => s.preset_read(path, text)
+        .PresetKept { end } => s.preset_kept(end, mut fx)
+        .Used { name, how, end } => s.used(name, how, end)
+        .PickRing { package } => { s.knob = .None; s.bout.set_map(package) }
+        .OpenBout { path } => fx.jobs.push(.ReadBout { path })
+        .BoutRead { text } => { if text is .Some(t) { s.knob = .None; s.bout = Bout.of(t); s.go(.Fight) } else { s.say(.Warning, "The fight can't be read", "") } }
+        .ShuffleBout => { s.knob = .None; s.bout.shuffle(s.rings, (s.now * 1000003.0).to_u64()) }
+        .StartBout => s.start_bout(mut fx)
+        .KeepBout => s.keep_bout(mut fx)
+        .Ringed { live, all, last } => s.ringed(live, move all, last)
+        .BoutStarted { name, end } => s.bout_started(name, end)
+        .Featured { stamp, live, print, all } => s.featured(stamp, live, print, move all, mut fx)
+        .Tuned { end } => s.tuned(end, mut fx)
+        .Ran { name, end } => { if end is .Err(e) { s.say(.Warning, "$name didn't run", e.say()) } else { s.say(.Success, name, "") } }
+        .Shopped { haul } => s.shopped(haul, mut fx)
+        .Drew { slot, path, picture } => s.drew(slot, path, move picture)
+
+        .OpenAccount => s.open_account(mut fx)
+        .SignIn => s.sign_in(mut fx)
+        .CancelSignIn | .DismissSignInError => s.stop_signing(mut fx)
+        .ReopenBrowser => { if s.login is .Browser { url } { fx.jobs.push(.Open { what: url.clone() }) } }
+        .Reverify => s.reverify(mut fx)
+
+        .DropToast => s.toast = .None
+        .TakeOffer { offer } => s.take_offer(offer, mut fx)
+
+        .Called { call } => {
+            fx.acts.push(rune.OPEN)
+            s.answer(call, mut fx)
+        }
+
+        .Looked { seen } => {
+            if !s.busy() { s.saw(seen) }
+            s.need_newest(mut fx)
+            if s.call.clone() is .Some(c) {
+                s.call = .None
+                s.answer(c, mut fx)
+            }
+        }
+        .NotSaved { why } => s.say(.Warning, "Couldn't save settings", why.say())
+        .Published { end } => s.published(move end)
+        .Watched { pid, crash, live } => s.watched(pid, move crash, move live, mut fx)
+        .Changed { what, end, seen } => s.changed(what, end, seen, mut fx)
+        .Launched { edition, end } => s.launched(edition, end, mut fx)
+        .Working { id, work } => {
+            if id == s.works && s.work is .Some(w) {
+                s.work = .Some(Work { detail: work.detail, progress: work.progress, installing: work.installing, heading: w.heading.clone(), action: w.action.clone() })
+            }
+        }
+        .Installed { id, edition, build, end, seen } => s.installed(id, edition, build, end, seen, mut fx)
+        .Updating { id, progress } => { if id == s.renewal && s.update.clone() is .Downloading { version, .. } { s.update = .Downloading { version, progress: .Some(progress) } } }
+        .Updated { id, end } => s.updated(id, end)
+        .Renewed { end } => s.renewed(end, mut fx)
+        .GameEnded { ok, crashed, seen } => s.game_ended(ok, crashed, seen, mut fx)
+        .FolderPicked { place } => s.folder_picked(place, mut fx)
+        .ShortcutMade { ok } => { if ok { s.say(.Success, "Shortcut created", "") } else { s.say(.Danger, "Couldn't create the shortcut", "") } }
+        .LinksTaken { ok } => {
+            s.links = ok
+            if ok { s.say(.Success, "ShareCode links on", "") } else { s.say(.Danger, "Couldn't turn on ShareCode links", "") }
+        }
+        .SigningIn { id, login } => s.signing_in(id, login)
+        .SignedIn { id, end } => s.signed_in(id, end, mut fx)
+        .Met { asked, end } => s.met(asked, end, mut fx)
+        .Enrolled { device } => s.enrolled(device)
+        .NewestCame { branch, end } => s.newest_came(branch, end, mut fx)
+        .PictureCame { slot, picture } => { if slot != .Avatar || s.account() is .Some(_) { s.show(slot, picture) } }
+        .TexturesReloaded { end } => {
+            match end {
+                .Ok(_) => s.say(.Success, "Textures reloaded", "")
+                .Err(e) => s.say(.Warning, "Couldn't reload textures", if e.why == .NoGame { "Restart Half Sword to apply them." } else { e.say() })
+            }
+        }
+    }
+}
+
+fn State.go(mut s: State, tab: Tab) {
+    s.ask = .None
+    s.modal = .None
+    s.dropping = false
+    if s.tab == tab { return }
+    if tab != .Home {
+        let _ = s.torch.settle()
+        s.torch.lose()
+    }
+    s.tab = tab
+    s.knob = .None
+}
+
+pub fn State.close(mut s: State, mut fx: Fx) {
+    if s.settings.on_launch == .Tray { fx.acts.push(rune.HIDE) } else { s.quit(mut fx) }
+}
+
+pub fn State.quit(mut s: State, mut fx: Fx) { if s.guard() { fx.acts.push(rune.OPEN) } else { fx.quit = true } }
+
+fn State.from_tray(mut s: State, item: i32, mut fx: Fx) {
+    match item {
+        2 => s.try_launch(mut fx)
+        4 => s.quit(mut fx)
+        _ => fx.acts.push(rune.OPEN)
+    }
+}

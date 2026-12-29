@@ -1,0 +1,17 @@
+namespace hse.process_tests
+
+test "reads what Windows says of itself" {
+    provide { hse.Os } {
+        assert hse.process.find("Explorer.EXE") is .Some(_)
+        assert hse.process.find("no such program.exe") is .None
+        assert hse.process.seek("Explorer.EXE", hse.Os.GetCurrentProcessId()) is .None
+        assert !hse.process.lives(0, 0)
+        assert hse.process.lives(hse.Os.GetCurrentProcessId(), 0)
+        let shell: Option<(hse.Version, str)> = hse.process.version("C:\\Windows\\explorer.exe")
+        assert shell is .Some((v, _)) && v.major == 10
+        if shell is .Some((_, name)) { assert name.len() > 0 }
+        assert hse.process.version("C:\\Windows\\win.ini") is .None
+        assert hse.process.local_time(1_764_000_000).starts_with("2025-11-2")
+        assert hse.process.local_time(0) == ""
+    }
+}

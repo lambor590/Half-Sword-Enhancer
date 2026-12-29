@@ -1,0 +1,79 @@
+/// Where the browser comes back to after signing in: a page of our own that only this PC can reach.
+namespace hse.back
+
+pub struct Ear { fd: std.os.Fd, state: str, pub port: u16, calls: Vec<Call> }
+struct Call { fd: std.os.Fd, said: str }
+
+@derive(Eq)
+pub enum Back { Code { code: str }, Cancelled, Failed }
+
+const LONGEST: u64 = 8192
+/// Browsers open connections that they may never use.
+const MANY: u64 = 8
+
+pub fn listen(state: str) -> Ear needs { std.sys.Net } fails { hse.Trouble } {
+    try {
+        let fd: std.os.Fd = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
+        let port: u16 = try { std.sys.Net.set_nonblocking(fd, true)?; std.sys.Net.local_port(fd)? } catch { e => {
+            std.sys.Net.close_quiet(move fd)
+            fail e
+        } }
+        Ear { fd: move fd, state: state.clone(), port, calls: [] }
+    } catch { std.sys.IoError { .. } => fail hse.Trouble { text: "Couldn't wait for the browser." } }
+}
+
+fn Call.end(move c: Call) needs { std.sys.Net } {
+    let Call { fd, .. } = move c
+    std.sys.Net.close_quiet(move fd)
+}
+
+pub fn Ear.close(move e: Ear) needs { std.sys.Net } {
+    let Ear { fd, calls, .. } = move e
+    std.sys.Net.close_quiet(move fd)
+    for c in move calls { (move c).end() }
+}
+
+fn page(status: str, says: str) -> str {
+    let body: str = "<!doctype html><meta charset=utf-8><title>HSE</title><style>body{background:#1a1410;color:#e8dcc4;font:20px Georgia,serif;display:grid;place-items:center;height:90vh}</style><p>$says</p><script>history.replaceState(null,'','/')</script>"
+    "HTTP/1.1 $status\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${body.len()}\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\r\nReferrer-Policy: no-referrer\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n$body"
+}
+
+/// Any page can call this port, so only what carries our `state` counts.
+pub fn understood(request: str, state: str) -> Option<Back> {
+    let .Some(rest) = hse.text.after(request, "GET /?") else { return .None }
+    let .Some((query, _)) = hse.text.cut(rest, " ") else { return .None }
+    let (code, error, ours): (str, str, bool) = ("", "", false)
+    for pair in std.text.split(query, "&") {
+        let .Some((key, value)) = hse.text.cut(pair, "=") else { continue }
+        match key {
+            "state" => { ours = state.len() > 0 && value == state }
+            "code" => { code = value.clone() }
+            "error" => { error = value.clone() }
+            _ => {}
+        }
+    }
+    if !ours { return .None }
+    if error == "access_denied" { return .Some(.Cancelled) }
+    .Some(if error.len() > 0 || code.len() == 0 || code.len() > 200 { .Failed } else { .Code { code } })
+}
+
+/// What has come since the last time, without waiting.
+pub fn Ear.hear(mut e: Ear) -> Option<Back> needs { std.sys.Net } {
+    while e.calls.len() < MANY {
+        try { e.calls.push(Call { fd: std.sys.Net.accept_nonblocking(e.fd)?, said: "" }) } catch { std.sys.IoError { .. } => break }
+    }
+    let i: u64 = 0
+    while i < e.calls.len() {
+        let more: std.bytes.Bytes = std.bytes.Bytes.new()
+        let over: bool = try { std.sys.Net.recv_upto(e.calls[i].fd, mut more, 4096)? == 0 } catch { std.sys.IoError { kind, .. } => !(kind is .WouldBlock) }
+        e.calls[i].said.push(std.text.from_utf8_lossy(more))
+        let said: str = e.calls[i].said.clone()
+        if over || said.len() > LONGEST || std.text.contains(said, "\r\n\r\n") {
+            let back: Option<Back> = if over { .None } else { understood(said, e.state) }
+            if !over { let _ = try std.sys.Net.send(e.calls[i].fd, if back is .Some(_) { page("200 OK", "You can go back to HSE.") } else { page("404 Not Found", "Nothing here.") }) }
+            try { (e.calls.swap_remove(i)?).end() } catch { std.NotFound { .. } => {} }
+            if back is .Some(_) { return back }
+        } else { i += 1 }
+    }
+    .None
+}

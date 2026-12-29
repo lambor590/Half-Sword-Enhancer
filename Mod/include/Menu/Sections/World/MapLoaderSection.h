@@ -28,6 +28,8 @@ public:
     };
     static void OnRuntimeStart();
     static void OnRuntimeShutdown() noexcept;
+    // Render thread. Empty once the map change is on its way, else the reason it is not.
+    [[nodiscard]] static std::string Start(MapScenarioPresetData scenario);
 
 private:
     static std::atomic<MapLoaderSection*> runtimeInstance;
@@ -49,14 +51,11 @@ private:
     bool filterDirty = true;
     char customPathBuffer[512] = "";
 
-    bool optFreshStart = false;
-    bool optTutorial = false;
-    bool optFreeMode = false;
+    bool optFreeMode = true;
     bool optCarnage = false;
     int optFoesAmount = 3;
     int optFoeTier = 0;
-    int optCombatantsAmount = 3;
-    int optOpponentTier = 0;
+    MapScenarioPresetData::Gear optGear = MapScenarioPresetData::Gear::Full;
 
     bool optAutoSpawn = false;
     struct PreparedAutoSpawn {
@@ -80,6 +79,8 @@ private:
         SDK::UClass* playerClass = nullptr;
         std::chrono::steady_clock::time_point deadline{};
         std::uint64_t generation = 0;
+        // The map had no player and one was put in.
+        bool playerAdded = false;
     };
     std::optional<PendingAutoSpawn> pendingAutoSpawn;
     std::uint64_t autoSpawnGeneration = 0;
@@ -108,6 +109,7 @@ private:
     void StartAutoSpawnSubscription();
     void RebuildFilter(MapRegistry& reg);
     void LoadMap(std::string_view packageName, ResultTarget target);
+    void Start(MapScenarioPresetData scenario, ResultTarget target);
     [[nodiscard]] bool RunScenarioImpl(
         const RuntimeContextSnapshot& runtime, const MapScenarioPresetData& scenario, ResultTarget target,
         std::uint64_t generation, std::string& error
@@ -130,10 +132,10 @@ private:
     void SpawnAutoNPCs(
         SDK::UWorld* w, SDK::AWillie_BP_C* willie, const NPCPresetData& npcPreset,
         const std::optional<ResolvedLoadoutPresetData>& npcLoadout, int npcCount,
-        std::function<void(int)> onComplete
+        std::function<void(int, const std::string&)> onComplete
     );
     void SpawnPlayer();
-    void RenderPreLoadOptions();
+    void RenderPreLoadOptions(std::string_view packageName);
     void RenderMapSelector(MapRegistry& reg);
     [[nodiscard]] std::string_view CurrentPackageName(const MapRegistry& reg) const;
     [[nodiscard]] bool AutoSpawnLinksHealthy() const noexcept;

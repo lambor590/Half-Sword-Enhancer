@@ -1,0 +1,97 @@
+namespace hse.rail
+
+const NARROW: f32 = 64.0
+const WIDE: f32 = 200.0
+const ROW: f32 = 34.0
+/// What the rail holds besides its tabs, at most.
+const REST: f32 = 257.0
+
+pub fn wide(width: f32) -> f32 { if width < 940.0 { NARROW } else { WIDE } }
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32, height: f32) {
+    let (tight, home): (bool, bool) = (w == NARROW, s.tab == .Home)
+    let r: hse.Ready = s.ready()
+    u.el(rune.El { key: "rail", drag: .Move, col: true, w, tall: 1.0, px: 12.0, pt: 12.0, pb: 14.0, gap: 12.0, fill: if home { hse.theme.BLACK.alpha(0.55) } else { hse.theme.DARK_INK }, edge: [0.0, 1.0, 0.0, 0.0], line: hse.theme.LINE.alpha(0.6), tint: rune.motion.SETTLE }) { mut u =>
+        u.el(rune.El { gap: 10.0, h: 40.0, px: 2.0, align: .Center }) { mut u =>
+            u.picture(rune.El { w: 36.0, h: 36.0 }, 0)
+            if !tight {
+                u.el(rune.El { col: true }) { mut u =>
+                    u.text("Half Sword", hse.parts.words(hse.theme.BRAND, hse.theme.PARCHMENT))
+                    u.text("Enhancer", hse.parts.words(hse.theme.BRAND, hse.theme.BRASS))
+                }
+            }
+        }
+        u.el(rune.El { role: .Tabs, label: "Primary sections", col: true, wide: 1.0, gap: 2.0, bed: true }) { mut u =>
+            for t in hse.TABS {
+                if t == .Doctor { u.bare(rune.El { wide: 1.0, h: 1.0, mt: 6.0, mb: 6.0, fill: hse.theme.LINE.alpha(0.6) }) }
+                tab(mut u, s, r, t, tight, ((height - REST) / 9.0 - 2.0).max(26.0).min(ROW))
+            }
+        }
+        u.spacer()
+        renewal(mut u, s, tight)
+        if s.shows_editions() { edition(mut u, s, tight) }
+        if !home { hse.play.small(mut u, s, r, tight) }
+    }
+}
+
+fn icon(t: hse.Tab) -> str { match t { .Home => hse.icons.HOUSE.clone(), .Fight => hse.icons.SWORDS.clone(), .Features => hse.icons.STAR.clone(), .Armory => hse.icons.SHIELD.clone(), .Textures => hse.icons.LAYERS.clone(), .Saves => hse.icons.SAVE.clone(), .Versions => hse.icons.CLOCK.clone(), .Doctor => hse.icons.PULSE.clone(), .Settings => hse.icons.SLIDERS.clone() } }
+
+fn mark(s: hse.State, r: hse.Ready, t: hse.Tab) -> rune.Color {
+    if t == .Versions && s.newer() is .Some(_) { return hse.theme.CANDLE }
+    if t != .Doctor { return rune.CLEAR }
+    let ink: rune.Color = rune.CLEAR
+    for c in r.checks {
+        if c.status == .Blocking { return hse.theme.DANGER }
+        if c.status == .Warning { ink = hse.theme.BRASS }
+    }
+    ink
+}
+
+fn tab(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready, t: hse.Tab, tight: bool, h: f32) {
+    let active: bool = s.tab == t
+    let ink: rune.Color = if active { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }
+    let el: rune.El = rune.El { key: t.key(), role: .Tab, label: t.title(), help: if tight { t.title() } else { "" }, checked: .Some(active), focusable: active, wide: 1.0, h, px: 11.0, gap: 11.0, align: .Center, radius: 6.0, hover: hse.theme.SURFACE_HOVERED, glow: hse.parts.CANDLELIGHT }
+    u.press(el, .Go { tab: t }) { mut u =>
+        if active {
+            // The later one goes under the earlier.
+            u.bare(rune.El { float: true, pin: [0.0, 8.0, rune.FREE, 8.0], w: 3.0, radius: 1.5, fill: hse.theme.CANDLE, smooth: rune.motion.SNAP, glide: "rail-mark" })
+            u.bare(rune.El { float: true, pin: [0.0, 0.0, 0.0, 0.0], radius: 6.0, fill: hse.theme.SURFACE_ACTIVE.alpha(0.85), smooth: rune.motion.SNAP, glide: "rail-pill" })
+        }
+        u.icon(icon(t), 18.0, if active { hse.theme.CANDLE } else { ink }, if active { hse.theme.CANDLE } else { hse.theme.PARCHMENT })
+        if !tight { u.text(t.title(), hse.parts.lit(hse.theme.SECOND_BOLD, ink)) }
+        let dot: rune.Color = mark(s, r, t)
+        if dot != rune.CLEAR { u.bare(rune.El { float: true, pin: [rune.FREE, if tight { 7.0 } else { 14.0 }, if tight { 7.0 } else { 12.0 }, rune.FREE], w: 6.0, h: 6.0, radius: 3.0, fill: dot }) }
+    }
+}
+
+fn renewal(mut u: rune.Ui<hse.Msg>, s: hse.State, tight: bool) {
+    match s.update {
+        .None => {}
+        .Available { release } => offer(mut u, "launcher-update", "Update launcher", "v${release.version.text()}", tight, .UpdateLauncher)
+        .Staged { version, .. } => offer(mut u, "launcher-restart", "Restart to update", "v${version.text()}", tight, .RestartToUpdate)
+        .Downloading { version, progress } => {
+            let done: str = "${((progress ?? 0.0) * 100.0).round().to_u32()}%"
+            u.el(rune.El { wide: 1.0, px: 2.0, align: .Center, middle: tight }) { mut u =>
+                u.text(if tight { done.clone() } else { "Launcher $done" }, hse.parts.words(hse.theme.LABEL, hse.theme.BRASS))
+                if !tight {
+                    u.spacer()
+                    hse.parts.link(mut u, hse.parts.Button { key: "launcher-update-cancel", label: "Cancel" }, hse.theme.DANGER, .CancelLauncherUpdate)
+                }
+            }
+        }
+    }
+}
+
+fn offer(mut u: rune.Ui<hse.Msg>, key: str, label: str, help: str, tight: bool, move on: hse.Msg) {
+    u.press(rune.El { key: key.clone(), role: .Button, label: label.clone(), help: help.clone(), focusable: true, sink: 0.98, wide: 1.0, h: 32.0, gap: 7.0, align: .Center, middle: true, radius: 6.0, fill: hse.theme.BRASS_FILL.alpha(0.55), hover: hse.theme.BRASS_FILL, edge: rune.ring(1.0), line: hse.theme.OLD_BRASS.alpha(0.7) }, on) { mut u =>
+        u.icon(hse.icons.DOWNLOAD, 14.0, hse.theme.BRASS, hse.theme.PARCHMENT)
+        if !tight { u.text(label, hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT)) }
+    }
+}
+
+fn edition(mut u: rune.Ui<hse.Msg>, s: hse.State, tight: bool) {
+    let now: hse.Edition = s.settings.edition
+    if !tight { hse.parts.editions(mut u, s, "edition"); return }
+    let b: rune.El = rune.El { key: "edition-other", role: .Button, label: "Switch to ${now.other().title()}", help: if s.busy() { hse.parts.WAIT.clone() } else { "Switch to ${now.other().title()}" }, disabled: s.busy(), focusable: !s.busy(), wide: 1.0, h: 28.0, align: .Center, middle: true, radius: 6.0, hover: hse.theme.SURFACE_HOVERED, edge: rune.ring(1.0), line: hse.theme.LINE }
+    u.press(b, .PickEdition { edition: now.other() }) { mut u => u.text(if now == .Full { "Full" } else { "Demo" }, hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT_DARK)) }
+}

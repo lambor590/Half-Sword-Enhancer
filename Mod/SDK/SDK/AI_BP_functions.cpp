@@ -21,10 +21,8 @@ SDK_NAMESPACE_START
 
 void AAI_BP_C::Attack()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Attack");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Attack", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -35,10 +33,8 @@ void AAI_BP_C::Attack()
 
 void AAI_BP_C::Dash_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Dash Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Dash Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -49,10 +45,8 @@ void AAI_BP_C::Dash_Event()
 
 void AAI_BP_C::Event_Alert_Allies_Nearby()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Alert Allies Nearby");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Alert Allies Nearby", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -67,10 +61,8 @@ void AAI_BP_C::Event_Alert_Allies_Nearby()
 
 void AAI_BP_C::Event_Get_Into_Combat_State(double In_TIme, class AWillie_BP_C* Attack_This_Target, const struct FVector& At_This_Location)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Get Into Combat State");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Get Into Combat State", FnName));
 
 	Params::AI_BP_C_Event_Get_Into_Combat_State Parms{};
 
@@ -87,10 +79,8 @@ void AAI_BP_C::Event_Get_Into_Combat_State(double In_TIme, class AWillie_BP_C* A
 
 void AAI_BP_C::Event_Initialize_AI()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Initialize AI");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Initialize AI", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -101,10 +91,8 @@ void AAI_BP_C::Event_Initialize_AI()
 
 void AAI_BP_C::Event_Release_Touch()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Release Touch");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Release Touch", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -115,10 +103,8 @@ void AAI_BP_C::Event_Release_Touch()
 
 void AAI_BP_C::Event_Reset_Touch()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Reset Touch");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Reset Touch", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -129,10 +115,8 @@ void AAI_BP_C::Event_Reset_Touch()
 
 void AAI_BP_C::Event_Search_For_Enemy()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Search For Enemy");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Search For Enemy", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -143,10 +127,8 @@ void AAI_BP_C::Event_Search_For_Enemy()
 
 void AAI_BP_C::Event_Touch()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Touch");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Touch", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -157,10 +139,8 @@ void AAI_BP_C::Event_Touch()
 
 void AAI_BP_C::Event_Unsheathe_Weapon()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Event Unsheathe Weapon");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Unsheathe Weapon", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -173,10 +153,8 @@ void AAI_BP_C::Event_Unsheathe_Weapon()
 
 void AAI_BP_C::ExecuteUbergraph_AI_BP(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "ExecuteUbergraph_AI_BP");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "AI_BP_C", "ExecuteUbergraph_AI_BP", FuncInfo);
 
 	Params::AI_BP_C_ExecuteUbergraph_AI_BP Parms{};
 
@@ -191,10 +169,8 @@ void AAI_BP_C::ExecuteUbergraph_AI_BP(int32 EntryPoint)
 
 void AAI_BP_C::Func_Sent_Insult_And_Alert_Allies()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Func Sent Insult And Alert Allies");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Func Sent Insult And Alert Allies", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -207,10 +183,8 @@ void AAI_BP_C::Func_Sent_Insult_And_Alert_Allies()
 
 void AAI_BP_C::Get_Insulted(class AWillie_BP_C* Other_Guy)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Get Insulted");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Insulted", FnName));
 
 	Params::AI_BP_C_Get_Insulted Parms{};
 
@@ -225,10 +199,8 @@ void AAI_BP_C::Get_Insulted(class AWillie_BP_C* Other_Guy)
 
 void AAI_BP_C::Minus_Attack_Intent()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Minus Attack Intent");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Minus Attack Intent", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -239,10 +211,8 @@ void AAI_BP_C::Minus_Attack_Intent()
 
 void AAI_BP_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -255,10 +225,8 @@ void AAI_BP_C::ReceiveBeginPlay()
 
 void AAI_BP_C::ReceiveTick(float DeltaSeconds)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "ReceiveTick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
 
 	Params::AI_BP_C_ReceiveTick Parms{};
 
@@ -273,10 +241,8 @@ void AAI_BP_C::ReceiveTick(float DeltaSeconds)
 
 void AAI_BP_C::Rotate_Dagger_Event()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Rotate Dagger Event");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Rotate Dagger Event", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -287,10 +253,8 @@ void AAI_BP_C::Rotate_Dagger_Event()
 
 void AAI_BP_C::Stop_That_Blade()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "Stop That Blade");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Stop That Blade", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -301,10 +265,8 @@ void AAI_BP_C::Stop_That_Blade()
 
 void AAI_BP_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("AI_BP_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

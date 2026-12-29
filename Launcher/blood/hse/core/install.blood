@@ -1,0 +1,276 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Way { Direct, Ue4ss }
+pub fn Way.title(w: Way) -> str { match w { .Direct => "Direct Proxy (winmm.dll)", .Ue4ss => "UE4SS Integration" } }
+
+@derive(Copy, Eq)
+pub enum Health {
+    Missing, Ready
+    Vanilla
+    Interrupted
+    BothWays
+}
+
+struct Part { name: str, min: u64 }
+const DIRECT: [Part; 2] = [Part { name: PROXY, min: 10_000 }, Part { name: MOD, min: 30_000 }]
+const UE4SS: [Part; 2] = [Part { name: MOD, min: 30_000 }, Part { name: BRIDGE, min: 1_000 }]
+fn Way.parts(w: Way) -> [Part; 2] { match w { .Direct => DIRECT, .Ue4ss => UE4SS } }
+
+/// A closed test only starts beside the manifest that signs it, its signature and its signer.
+pub const PROOF: [str; 3] = ["hse-release-manifest.json", "hse-release-manifest.sig", "hse-release-signer-certificate.bin"]
+const ASIDE: str = "winmm.dll.hse-disabled"
+/// The winmm.dll of another mod, until HSE is uninstalled.
+const OTHER: str = "winmm.dll.hse-other"
+/// What UE4SS is loaded by, and HSE was too up to 0.5.3.
+pub const OLD_PROXY: str = "dwmapi.dll"
+/// Among the details of every loader that HSE has had.
+const MARK: str = "Half Sword Enhancer"
+const COMMITTED: str = ".hse-install-committed"
+/// Beside each file while it is replaced: the new one, the old one, and the mark that there was none.
+const STAGED: str = ".hse-stage"
+const BACKUP: str = ".hse-backup"
+const CREATED: str = ".hse-new"
+
+fn in_game(bin: str, name: str) -> str { if name == BRIDGE { hse.files.join(bin, "ue4ss\\Mods\\HSEnhancer\\dlls\\main.dll") } else { hse.files.join(bin, name) } }
+fn mods_list(bin: str) -> str { hse.files.join(bin, "ue4ss\\Mods\\mods.txt") }
+fn touched(bin: str) -> [str; 10] { [in_game(bin, PROXY), in_game(bin, MOD), in_game(bin, BRIDGE), mods_list(bin), in_game(bin, ASIDE), in_game(bin, OTHER), in_game(bin, OLD_PROXY), in_game(bin, PROOF[0]), in_game(bin, PROOF[1]), in_game(bin, PROOF[2])] }
+
+fn there(path: str) -> bool needs { std.sys.Fs } { hse.files.stat(path) is .Some(_) }
+fn at_least(path: str, min: u64) -> bool needs { std.sys.Fs } { if hse.files.stat(path) is .Some(s) { s.kind is .File && s.len >= min } else { false } }
+
+/// Whether HSE made this loader, if there is one.
+fn told_apart(path: str) -> Option<bool> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(path)? { return .None }
+    let s: std.sys.Stat = std.sys.Fs.lstat(path)?
+    if !(s.kind is .File) { return .None }
+    if s.len > 1_000_000 { return .Some(false) }
+    let all: Vec<u8> = std.sys.Fs.read(path)?
+    .Some(std.bytes.find(all, 0, all.len(), mark()) < all.len())
+}
+
+/// The same, and nothing is said of one that can't be read.
+pub fn is_hse(path: str) -> Option<bool> needs { std.sys.Fs } { try { told_apart(path)? } catch { std.sys.IoError { .. } => .None } }
+
+/// Before a change, one that can't be read stops it, as it may be another mod's.
+fn sure(path: str) -> Option<bool> needs { std.sys.Fs } fails { Trouble } { try { told_apart(path)? } catch { e => fail Trouble.of(e) } }
+
+fn mark() -> Vec<u8> {
+    let out: Vec<u8> = []
+    for b in std.bytes.of_str(MARK) {
+        out.push(b)
+        out.push(0)
+    }
+    out
+}
+
+pub fn way(bin: str) -> Way needs { std.sys.Fs } {
+    let loader: str = in_game(bin, OLD_PROXY)
+    if at_least(hse.files.join(bin, "ue4ss\\UE4SS.dll"), 65_536) && hse.files.is_file(loader) && is_hse(loader) != .Some(true) { .Ue4ss } else { .Direct }
+}
+
+fn ours(line: str) -> Option<str> {
+    let .Some(rest) = hse.text.after(line.trim(), "HSEnhancer") else { return .None }
+    if rest.len() > 0 && rest.byte(0) != ':' && rest.byte(0) > ' ' { return .None }
+    let i: u64 = 0
+    while i < rest.len() && (rest.byte(i) == ':' || rest.byte(i) <= ' ') { i += 1 }
+    .Some(rest[i..rest.len()].clone())
+}
+
+fn listed(bin: str) -> Option<bool> needs { std.sys.Fs } {
+    for line in std.text.lines(hse.files.read_text(mods_list(bin)) ?? "") {
+        if ours(line) is .Some(value) {
+            if value.starts_with("1") { return .Some(true) }
+            if value.starts_with("0") { return .Some(false) }
+        }
+    }
+    .None
+}
+
+fn relist(text: str, want: str) -> Option<str> {
+    let out: str = ""
+    let changed: bool = false
+    let found: bool = want.len() == 0
+    for line in std.text.lines(text) {
+        if ours(line) is .Some(_) {
+            if found || line.trim() != want { changed = true }
+            if !found { out.push("$want\n") }
+            found = true
+        } else if line.trim().len() > 0 { out.push("$line\n") }
+    }
+    if !found {
+        out.push("$want\n")
+        changed = true
+    }
+    if changed { .Some(out) } else { .None }
+}
+
+fn complete(bin: str, w: Way) -> bool needs { std.sys.Fs } {
+    for part in w.parts() { if !at_least(in_game(bin, part.name), part.min) { return false } }
+    if there(in_game(bin, ASIDE)) { return false }
+    let on: bool = listed(bin) ?? false
+    let other: bool = is_hse(in_game(bin, PROXY)) == .Some(false)
+    match w {
+        .Direct => !on && !other && !there(in_game(bin, BRIDGE))
+        .Ue4ss => on && way(bin) == .Ue4ss && (other || !there(in_game(bin, PROXY)))
+    }
+}
+
+fn is_vanilla(bin: str, w: Way) -> bool needs { std.sys.Fs } {
+    if !at_least(in_game(bin, MOD), 30_000) { return false }
+    match w {
+        .Direct => !there(in_game(bin, PROXY)) && at_least(in_game(bin, ASIDE), 10_000)
+        .Ue4ss => hse.files.is_file(in_game(bin, BRIDGE)) && listed(bin) == .Some(false)
+    }
+}
+
+pub fn health(bin: str) -> Health needs { std.sys.Fs } {
+    // Once committed, what is left are old files that the game was using, and the next change sweeps them.
+    if !there(hse.files.join(bin, COMMITTED)) { for path in touched(bin) { for mark in [STAGED, BACKUP, CREATED] { if there("$path$mark") { return .Interrupted } } } }
+    let w: Way = way(bin)
+    if is_vanilla(bin, w) { return .Vanilla }
+    if complete(bin, w) { return .Ready }
+    if w == .Ue4ss && hse.files.is_file(in_game(bin, PROXY)) && is_hse(in_game(bin, PROXY)) != .Some(false) { return .BothWays }
+    .Missing
+}
+
+/// Before the mark, a change that was cut short is taken back; after it, seen through. A look that fails
+/// says nothing about what is there, so it ends here and the marks stay.
+pub fn recover(bin: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let mark: str = hse.files.join(bin, COMMITTED)
+    let committed: bool = std.sys.Fs.exists(mark)?
+    for path in touched(bin) {
+        let (staged, backup, created) = ("$path$STAGED", "$path$BACKUP", "$path$CREATED")
+        if std.sys.Fs.exists(staged)? { std.sys.Fs.remove(staged)? }
+        if std.sys.Fs.exists(backup)? {
+            if committed { std.sys.Fs.remove(backup)? } else {
+                if std.sys.Fs.exists(path)? { std.sys.Fs.remove(path)? }
+                std.sys.Fs.rename(backup, path)?
+            }
+        } else if std.sys.Fs.exists(created)? && !committed && std.sys.Fs.exists(path)? { std.sys.Fs.remove(path)? }
+        if std.sys.Fs.exists(created)? { std.sys.Fs.remove(created)? }
+    }
+    if committed { std.sys.Fs.remove(mark)? }
+}
+
+enum Next { Copy { from: str }, Text { text: str }, Gone }
+struct Change { path: str, next: Next }
+
+fn change(bin: str, changes: Vec<Change>, good: || -> bool) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    for c in changes { if there(c.path) && !hse.files.is_file(c.path) { fail Trouble { text: "destination path is occupied by a directory: ${c.path}" } } }
+    let bad: Option<Trouble> = try {
+        for c in changes {
+            let staged: str = "${c.path}$STAGED"
+            match c.next {
+                .Copy { from } => {
+                    hse.files.make_room(c.path)?
+                    let _ = std.sys.Fs.copy_file(from, staged)?
+                }
+                .Text { text } => {
+                    hse.files.make_room(c.path)?
+                    std.sys.Fs.write(staged, std.bytes.of_str(text))?
+                }
+                .Gone => {}
+            }
+        }
+        for c in changes {
+            if std.sys.Fs.exists(c.path)? { hse.files.rename(c.path, "${c.path}$BACKUP")? } else if !(c.next is .Gone) { std.sys.Fs.write("${c.path}$CREATED", [])? }
+            if !(c.next is .Gone) { hse.files.rename("${c.path}$STAGED", c.path)? }
+        }
+        if good() {
+            std.sys.Fs.write(hse.files.join(bin, COMMITTED), [])?
+            .None
+        } else { .Some(Trouble { why: .Blocked, text: "installed files failed post-apply verification" }) }
+    } catch { e => .Some(Trouble.of(e)) }
+    // Committed, this only sweeps the marks, and what is left of them doesn't undo the change.
+    try { recover(bin)? } catch { std.sys.IoError { .. } => {} }
+    if bad is .Some(t) { fail t }
+}
+
+fn list_change(bin: str, want: str) -> Option<Change> needs { std.sys.Fs } {
+    let path: str = mods_list(bin)
+    let .Some(text) = relist(hse.files.read_text(path) ?? "", want) else { return .None }
+    .Some(Change { path, next: if text.len() == 0 { .Gone } else { .Text { text } } })
+}
+
+fn begin(bin: str) needs { std.sys.Fs } fails { Trouble } { try { recover(bin)? } catch { e => fail Trouble.of(e) } }
+
+/// Another mod's winmm.dll stays, or comes back.
+fn step_out(bin: str, mut changes: Vec<Change>) needs { std.sys.Fs } fails { Trouble } {
+    let (proxy, other) = (in_game(bin, PROXY), in_game(bin, OTHER))
+    if sure(proxy)? == .Some(false) { return }
+    let back: bool = sure(other)? is .Some(_)
+    changes.push(Change { path: proxy, next: if back { .Copy { from: other.clone() } } else { .Gone } })
+    if back { changes.push(Change { path: other, next: .Gone }) }
+}
+
+fn drop_old_proxy(bin: str, mut changes: Vec<Change>) needs { std.sys.Fs } fails { Trouble } {
+    let old: str = in_game(bin, OLD_PROXY)
+    if sure(old)? == .Some(true) { changes.push(Change { path: old, next: .Gone }) }
+}
+
+pub fn install(from: str, bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    let w: Way = way(bin)
+    let changes: Vec<Change> = []
+    for part in w.parts() {
+        let source: str = hse.files.join(from, part.name)
+        if !at_least(source, part.min) { fail Trouble { why: .Blocked, text: "required package file is missing or incomplete: $source" } }
+        changes.push(Change { path: in_game(bin, part.name), next: .Copy { from: source } })
+    }
+    for name in PROOF {
+        let source: str = hse.files.join(from, name)
+        changes.push(Change { path: in_game(bin, name), next: if there(source) { .Copy { from: source } } else { .Gone } })
+    }
+    begin(bin)?
+    changes.push(Change { path: in_game(bin, ASIDE), next: .Gone })
+    match w {
+        .Direct => {
+            let proxy: str = in_game(bin, PROXY)
+            if sure(proxy)? == .Some(false) { changes.push(Change { path: in_game(bin, OTHER), next: .Copy { from: proxy } }) }
+            changes.push(Change { path: in_game(bin, BRIDGE), next: .Gone })
+        }
+        .Ue4ss => step_out(bin, mut changes)?
+    }
+    drop_old_proxy(bin, mut changes)?
+    if list_change(bin, match w { .Direct => "", .Ue4ss => "HSEnhancer : 1" }) is .Some(c) { changes.push(c) }
+    change(bin, changes, || complete(bin, w))?
+}
+
+pub fn set_vanilla(bin: str, off: bool) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    begin(bin)?
+    let changes: Vec<Change> = []
+    match way(bin) {
+        .Direct => {
+            let (from, to) = if off { (in_game(bin, PROXY), in_game(bin, ASIDE)) } else { (in_game(bin, ASIDE), in_game(bin, PROXY)) }
+            if hse.files.is_file(from) && sure(from)? != .Some(false) {
+                drop_old_proxy(bin, mut changes)?
+                changes.push(Change { path: to, next: .Copy { from: from.clone() } })
+                changes.push(Change { path: from, next: .Gone })
+            }
+        }
+        .Ue4ss => { if list_change(bin, if off { "HSEnhancer : 0" } else { "HSEnhancer : 1" }) is .Some(c) { changes.push(c) } }
+    }
+    change(bin, changes, || true)?
+}
+
+pub fn uninstall(bin: str) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } {
+    begin(bin)?
+    let changes: Vec<Change> = []
+    for name in [MOD, ASIDE, BRIDGE] { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
+    step_out(bin, mut changes)?
+    drop_old_proxy(bin, mut changes)?
+    for name in PROOF { changes.push(Change { path: in_game(bin, name), next: .Gone }) }
+    if list_change(bin, "") is .Some(c) { changes.push(c) }
+    change(bin, changes, || true)?
+}
+
+pub fn writable(bin: str) -> bool needs { std.sys.Fs } {
+    if !hse.files.is_dir(bin) { return false }
+    let probe: str = hse.files.join(bin, ".hse_write_test")
+    let ok: bool = try {
+        std.sys.Fs.write(probe, std.slice.to_vec(std.bytes.of_str("ok")))?
+        true
+    } catch { std.sys.IoError { .. } => false }
+    hse.files.remove(probe)
+    ok
+}

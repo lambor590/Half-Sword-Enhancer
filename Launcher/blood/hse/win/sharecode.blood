@@ -1,0 +1,53 @@
+/// As the mod's `ShareCode.cpp` has it: `HSE1-W-…`, then in base64 how it is stored, its size and the preset.
+namespace hse.sharecode
+
+pub shareable extern service Rtl {
+    fn RtlGetCompressionWorkSpaceSize(format: u16, mut whole: u32, mut piece: u32) -> i32 = "RtlGetCompressionWorkSpaceSize"
+    fn RtlCompressBuffer(format: u16, @ptr plain: [u8], size: u32, @ptr mut packed: [u8], cap: u32, chunk: u32, mut got: u32, @ptr mut room: [u8]) -> i32 = "RtlCompressBuffer"
+    fn RtlDecompressBuffer(format: u16, @ptr mut plain: [u8], cap: u32, @ptr packed: [u8], size: u32, mut got: u32) -> i32 = "RtlDecompressBuffer"
+}
+
+const LZNT1: u16 = 0x0002
+const HARDEST: u16 = 0x0102
+const LARGEST: u64 = 8 * 1024 * 1024
+
+pub fn encode(letter: str, preset: str) -> str needs { Rtl } {
+    let plain: Vec<u8> = std.slice.to_vec(std.bytes.of_str(preset))
+    let (whole, piece, got): (u32, u32, u32) = (0, 0, 0)
+    let packed: Vec<u8> = std.Vec.zeroed_u8(plain.len() + 64)
+    let cap: u32 = packed.len().to_u32()
+    if Rtl.RtlGetCompressionWorkSpaceSize(HARDEST, mut whole, mut piece) >= 0 {
+        let room: Vec<u8> = std.Vec.zeroed_u8(whole.to_u64())
+        if Rtl.RtlCompressBuffer(HARDEST, plain, plain.len().to_u32(), mut packed, cap, 4096, mut got, mut room) != 0 { got = 0 }
+    }
+    let smaller: bool = got > 0 && got.to_u64() < plain.len()
+    let out: Vec<u8> = [if smaller { 1u8 } else { 0u8 }]
+    for i in 0..4 { out.push((plain.len() >> (8 * i)).to_u8()) }
+    out.push_bytes(if smaller { packed[0..got.to_u64()] } else { plain[0..plain.len()] })
+    "HSE1-$letter-${std.enc.base64_str(out, .UrlNoPad)}"
+}
+
+fn garbled(what: str) -> hse.Trouble { hse.Trouble { why: .BadCode, text: "ShareCode: $what" } }
+
+pub fn decode(code: str) -> (str, str) needs { Rtl } fails { hse.Trouble } {
+    let c: str = ""
+    for piece in std.text.split_whitespace(code) { c.push(piece) }
+    if c.len() < 7 || !c.starts_with("HSE1-") || c.byte(6) != '-' { fail garbled("wrong start") }
+    let first: str = c[5..6].clone()
+    let letter: str = first.ascii_upper_str()
+    if letter != "W" && letter != "A" { fail garbled("wrong start") }
+    let b: Vec<u8> = try { std.enc.base64_decode_vec(std.bytes.of_str(c[7..c.len()]), .UrlNoPad)? } catch { std.Malformed { .. } => fail garbled("bad base64") }
+    if b.len() < 5 { fail garbled("cut short") }
+    let size: u64 = 0
+    for i in 0..4 { size = size | (b[1 + i].to_u64() << (8 * i)) }
+    if size == 0 || size > LARGEST { fail garbled("$size bytes") }
+    let plain: Vec<u8> = std.slice.to_vec(b[5..b.len()])
+    if b[0] == 1 {
+        let packed: Vec<u8> = plain
+        plain = std.Vec.zeroed_u8(size)
+        let got: u32 = 0
+        if packed.len() == 0 || Rtl.RtlDecompressBuffer(LZNT1, mut plain, size.to_u32(), packed, packed.len().to_u32(), mut got) != 0 || got.to_u64() != size { fail garbled("broken") }
+    } else if b[0] != 0 || plain.len() != size { fail garbled("broken") }
+    let text: str = try { std.text.from_utf8(plain)? } catch { std.Malformed { .. } => fail garbled("not text") }
+    (letter, text)
+}

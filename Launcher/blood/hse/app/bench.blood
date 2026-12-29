@@ -1,0 +1,430 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Field { Code, Filter, Rename, Profile, Backup, Feature, Palette, Help, Value, Bout }
+pub const FIELDS: [Field; 10] = [Field.Code, Field.Filter, Field.Rename, Field.Profile, Field.Backup, Field.Feature, Field.Palette, Field.Help, Field.Value, Field.Bout]
+pub fn Field.at(f: Field) -> u64 { match f { .Code => 0, .Filter => 1, .Rename => 2, .Profile => 3, .Backup => 4, .Feature => 5, .Palette => 6, .Help => 7, .Value => 8, .Bout => 9 } }
+pub fn Field.key(f: Field) -> str {
+    match f {
+        .Code => "armory-sharecode-input"
+        .Filter => "armory-search-input"
+        .Rename => "armory-rename-input"
+        .Profile => "profile-name-input"
+        .Backup => "backup-label-input"
+        .Feature => "features-search-input"
+        .Palette => "palette-input"
+        .Help => "shortcuts-search-input"
+        .Value => "knob-value-input"
+        .Bout => "fight-name-input"
+    }
+}
+fn Field.of(key: str) -> Option<Field> {
+    for f in FIELDS { if f.key() == key { return .Some(f) } }
+    .None
+}
+
+@derive(Eq)
+pub enum Then { Presets, Packs, Export { presets: Vec<Preset> } }
+
+@derive(Copy, Eq)
+pub enum Shelf { Data, Presets, Overrides, Saves }
+
+@derive(Eq)
+pub enum Wanted { Auto, Nothing, Texture { target: str, path: str, pack: str } }
+
+@derive(Eq)
+pub enum Stage { Empty, One { texture: Texture }, Two { target: str, packs: Vec<u64>, loser: u64 } }
+
+pub fn State.text(s: State, f: Field) -> str { s.texts[f.at()].clone() }
+
+fn State.put(mut s: State, f: Field, text: str) {
+    s.texts[f.at()] = text.clone()
+    match f {
+        .Filter => { s.ask = .None; s.preset = "" }
+        .Palette => s.pointed = 0
+        .Profile => { if s.ask is .Some(.OverwriteProfile) { s.ask = .None } }
+        .Feature => s.choose_feature("")
+        _ => {}
+    }
+}
+
+pub fn State.shown_presets(s: State) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let .Some(all) = s.presets else { return out }
+    let words: str = s.texts[Field.Filter.at()].trim().clone()
+    for i in 0..all.len() {
+        if s.kind is .Some(k) && k != all[i].kind { continue }
+        if words.len() == 0 || hse.text.has_fold(all[i].name, words) || hse.text.has_fold(all[i].detail, words) || hse.text.has_fold(all[i].inside, words) { out.push(i) }
+    }
+    out
+}
+
+pub fn State.chosen(s: State, shown: [u64]) -> u64 {
+    if s.presets is .Some(all) { for i in 0..shown.len() { if all[shown[i]].path == s.preset { return i } } }
+    0
+}
+
+fn State.chosen_preset(s: State) -> Option<Preset> {
+    let shown: Vec<u64> = s.shown_presets()
+    if shown.len() == 0 { return .None }
+    if s.presets is .Some(all) { .Some(all[shown[s.chosen(shown)]].clone()) } else { .None }
+}
+
+fn State.choose(mut s: State, path: str) {
+    s.preset = path.clone()
+    let kind: Option<Kind> = .None
+    if s.presets is .Some(all) { for p in all { if p.path == path { kind = .Some(p.kind) } } }
+    if kind is .None { return }
+    if s.kind is .Some(_) { s.kind = kind }
+    let shown: Vec<u64> = s.shown_presets()
+    let there: bool = false
+    if s.presets is .Some(all) { for i in shown { if all[i].path == path { there = true } } }
+    if !there { s.texts[Field.Filter.at()] = "" }
+}
+
+pub fn share_code(raw: str) -> Option<str> {
+    let c: str = raw.trim().clone()
+    if is_link(c) {
+        if hse.text.cut(c, "?") is .Some((_, query)) {
+            for pair in std.text.split(query, "&") { if hse.text.cut(pair, "=") is .Some((k, v)) && k.eq_ignore_ascii_case("code") { c = v.trim().clone(); break } }
+        } else if hse.text.rfind(c, "/") is .Some(at) { c = c[at + 1..].trim().clone() }
+    }
+    c = c.trim_matches("\"'<>").clone()
+    for start in ["HSE1-W-", "HSE1-A-"] { if hse.text.after_fold(c, start) is .Some(rest) { return .Some("$start$rest") } }
+    .None
+}
+
+fn State.import_code(mut s: State, raw: str, mut fx: Fx) {
+    if raw.trim().len() == 0 {
+        s.say(.Warning, "Paste a ShareCode first", "")
+        return
+    }
+    s.do_errand(.ImportCode { code: share_code(raw) ?? raw.trim().clone() }, mut fx)
+}
+
+fn State.pasted(mut s: State, text: str, now: bool, mut fx: Fx) {
+    if text.len() == 0 { s.say(.Warning, "The clipboard is empty", ""); return }
+    if now { s.import_code(text, mut fx); return }
+    s.put(.Code, text)
+    fx.focus = .Some((Field.Code.key(), true))
+}
+
+const BUNDLE: (str, str) = ("ZIP Archive", "zip")
+
+fn State.export(mut s: State, move presets: Vec<Preset>, mut fx: Fx) {
+    if presets.len() == 0 { s.say(.Info, "Nothing to export", ""); return }
+    let one: bool = presets.len() == 1
+    let name: str = if one { hse.files.tidy(presets[0].name, "hse-preset") } else { "hse-presets" }
+    let ask: Picking = Picking { kind: .Save, title: if one { "Export ${presets[0].name}" } else { "Export presets" }, name: "$name.zip", what: BUNDLE.0, ext: BUNDLE.1 }
+    fx.jobs.push(.PickFile { ask, then: .Export { presets } })
+}
+
+fn State.export_shown(mut s: State, mut fx: Fx) {
+    let out: Vec<Preset> = []
+    if s.presets is .Some(all) { for i in s.shown_presets() { out.push(all[i].clone()) } }
+    s.export(out, mut fx)
+}
+
+fn State.picked(mut s: State, then: Then, path: str, mut fx: Fx) {
+    s.do_errand(match then { .Presets => .ImportPresets { from: [path.clone()] }, .Packs => .AddPacks { from: [path.clone()] }, .Export { presets } => .ExportPresets { presets: presets.clone(), to: path.clone() } }, mut fx)
+}
+
+fn State.dropped(mut s: State, move files: Vec<str>, mut fx: Fx) {
+    s.dropping = false
+    if files.len() == 0 || s.modal is .Some(_) { return }
+    match s.tab {
+        .Armory => s.do_errand(.ImportPresets { from: files }, mut fx)
+        .Textures => s.do_errand(.AddPacks { from: files }, mut fx)
+        _ => {}
+    }
+}
+
+fn State.rename(mut s: State, x: Preset, mut fx: Fx) {
+    let name: str = s.text(.Rename).trim().clone()
+    if name.len() == 0 {
+        s.say(.Warning, "Enter a name", "")
+        fx.focus = .Some((Field.Rename.key(), true))
+        return
+    }
+    if name == x.name { s.stop_asking(mut fx); return }
+    s.do_errand(.Rename { preset: x.clone(), name }, mut fx)
+}
+
+fn State.save_profile(mut s: State, mut fx: Fx) {
+    let name: str = s.text(.Profile).trim().clone()
+    if name.len() == 0 {
+        s.say(.Warning, "Enter a name", "")
+        return
+    }
+    s.do_errand(.SaveProfile { name }, mut fx)
+}
+
+pub fn State.profile_named(s: State, name: str) -> bool {
+    if s.kit is .Some(k) { for p in k.profiles { if p.name.eq_ignore_ascii_case(name.trim()) { return true } } }
+    false
+}
+
+fn State.use_profile(mut s: State, x: Profile, mut fx: Fx) {
+    s.do_errand(.UseProfile { profile: x.clone() }, mut fx)
+    fx.focus = .Some(("cfg-restore-bak", true))
+}
+
+fn State.after_profile(s: State, name: str) -> str {
+    if s.fight is .None && s.kit is .Some(k) {
+        let near: str = ""
+        let past: bool = false
+        for p in k.profiles {
+            if p.name == name { past = true; continue }
+            if p.name == k.applied { continue }
+            if !past || near.len() == 0 { near = p.name.clone() }
+            if past { near = p.name.clone(); break }
+        }
+        if near.len() > 0 { return "cfg-apply-$near" }
+    }
+    Field.Profile.key()
+}
+
+fn State.after_backup(s: State, path: str) -> str {
+    if s.kit is .Some(k) {
+        for i in 0..k.backups.len() {
+            if k.backups[i].path != path || k.backups.len() < 2 { continue }
+            if s.fight is .Some(_) { return Field.Backup.key() }
+            return Ask.Restore { backup: k.backups[if i + 1 < k.backups.len() { i + 1 } else { i - 1 }].clone() }.key()
+        }
+    }
+    "save-backup-now"
+}
+
+fn State.swap(mut s: State, mut fx: Fx) {
+    let Stage.Two { target, packs, loser } = s.stage() else { return }
+    let .Some(w) = s.packs else { return }
+    let id: str = w.packs[loser].id.clone()
+    s.wanted = .Texture { target, path: "", pack: w.packs[packs[0]].id.clone() }
+    s.do_errand(.MovePack { id, to: packs[0] }, mut fx)
+}
+
+pub fn State.stage(s: State) -> Stage {
+    let .Some(w) = s.packs else { return .Empty }
+    if s.wanted is .Nothing { return .Empty }
+    if s.wanted is .Texture { target, path, pack } {
+        for c in w.clashes {
+            if c.target != target { continue }
+            let loser: u64 = c.packs[1]
+            for i in 1..c.packs.len() { if w.packs[c.packs[i]].id == pack { loser = c.packs[i] } }
+            return .Two { target: target.clone(), packs: c.packs.clone(), loser }
+        }
+        for p in w.packs { for f in p.files { if f.path == path { return .One { texture: f.clone() } } } }
+    }
+    if w.clashes.len() == 0 { return .Empty }
+    .Two { target: w.clashes[0].target.clone(), packs: w.clashes[0].packs.clone(), loser: w.clashes[0].packs[1] }
+}
+
+fn State.dress_stage(mut s: State, mut fx: Fx) {
+    let want: [str; 4] = [s.drawn[0].clone(), "", "", ""]
+    if s.tab == .Textures && s.shown {
+        match s.stage() {
+            .Two { target, packs, loser } => {
+                if s.packs is .Some(w) {
+                    for f in w.packs[packs[0]].files { if f.target == target { want[Slot.Winner.at()] = f.path.clone() } }
+                    for f in w.packs[loser].files { if f.target == target { want[Slot.Loser.at()] = f.path.clone() } }
+                }
+            }
+            .One { texture } => want[Slot.Shown.at()] = texture.path
+            .Empty => {}
+        }
+    }
+    for slot in [Slot.Winner, Slot.Loser, Slot.Shown] {
+        let i: u64 = slot.at()
+        if want[i] == s.drawn[i] { continue }
+        s.drawn[i] = want[i].clone()
+        s.pictures[i] = .None
+        s.drawing[i] = want[i].len() > 0
+        if s.drawing[i] { fx.jobs.push(.Draw { slot, path: want[i].clone() }) }
+    }
+}
+
+fn State.drew(mut s: State, slot: Slot, path: str, move picture: Option<Picture>) {
+    if s.drawn[slot.at()] != path { return }
+    s.drawing[slot.at()] = false
+    s.show(slot, picture)
+}
+
+fn State.stock(mut s: State, mut fx: Fx) {
+    let presets: bool = (s.tab == .Armory || s.tab == .Fight) && !s.stocked[0]
+    let packs: bool = s.tab == .Textures && !s.stocked[1]
+    let kit: bool = (s.tab == .Saves || s.tab == .Features && s.profiling || s.modal is .Some(.Palette)) && !s.stocked[2]
+    if presets || packs || kit {
+        s.stocked = [s.stocked[0] || presets, s.stocked[1] || packs, s.stocked[2] || kit, s.stocked[3]]
+        s.do_errand(.Scan { presets, packs, kit }, mut fx)
+    }
+    if (s.tab == .Doctor || s.tab == .Settings) && !s.stocked[3] && !s.searching {
+        s.stocked[3] = true
+        s.do_errand(.Examine { copy: false, zip: false, told: false }, mut fx)
+    }
+    s.list_features(mut fx)
+    s.find_rings(mut fx)
+    s.open_draft(mut fx)
+    s.dress_stage(mut fx)
+}
+
+fn State.restock(mut s: State, mut fx: Fx) {
+    if s.stocked[0] || s.stocked[1] || s.stocked[2] { s.do_errand(.Scan { presets: s.stocked[0], packs: s.stocked[1], kit: s.stocked[2] }, mut fx) }
+    if s.stocked[3] { s.do_errand(.Examine { copy: false, zip: false, told: false }, mut fx) }
+}
+
+fn State.choose_pack(mut s: State, id: str) {
+    if s.pack == id { return }
+    s.pack = id.clone()
+    s.unrolled = false
+    if s.ask is .Some(.DropPack { .. }) { s.ask = .None }
+}
+
+pub fn State.chosen_pack(s: State) -> u64 { s.pack_at(s.pack) }
+
+fn State.pack_at(s: State, id: str) -> u64 {
+    if s.packs is .Some(w) { for i in 0..w.packs.len() { if w.packs[i].id == id { return i } } }
+    0
+}
+
+fn State.lift_pack(mut s: State, id: str, up: bool, row: bool, mut fx: Fx) {
+    let .Some(w) = s.packs else { return }
+    let n: u64 = w.packs.len()
+    for i in 0..n {
+        if w.packs[i].id != id || (if up { i == 0 } else { i + 1 == n }) { continue }
+        let to: u64 = if up { i - 1 } else { i + 1 }
+        let still: bool = if up { to > 0 } else { to + 1 < n }
+        s.do_errand(.MovePack { id: id.clone(), to }, mut fx)
+        s.pack = id.clone()
+        fx.focus = .Some((if row { "pack-select-$id" } else if up == still { "pack-up-$id" } else { "pack-down-$id" }, true))
+        return
+    }
+}
+
+fn State.next_loser(mut s: State) {
+    let .Two { target, packs, loser } = s.stage() else { return }
+    let .Some(w) = s.packs else { return }
+    for i in 1..packs.len() {
+        if packs[i] != loser { continue }
+        let next: u64 = if i + 1 < packs.len() { packs[i + 1] } else { packs[1] }
+        s.wanted = .Texture { target, path: "", pack: w.packs[next].id.clone() }
+        return
+    }
+}
+
+fn State.shelf(s: State, x: Shelf) -> str {
+    match x {
+        .Data => s.paths.root.clone()
+        .Presets => if s.kind is .Some(k) { s.paths.presets(k.folder()) } else { hse.files.parent(s.paths.presets("x")) }
+        .Overrides => s.paths.active_textures()
+        .Saves => s.paths.saves()
+    }
+}
+
+fn State.do_errand(mut s: State, move e: Errand, mut fx: Fx) {
+    let closed: bool = match e { .UseProfile { .. } | .GoBack | .ResetBinds | .Restore { .. } | .Amend { .. } => true, .Undo { it } => it is .Binds { .. }, _ => false }
+    if closed && !s.can_change() { return }
+    // What a newer change makes wrong must not come back.
+    match e {
+        .DropPack { .. } => s.undo = .None
+        .Undo { .. } => { s.undo = .None; s.toast = .None }
+        .TurnPacks { on, all, .. } => { if on && all && s.undo is .Some((.Packs { .. }, _)) { s.undo = .None } }
+        _ => {}
+    }
+    let live: bool = if s.fight is .Some(f) { f.live is .Some(_) } else { false }
+    fx.jobs.push(.Shop { what: e, live, case: hse.doctor.Case { edition: s.settings.edition, channel: s.settings.channel, game: s.game(), links: s.links, presets: 0, packs: 0 } })
+}
+
+fn State.undo_last(mut s: State, mut fx: Fx) { if s.undo.clone() is .Some((it, _)) { s.do_errand(.Undo { it }, mut fx) } }
+
+fn State.shopped(mut s: State, move h: Haul, mut fx: Fx) {
+    let (was, seen): (u64, u64) = (if s.presets is .Some(all) { all.len() } else { 0 }, s.shown_presets().len())
+    if h.presets is .Some(x) {
+        s.presets = .Some(x.clone())
+        s.known = h.known.clone()
+        s.opening = ""
+        if h.pick.len() == 0 && s.stocked[0] && x.len() > was && s.shown_presets().len() == seen {
+            s.kind = .None
+            s.texts[Field.Filter.at()] = ""
+        }
+    }
+    if h.packs is .Some(x) { s.packs = .Some(x.clone()) }
+    if h.kit is .Some(x) { s.kit = .Some(x.clone()); s.check_amends(); s.reread_features() }
+    if h.report is .Some(x) { s.report = .Some(x.clone()) }
+    if h.pick.len() > 0 {
+        s.choose(h.pick)
+        fx.reveal = "preset-row-${s.chosen(s.shown_presets())}"
+    }
+    if h.done is .Some(f) {
+        s.texts[f.at()] = ""
+        if f == .Rename && s.ask is .Some(.Rename { .. }) { s.stop_asking(mut fx) }
+    }
+    if h.copy.len() > 0 { fx.copy = h.copy.clone() }
+    if h.undo is .Some(it) { s.undo = .Some((it.clone(), s.now + 60.0)) }
+    if h.worn is .Some(again) && s.fight is .Some(_) {
+        let how: str = if again && s.live() { "Restart Half Sword or press Reload in game to apply it" } else { "Restart Half Sword to apply it" }
+        if h.title.len() == 0 { h.title = how; h.tone = .Info } else { h.detail = "${h.detail}${if h.detail.len() > 0 { " " } else { "" }}$how." }
+    }
+    if h.title.len() > 0 { s.post(h.tone, h.title, h.detail, if h.offer is .Some(_) { h.offer } else if h.undo is .Some(_) && h.tone != .Danger { .Some(.Undo) } else { .None }) }
+}
+
+fn State.stop_asking(mut s: State, mut fx: Fx) {
+    if s.ask is .Some(a) { fx.focus = .Some((a.key(), true)) }
+    s.ask = .None
+}
+
+fn State.start_asking(mut s: State, move a: Ask, mut fx: Fx) {
+    match a {
+        .Rename { preset } => {
+            s.texts[Field.Rename.at()] = preset.name.clone()
+            fx.focus = .Some((Field.Rename.key(), true))
+        }
+        .Rebind { .. } => fx.focus = .Some(("feature-key-cancel", true))
+        _ => fx.focus = .Some(("${a.key()}-cancel", true))
+    }
+    s.ask = .Some(a)
+}
+
+fn State.sure(mut s: State, a: Ask, mut fx: Fx) {
+    s.ask = .None
+    match a {
+        .CloseGameHome | .CloseGameDoctor => s.end_game(mut fx)
+        .Uninstall => {
+            if s.idle() && s.can_change() {
+                s.chore(.Uninstall, mut fx)
+                fx.focus = .Some((if s.settings.channel == .ClosedTest && !s.closed_test_open() { "play-button" } else { "version-install" }, true))
+            }
+        }
+        .SignOut => s.sign_out(mut fx)
+        .OldKept { package, .. } => { s.install_kept(package, mut fx); fx.focus = .Some(("versions-refresh", true)) }
+        .OldRelease { release, .. } => { s.install_release(release, mut fx); fx.focus = .Some(("versions-refresh", true)) }
+        .DeletePreset { preset } => {
+            let shown: Vec<u64> = s.shown_presets()
+            let at: u64 = s.chosen(shown)
+            if s.presets is .Some(all) {
+                if shown.len() > 1 {
+                    let next: u64 = if at + 1 < shown.len() { at + 1 } else { at - 1 }
+                    s.preset = all[shown[next]].path.clone()
+                    fx.focus = .Some(("preset-row-${std.num.min(at, shown.len() - 2)}", true))
+                } else { fx.focus = .Some((if all.len() > 1 { "armory-empty-clear" } else { "armory-import-zip" }, true)) }
+            }
+            s.do_errand(.Delete { path: preset.path.clone(), name: preset.name.clone(), what: .Preset }, mut fx)
+        }
+        .DropPack { id } => {
+            s.do_errand(.DropPack { id: id.clone() }, mut fx)
+            let next: str = if s.packs is .Some(w) && w.packs.len() > 1 {
+                let at: u64 = s.pack_at(id)
+                w.packs[if at + 1 < w.packs.len() { at + 1 } else { at - 1 }].id.clone()
+            } else { "" }
+            fx.focus = .Some((if next.len() > 0 { "pack-select-$next" } else { "tex-import-zip" }, true))
+            s.pack = next
+        }
+        .OverwriteProfile => { s.save_profile(mut fx); fx.focus = .Some((Field.Profile.key(), true)) }
+        .DeleteProfile { profile } => { s.do_errand(.Delete { path: profile.path.clone(), name: profile.name.clone(), what: .Profile }, mut fx); fx.focus = .Some((s.after_profile(profile.name), true)) }
+        .Restore { backup } => { s.do_errand(.Restore { backup: backup.clone() }, mut fx); fx.focus = .Some((a.key(), true)) }
+        .DeleteBackup { backup } => { s.do_errand(.Delete { path: backup.path.clone(), name: backup.label.clone(), what: .Backup }, mut fx); fx.focus = .Some((s.after_backup(backup.path), true)) }
+        .Unbind { feature } => { s.bind(feature, 0, mut fx); fx.focus = .Some(("feature-key", true)) }
+        .ResetBinds => { s.do_errand(.ResetBinds, mut fx); fx.focus = .Some((Field.Feature.key(), true)) }
+        .Rename { preset } => { s.ask = .Some(a.clone()); s.rename(preset, mut fx) }
+        .Rebind { .. } => {}
+    }
+}

@@ -1,0 +1,171 @@
+namespace hse
+
+@derive(Copy, Eq)
+pub enum Sort { State, Command, Options, Key }
+
+@derive(Copy, Eq)
+pub enum Grain { Switch, Whole, Real }
+
+/// One option of a feature. Without `most` over `least` it has no limits.
+@derive(Eq)
+pub struct Knob {
+    pub section: str, pub id: str, pub name: str, pub tip: str = "", pub grain: Grain, pub value: f64, pub least: f64 = 0.0, pub most: f64 = 0.0, pub choices: Vec<(str, f64)> = []
+    /// It may be left as the game has it, and is while its value is `UNSET`.
+    pub loose: bool = false
+}
+
+/// More than any value that can be typed.
+pub const UNSET: f64 = -1000000000001.0
+
+@derive(Eq)
+pub struct Feature {
+    pub tab: str = "", pub section: str = "", pub group: str = "", pub id: str, pub name: str, pub tip: str = "", pub sort: Sort
+    pub why: str = "", pub key_field: str = "key", pub key: u8 = 0, pub on: bool = false
+    /// The game remembers whether it is on.
+    pub kept: bool = true
+    pub ready: bool = true
+    pub danger: bool = false
+    pub knobs: Vec<Knob> = []
+}
+
+/// Whichever the mod has for the feature.
+pub const USUAL_KEY: u8 = 255
+
+/// The key it is known to have, if any.
+pub fn Feature.known_key(f: Feature) -> str { if f.key == 0 || f.key == USUAL_KEY { "" } else { key_name(f.key) } }
+
+/// A change of one value, for the running mod or its settings file.
+@derive(Eq)
+pub struct Tune { pub section: str, pub field: str, pub grain: Grain, pub value: f64 }
+
+pub fn Feature.at(f: Feature) -> str { "${f.id}/${f.key_field}/${f.name}" }
+
+fn read_knob(k: std.json.Cursor) -> Knob fails { std.json.Bad } {
+    let grain: Grain = match k.str_or("type", "")? { "bool" => .Switch, "int" => .Whole, _ => .Real }
+    let x: Knob = Knob { section: k.str_or("section", "")?, id: k.str_or("id", "")?, name: k.str_or("name", "")?, tip: k.str_or("tip", "")?, grain, value: k.f64_or("value", 0.0)?, least: k.f64_or("min", 0.0)?, most: k.f64_or("max", 0.0)? }
+    let choices: std.json.Cursor = k.field("choices")?
+    while choices.next_elem()? is .Some(o) { x.choices.push((o.str_or("name", "")?, o.f64_or("value", 0.0)?)) }
+    x
+}
+
+pub fn read_features(json: [u8]) -> Vec<Feature> fails { Trouble, std.json.Bad } {
+    let all: std.json.Cursor = hse.game.result(json)?.field("features")?
+    let out: Vec<Feature> = []
+    while all.next_elem()? is .Some(c) {
+        let sort: Sort = match c.str_or("kind", "")? { "state" => .State, "command" => .Command, "options" => .Options, "key" => .Key, _ => continue }
+        let f: Feature = Feature { id: c.str_or("id", "")?, name: c.str_or("name", "")?, sort, tab: c.str_or("tab", "")?, section: c.str_or("section", "")?, group: c.str_or("group", "")?, tip: c.str_or("tip", "")?, why: c.str_or("why", "")?, key_field: c.str_or("key_field", "key")?, key: key_code(c.i64_or("key", 0)?), on: c.bool_or("on", false)?, kept: c.bool_or("kept", true)?, ready: c.bool_or("ready", true)?, danger: c.bool_or("danger", false)? }
+        let knobs: std.json.Cursor = c.field("params")?
+        while knobs.next_elem()? is .Some(k) {
+            f.knobs.push(read_knob(k)?)
+        }
+        out.push(f)
+    }
+    out
+}
+
+/// What the settings file says of `all`, which the mod listed when it last ran.
+fn as_kept(mut all: Vec<Feature>, config: str) {
+    let lines: Vec<(str, str, str)> = []
+    let section: str = ""
+    for raw in std.text.lines(config) {
+        let line: str = raw.trim()
+        if opens(line) is .Some(name) { section = name } else if !line.starts_with(";") && !line.starts_with("#") && hse.text.cut(line, "=") is .Some((k, v)) { lines.push((section.clone(), k.trim().clone(), v.trim().clone())) }
+    }
+    for i in 0..all.len() {
+        all[i].ready = true
+        all[i].why = ""
+        if !all[i].kept { all[i].on = false }
+        for (at, key, value) in lines {
+            let ours: bool = all[i].id.len() > 0 && at.eq_ignore_ascii_case(all[i].id)
+            if ours && key.eq_ignore_ascii_case(all[i].key_field) { all[i].key = if numeral(value) is .Some(n) { key_code(n.to_i64()) } else { USUAL_KEY } }
+            let Option.Some(x) = numeral(value) else { continue }
+            if ours && all[i].kept && all[i].sort == .State && key.eq_ignore_ascii_case("enabled") { all[i].on = x != 0.0 }
+            for k in 0..all[i].knobs.len() { if at.eq_ignore_ascii_case(all[i].knobs[k].section) && key.eq_ignore_ascii_case(all[i].knobs[k].id) { all[i].knobs[k].value = x } }
+        }
+    }
+}
+
+fn numeral(text: str) -> Option<f64> {
+    match text.ascii_lower_str() { "true" | "yes" | "on" => return .Some(1.0), "false" | "no" | "off" => return .Some(0.0), _ => {} }
+    let x: f64 = try { std.num.parse_f64(text)? } catch { _ => return .None }
+    if x.abs() < 1000000000000.0 { .Some(x) } else { .None }
+}
+
+/// The features while the game is closed, as it last listed them.
+pub fn Paths.features(p: Paths) -> Vec<Feature> needs { std.sys.Fs } {
+    let .Some(json) = hse.files.read(p.listed_features()) else { return [] }
+    let all: Vec<Feature> = try { read_features(json)? } catch { Trouble { .. } => [], std.json.Bad { .. } => [] }
+    as_kept(mut all, hse.files.read_text(p.mod_config()) ?? "")
+    all
+}
+
+pub fn Tune.text(t: Tune) -> str { match t.grain { .Switch => if t.value != 0.0 { "true" } else { "false" }, .Whole => "${t.value.round().to_i64()}", .Real => decimal(t.value, 6) } }
+
+pub fn Paths.tune(p: Paths, t: Tune) needs { std.sys.Fs } fails { Trouble } {
+    let to: str = with_value(hse.files.read_text(p.mod_config()) ?? "", t.section, t.field, t.text())
+    try { hse.files.save(p.mod_config(), std.bytes.of_str(to))? } catch { e => fail Trouble.of(e) }
+}
+
+pub fn decimal(x: f64, places: u64) -> str {
+    let by: f64 = 1.0
+    for _ in 0..places { by = by * 10.0 }
+    let n: u64 = (x.abs() * by).round().to_u64()
+    let one: u64 = by.to_u64()
+    let sign: str = if x < 0.0 && n > 0 { "-" } else { "" }
+    if places == 0 { return "$sign$n" }
+    let rest: str = "${n % one}"
+    while rest.len() < places { rest = "0$rest" }
+    "$sign${n / one}.$rest"
+}
+
+/// As people write it: at most two places, and none that are zero.
+pub fn plain(x: f64) -> str {
+    let t: str = decimal(x, 2)
+    while t.ends_with("0") { t = t[0..t.len() - 1].clone() }
+    if t.ends_with(".") { t[0..t.len() - 1].clone() } else { t }
+}
+
+pub fn Knob.limited(k: Knob) -> bool { k.most > k.least }
+/// Large next to small: each step of its slider multiplies.
+fn Knob.steep(k: Knob) -> bool { k.least > 0.0 && k.most / k.least >= 20.0 }
+
+pub fn Knob.part(k: Knob) -> f32 {
+    if !k.limited() { return 0.0 }
+    let x: f64 = k.value.max(k.least).min(k.most)
+    (if k.steep() { (x / k.least).log2() / (k.most / k.least).log2() } else { (x - k.least) / (k.most - k.least) }).to_f32()
+}
+
+pub fn Knob.along(k: Knob, part: f32) -> f64 {
+    let t: f64 = part.max(0.0).min(1.0).to_f64()
+    let x: f64 = if k.steep() { k.least * (k.most / k.least).pow(t) } else { k.least + (k.most - k.least) * t }
+    if t <= 0.0 { return k.least }
+    if t >= 1.0 { return k.most }
+    k.fit((x / k.step(x)).round() * k.step(x))
+}
+
+pub fn Knob.step(k: Knob, x: f64) -> f64 {
+    let size: f64 = (if k.steep() || !k.limited() { x.abs().max(1.0) * 5.0 } else { k.most - k.least }) / 200.0
+    let least: f64 = if k.grain == .Whole { 1.0 } else { 0.01 }
+    for s in [0.01f64, 0.05, 0.1, 0.5, 1.0, 5.0, 10.0, 50.0] { if s >= least && s >= size * 0.99 { return s } }
+    100.0
+}
+
+pub fn Knob.fit(k: Knob, x: f64) -> f64 {
+    let y: f64 = if k.grain == .Whole { x.round() } else { x }
+    if k.limited() { y.max(k.least).min(k.most) } else { y }
+}
+
+pub fn Knob.says(k: Knob) -> str {
+    if k.value == UNSET { return "Default" }
+    for (name, value) in k.choices { if (value - k.value).abs() < 0.001 { return name.clone() } }
+    plain(k.value)
+}
+
+pub fn Knob.tune(k: Knob, value: f64) -> Tune { Tune { section: k.section.clone(), field: k.id.clone(), grain: k.grain, value } }
+
+/// Which others `f` shares its key with.
+pub fn rivals(all: [Feature], f: Feature) -> str {
+    let out: Vec<str> = []
+    if f.known_key().len() > 0 { for o in all { if o.key == f.key && o.at() != f.at() { out.push(o.name.clone()) } } }
+    std.text.join(out, ", ")
+}

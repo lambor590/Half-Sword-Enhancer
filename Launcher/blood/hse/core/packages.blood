@@ -1,0 +1,161 @@
+namespace hse
+
+pub const MOD: str = "HSEnhancer.dll"
+pub const PROXY: str = "winmm.dll"
+pub const BRIDGE: str = "main.dll"
+const PARTS: [str; 3] = [MOD, PROXY, BRIDGE]
+const MANIFEST: str = "package.ini"
+const KEPT: u64 = 10
+const MAX_PART: u64 = 134_217_728
+
+@derive(Eq)
+pub struct Package {
+    pub channel: Channel
+    pub version: Version
+    pub build: str
+    pub sequence: u64
+    pub dir: str
+    sums: [str; 3]
+}
+
+pub fn ini(text: str) -> Vec<(str, str, str)> {
+    let out: Vec<(str, str, str)> = []
+    let section: str = ""
+    for raw in std.text.lines(text) {
+        let line: str = raw.trim()
+        if line.starts_with("#") || line.starts_with(";") { continue }
+        if line.starts_with("[") && line.ends_with("]") {
+            let name: str = line[1..line.len() - 1].clone()
+            section = name.trim().ascii_lower_str()
+        } else if hse.text.cut(line, "=") is .Some((key, value)) {
+            out.push((section.clone(), key.trim().ascii_lower_str(), value.trim()))
+        }
+    }
+    out
+}
+
+fn safe_name(s: str) -> bool {
+    for b in std.bytes.of_str(s) { if !(std.text.is_ascii_alnum(b) || b == '.' || b == '_' || b == '-') { return false } }
+    s.len() > 0 && s.len() <= 64
+}
+
+fn Package.parse(text: str, dir: str) -> Option<Package> {
+    let (format, sequence): (u64, u64) = (0, 0)
+    let channel: Option<Channel> = .None
+    let version: Option<Version> = .None
+    let build: str = ""
+    let sums: [str; 3] = ["", "", ""]
+    for (section, key, value) in ini(text) {
+        if section == "package" {
+            match key {
+                "format" => { format = hse.text.number(value) ?? 0 }
+                "sequence" => { sequence = hse.text.number(value) ?? 0 }
+                "channel" => { channel = if value.eq_ignore_ascii_case("release") { .Some(.Stable) } else if value.eq_ignore_ascii_case("experimental") { .Some(.Experimental) } else { .None } }
+                "version" => { version = Version.parse(value) }
+                "build" => { build = value.clone() }
+                _ => {}
+            }
+        }
+        if section == "files" { for i in 0..3 { if key.eq_ignore_ascii_case(PARTS[i]) { sums[i] = value.ascii_lower_str() } } }
+    }
+    let .Some(c) = channel else { return .None }
+    let .Some(v) = version else { return .None }
+    if format != 2 || sequence == 0 || !safe_name(build) { return .None }
+    for sum in sums { if sum.len() != 64 { return .None } }
+    .Some(Package { channel: c, version: v, build, sequence, dir: dir.clone(), sums })
+}
+
+pub fn Package.read(dir: str) -> Option<Package> needs { std.sys.Fs } {
+    if hse.files.read_text(hse.files.join(dir, MANIFEST)) is .Some(text) { Package.parse(text, dir) } else { .None }
+}
+
+pub fn sha256(bytes: [u8]) -> str { std.text.to_hex(std.slice.to_vec(std.crypto.sha256(bytes))) }
+
+pub fn Package.sound(p: Package) -> bool needs { std.sys.Fs } {
+    for i in 0..3 {
+        let .Some(bytes) = hse.files.read(hse.files.join(p.dir, PARTS[i])) else { return false }
+        if sha256(bytes) != p.sums[i] { return false }
+    }
+    true
+}
+
+/// Which of `all` is the one in `bin`. Two experimental builds can have the same version.
+pub fn package_in(bin: str, all: [Package]) -> Option<Package> needs { std.sys.Fs } {
+    let mod: str = hse.files.join(bin, MOD)
+    let .Some(there) = hse.files.stat(mod) else { return .None }
+    let sum: str = ""
+    for p in all {
+        let .Some(kept) = hse.files.stat(hse.files.join(p.dir, MOD)) else { continue }
+        if kept.len != there.len { continue }
+        if sum.len() == 0 { sum = sha256(hse.files.read(mod) ?? []) }
+        if p.sums[0] == sum { return .Some(p.clone()) }
+    }
+    .None
+}
+
+fn Package.whole(p: Package) -> bool needs { std.sys.Fs } {
+    for part in PARTS {
+        let .Some(s) = hse.files.stat(hse.files.join(p.dir, part)) else { return false }
+        if !(s.kind is .File) || s.len == 0 { return false }
+    }
+    true
+}
+
+fn Paths.kept(p: Paths, c: Channel) -> str { hse.files.join(p.packages(), c.folder()) }
+
+/// Their files are only seen to be there: ask `sound` before installing one.
+pub fn Paths.on_disk(p: Paths, c: Channel) -> Vec<Package> needs { std.sys.Fs } {
+    let out: Vec<Package> = []
+    for e in hse.files.list(p.kept(c)) {
+        if !(e.kind is .Dir) || e.name.starts_with(".") { continue }
+        if Package.read(hse.files.join(p.kept(c), e.name)) is .Some(pkg) { if pkg.channel == c && pkg.whole() { out.push(pkg) } }
+    }
+    out.sort_by(|a, b| b.sequence.cmp(a.sequence))
+    out
+}
+
+pub fn Paths.keep(p: Paths, zipped: hse.zip.Zip, channel: Channel, version: Option<Version>, build: str) -> Package needs { std.sys.Fs } fails { Trouble } {
+    let wrong: Trouble = Trouble { why: .Unverified, text: "The package does not match its manifest" }
+    let found: [Vec<u8>; 3] = [[], [], []]
+    let manifest: str = ""
+    for e in zipped.entries()? {
+        let part: u64 = 0
+        while part < 3 && !e.name.eq_ignore_ascii_case(PARTS[part]) { part += 1 }
+        if part == 3 && !e.name.eq_ignore_ascii_case(MANIFEST) { continue }
+        let data: Vec<u8> = zipped.read(e, MAX_PART)?
+        if part < 3 { found[part] = data } else { manifest = std.text.from_utf8_lossy(data) }
+    }
+    let .Some(pkg) = Package.parse(manifest, "") else { fail wrong }
+    if pkg.channel != channel || (build.len() > 0 && pkg.build != build) { fail wrong }
+    if version is .Some(v) { if !v.leads_to(pkg.version) { fail wrong } }
+    for i in 0..3 { if sha256(found[i]) != pkg.sums[i] { fail wrong } }
+
+    pkg.dir = hse.files.join(p.kept(channel), "${pkg.build}-${pkg.sequence}")
+    let there: bool = if Package.read(pkg.dir) is .Some(have) { have == pkg && have.sound() } else { false }
+    // Without its manifest, which goes last, a folder isn't a package.
+    if !there {
+        hse.files.remove_tree(pkg.dir)
+        try {
+            for i in 0..3 { hse.files.save(hse.files.join(pkg.dir, PARTS[i]), found[i])? }
+            hse.files.save(hse.files.join(pkg.dir, MANIFEST), std.bytes.of_str(manifest))?
+        } catch { e => {
+            hse.files.remove_tree(pkg.dir)
+            fail Trouble.of(e)
+        } }
+    }
+    p.prune(pkg)
+    pkg
+}
+
+/// Leaves the newest ones and `last`, which is about to be installed.
+fn Paths.prune(p: Paths, last: Package) needs { std.sys.Fs } {
+    let c: Channel = last.channel
+    let kept: Vec<Package> = p.on_disk(c)
+    kept.truncate(KEPT)
+    for e in hse.files.list(p.kept(c)) {
+        let dir: str = hse.files.join(p.kept(c), e.name)
+        let keep: bool = dir == last.dir
+        for k in kept { if k.dir == dir { keep = true } }
+        if e.kind is .Dir && !keep { hse.files.remove_tree(dir) }
+    }
+}

@@ -1,0 +1,15 @@
+namespace rune.motion
+
+test "tracks start, turn round and land" {
+    for curve in [SNAP, POP, Curve.Glide { duration: 0.2 }, Curve.Ease { duration: 0.2 }] {
+        let k: Track = still(0.0)
+        k.go(1.0, curve, 0.0)
+        assert k.at(0.0).abs() < 0.0001
+        assert k.at(0.1) > 0.4
+        assert !k.moving(2.0, 0.001)
+        let before: f32 = k.at(0.1)
+        k.go(0.0, curve, 0.1)
+        assert (k.at(0.1) - before).abs() < 0.0001
+        assert k.at(3.0).abs() < 0.001
+    }
+}

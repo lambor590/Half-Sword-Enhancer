@@ -1,0 +1,21 @@
+namespace rune
+
+@derive(Copy, Eq)
+pub struct Color { pub r: f32 = 0.0, pub g: f32 = 0.0, pub b: f32 = 0.0, pub a: f32 = 0.0 }
+
+fn decode(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { std.f32.pow((c + 0.055) / 1.055, 2.4) } }
+fn encode(c: f32) -> f32 { if c <= 0.0031308 { c * 12.92 } else { 1.055 * std.f32.pow(c, 1.0 / 2.4) - 0.055 } }
+
+pub fn srgb(r: f32, g: f32, b: f32) -> Color { Color { r: decode(r), g: decode(g), b: decode(b), a: 1.0 } }
+
+pub fn Color.alpha(c: Color, a: f32) -> Color { Color { r: c.r, g: c.g, b: c.b, a } }
+
+pub fn Color.mix(c: Color, other: Color, t: f32) -> Color {
+    Color { r: c.r + (other.r - c.r) * t, g: c.g + (other.g - c.g) * t, b: c.b + (other.b - c.b) * t, a: c.a + (other.a - c.a) * t }
+}
+
+pub fn Color.premul(c: Color, opacity: f32) -> [f32; 4] {
+    let a: f32 = c.a * opacity
+    if a <= 0.0 { return [0.0, 0.0, 0.0, 0.0] }
+    [encode(c.r) * a, encode(c.g) * a, encode(c.b) * a, a]
+}

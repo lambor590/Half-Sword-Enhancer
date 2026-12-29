@@ -1,0 +1,170 @@
+namespace hse
+
+const AVATAR: f32 = 28.0
+
+fn State.account(s: State) -> Option<Account> { if s.login is .In { account } { .Some(account.clone()) } else { .None } }
+
+fn State.portrait(s: State, kept: bool, mut fx: Fx) {
+    let .Some(a) = s.account() else { return }
+    let from: str = a.picture()
+    if from.len() > 0 { fx.jobs.push(.Portrait { from, wide: std.num.min((AVATAR * s.scale).ceil().to_u32(), 192), kept }) }
+}
+
+fn State.remember(mut s: State, kept: Option<Account>, mut fx: Fx) {
+    let .Some(a) = kept else { return }
+    s.login = .In { account: a.clone() }
+    s.portrait(true, mut fx)
+    if a.session.len() > 0 { fx.jobs.push(.Meet { account: a.clone(), asked: false }) }
+}
+
+fn State.become(mut s: State, a: Account, mut fx: Fx) {
+    let was: str = if s.account() is .Some(b) { b.picture() } else { "" }
+    s.login = .In { account: a.clone() }
+    fx.jobs.push(.KeepAccount { account: a.clone() })
+    if a.picture() != was || s.pictures[Slot.Avatar.at()] is .None { s.portrait(false, mut fx) }
+}
+
+fn State.enrolled(mut s: State, device: str) {
+    if device.len() == 0 {
+        s.lapse()
+        return
+    }
+    let a: Account = s.account() ?? Account {}
+    a.device = device.clone()
+    a.closed_test = .Active
+    a.uploads = true
+    match s.login { .In { .. } | .Out => s.login = .In { account: a }, _ => {} }
+}
+
+fn State.lapse(mut s: State) {
+    let .Some(a) = s.account() else { return }
+    if a.closed_test != .Active { return }
+    if !a.known() {
+        s.login = .Out
+        return
+    }
+    a.device = ""
+    a.closed_test = .Eligible
+    s.login = .In { account: a }
+}
+
+fn State.sign_in(mut s: State, mut fx: Fx) {
+    match s.login { .Starting | .Browser { .. } | .Activating => { return }, _ => {} }
+    // A failed one still has the account from before.
+    if !(s.login is .Failed { .. }) { s.before = s.account() }
+    s.knocks += 1
+    s.login = .Starting
+    fx.jobs.push(.SignIn { id: s.knocks })
+}
+
+/// The account from before signing in, if any.
+fn State.settled(s: State) -> Login { if s.before is .Some(a) { .In { account: a.clone() } } else { .Out } }
+
+fn State.stop_signing(mut s: State, mut fx: Fx) {
+    match s.login { .Out | .In { .. } => { return }, _ => {} }
+    fx.stop = .Some((.Login, s.knocks))
+    s.login = s.settled()
+}
+
+fn State.signing_in(mut s: State, id: u64, login: Login) { if id == s.knocks && (s.login is .Starting || s.login is .Browser { .. }) { s.login = login.clone() } }
+
+fn State.signed_in(mut s: State, id: u64, end: std.Result<Account, Trouble>, mut fx: Fx) {
+    let waiting: bool = match s.login { .Starting | .Browser { .. } | .Activating => true, _ => false }
+    if id != s.knocks || !waiting { return }
+    match end {
+        .Ok(a) => {
+            s.become(a, mut fx)
+            s.say(.Success, if a.closed_test != .None { "Closed Test unlocked" } else { "Signed in" }, "")
+            if a.closed_test != .None { s.ask_newest(mut fx) }
+        }
+        .Err(e) => {
+            if e.why == .Cancelled {
+                s.login = s.settled()
+                return
+            }
+            s.login = .Failed { text: e.say() }
+            s.say(.Warning, "Sign-in failed", e.say())
+        }
+    }
+}
+
+fn State.reverify(mut s: State, mut fx: Fx) {
+    let .Some(a) = s.account() else { return }
+    if a.session.len() == 0 {
+        s.sign_in(mut fx)
+        return
+    }
+    fx.jobs.push(.Meet { account: a, asked: true })
+    s.say(.Info, "Checking your roles…", "")
+}
+
+fn State.met(mut s: State, asked: bool, end: std.Result<Account, Trouble>, mut fx: Fx) {
+    // Whoever signed out meanwhile stays out.
+    let .Some(was) = s.account() else { return }
+    match end {
+        .Ok(it) => {
+            let a: Account = it.clone()
+            // The server knows about the role, and only this PC whether it is still enrolled.
+            if a.closed_test != .None {
+                a.closed_test = if was.closed_test == .Active { .Active } else { .Eligible }
+                a.device = was.device.clone()
+            }
+            if a != was { s.become(a, mut fx) }
+            if asked && s.unenrolled() {
+                s.sign_in(mut fx)
+                return
+            }
+            if asked { s.say(.Success, if a.closed_test != .None { "Closed Test unlocked" } else { "No Closed Test role found" }, "") }
+        }
+        .Err(e) => {
+            if e.why == .NoAccess {
+                if asked {
+                    s.sign_in(mut fx)
+                    return
+                }
+                was.session = ""
+                s.login = if was.closed_test != .None { .In { account: was.clone() } } else { .Out }
+                fx.jobs.push(.KeepAccount { account: was })
+                s.say(.Warning, "Discord session expired", "Sign in again in Settings.")
+            } else if asked { s.say(.Warning, "Couldn't check your roles", e.say()) }
+        }
+    }
+}
+
+fn State.sign_out(mut s: State, mut fx: Fx) {
+    fx.jobs.push(.Forget { session: if s.account() is .Some(a) { a.session } else { "" } })
+    s.login = .Out
+    s.before = .None
+    s.pictures[Slot.Avatar.at()] = .None
+    if s.signed_news is .Failed { .. } { s.signed_news = .Idle }
+}
+
+fn State.ask_newest(mut s: State, mut fx: Fx) {
+    if s.signed_news == .Busy { return }
+    s.signed_news = .Busy
+    fx.jobs.push(.Newest { branch: s.branch() })
+}
+
+fn State.need_newest(mut s: State, mut fx: Fx) { if s.settings.channel == .ClosedTest && s.signed_build() is .None { s.ask_newest(mut fx) } }
+
+fn State.newest_came(mut s: State, branch: Branch, end: std.Result<hse.oath.SignedBuild, Trouble>, mut fx: Fx) {
+    match end {
+        .Ok(b) => { s.signed = .Some(b.clone()); s.signed_news = .Done }
+        .Err(e) => s.signed_news = .Failed { text: e.say() }
+    }
+    if branch != s.branch() { s.need_newest(mut fx) }
+}
+
+fn State.install_test(mut s: State, mut fx: Fx) {
+    let .Some(g) = s.ground() else { return }
+    if !s.closed_test_open() {
+        s.say(.Warning, "Sign in with Discord first", "")
+        s.go(.Settings)
+        return
+    }
+    let known: Option<hse.oath.SignedBuild> = if s.signed_build() is .Some(_) { s.signed.clone() } else { .None }
+    let name: str = if known is .Some(b) { "Build ${build_name(b.build)}" } else { "Closed Test" }
+    s.works += 1
+    s.work = .Some(Work { heading: name, action: "Installing…", progress: .Some(0.05) })
+    fx.jobs.push(.InstallTest { id: s.works, known, branch: s.branch(), bin: g.place.bin, at: s.search() })
+}

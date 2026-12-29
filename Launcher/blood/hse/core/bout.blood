@@ -1,0 +1,116 @@
+namespace hse
+
+/// A fight as the mod keeps it: what this launcher doesn't know of it stays.
+@derive(Eq)
+pub struct Bout { pub text: str }
+
+const BOUT: str = "[Preset]\nversion = 2\ntype = map_scenario\nname = Fight\nid = launcher\n\n[Map]\npackageName = /Game/Maps/Arenas/Map_Arena_Yard\n\n[PreLoad]\nfreeMode = 1\ncarnage = 0\nfoesAmount = 1\nfoeTier = 2\ngear = 0\n\n[AutoSpawn]\nenabled = 0\nnpcCount = 0\n\n[Links.Player]\nmode = empty\n\n[Links.Loadout]\nmode = empty\n\n[Links.NPC]\nmode = empty\n"
+
+@derive(Eq)
+pub struct Ring { pub package: str, pub name: str, pub group: str }
+
+const ARENAS: str = "Arenas"
+const RINGS: [(str, str, str); 9] = [
+    ("Arenas/Map_Arena_Alley", "Alley", ARENAS), ("Arenas/Map_Arena_Cellar", "Cellar", ARENAS), ("Arenas/Map_Arena_EastTower", "Hall", ARENAS), ("Arenas/Map_Arena_Ambush_Test", "Forest", ARENAS),
+    ("Arenas/Map_Arena_LordsHall", "Lord's Hall", ARENAS), ("Arenas/Map_Arena_Pit", "Pit", ARENAS), ("Arenas/Map_Arena_Slums", "Slums", ARENAS), ("Arenas/Map_Arena_Yard", "Yard", ARENAS),
+    ("Abyss/Abyss_Map_Open_EA", "Abyss", "Other Maps"),
+]
+/// Maps of the game where nobody comes to fight.
+const QUIET: [str; 5] = ["/Game/Maps/Menus/", "/Game/Maps/Arena_Cutting_Map", "/Game/Maps/Map_Hub_Tavern_Frank", "/Game/Maps/Workshop_Smithery_Map", "/Game/Maps/Test/"]
+fn is_quiet(package: str) -> bool {
+    for q in QUIET { if hse.text.has_fold(package, q) { return true } }
+    false
+}
+
+pub fn usual_rings() -> Vec<Ring> {
+    let out: Vec<Ring> = []
+    for (at, name, group) in RINGS { out.push(Ring { package: "/Game/Maps/$at", name: name.clone(), group: group.clone() }) }
+    out
+}
+
+/// The maps the running mod found, ours by their own names; none while it still looks.
+pub fn read_rings(json: [u8]) -> Vec<Ring> fails { Trouble, std.json.Bad } {
+    let r: std.json.Cursor = hse.game.result(json)?
+    let out: Vec<Ring> = []
+    if !r.bool_or("ready", false)? { return out }
+    let theirs: Vec<Ring> = []
+    let all: std.json.Cursor = r.field("maps")?
+    while all.next_elem()? is .Some(c) { theirs.push(Ring { package: c.str_or("package", "")?, name: c.str_or("name", "")?, group: c.str_or("group", "")? }) }
+    for ours in usual_rings() { for x in theirs { if x.package.eq_ignore_ascii_case(ours.package) { out.push(ours.clone()) } } }
+    for x in theirs {
+        let known: bool = x.package.len() == 0 || is_quiet(x.package)
+        for o in out { if o.package.eq_ignore_ascii_case(x.package) { known = true } }
+        if !known { out.push(Ring { package: x.package.clone(), name: hse.text.after(x.name, "Map ") ?? x.name.clone(), group: x.group.clone() }) }
+    }
+    out
+}
+
+pub fn Paths.rings(p: Paths) -> Vec<Ring> needs { std.sys.Fs } {
+    let .Some(json) = hse.files.read(p.found_maps()) else { return usual_rings() }
+    let found: Vec<Ring> = try { read_rings(json)? } catch { Trouble { .. } => [], std.json.Bad { .. } => [] }
+    if found.len() > 0 { found } else { usual_rings() }
+}
+
+pub fn Bout.usual() -> Bout { Bout { text: BOUT.clone() } }
+pub fn Bout.of(text: str) -> Bout {
+    let b: Bout = Bout { text: text.clone() }
+    if is_quiet(b.map()) { b.set_map(Bout.usual().map()) }
+    b.put("PreLoad", "freeMode", "1")
+    b
+}
+
+fn Bout.get(b: Bout, section: str, key: str) -> str {
+    let (at, want): (str, str) = (section.ascii_lower_str(), key.ascii_lower_str())
+    for (s, k, v) in ini(b.text) { if s == at && k == want { return v.clone() } }
+    ""
+}
+
+fn Bout.put(mut b: Bout, section: str, key: str, value: str) { b.text = with_value(b.text, section, key, value) }
+fn Bout.number(b: Bout, section: str, key: str) -> f64 { numeral(b.get(section, key)) ?? 0.0 }
+
+pub fn Bout.map(b: Bout) -> str { b.get("Map", "packageName") }
+pub fn Bout.set_map(mut b: Bout, package: str) { b.put("Map", "packageName", package) }
+/// The Abyss brings its own enemies.
+fn Bout.in_abyss(b: Bout) -> bool { hse.text.has_fold(b.map(), "/Maps/Abyss/") }
+
+/// What of `known` can be changed in it: its rules, and then who fights from `all`.
+pub fn Bout.knobs(b: Bout, known: [Fact], all: [Preset]) -> Vec<Knob> {
+    let (rules, cast, crowd): (Vec<Knob>, Vec<Knob>, Vec<Knob>) = ([], [], [])
+    for (_, k) in facts(known, .Scenario, b.text, all) {
+        if k.id == "preset_id" { if k.choices.len() > 1 { cast.push(k.clone()) } }
+        else if k.section != "AutoSpawn" { if !b.in_abyss() { rules.push(k.clone()) } }
+        else if b.takes("NPC") { crowd.push(k.clone()) }
+    }
+    for k in cast { rules.push(k.clone()) }
+    for k in crowd { rules.push(k.clone()) }
+    rules
+}
+
+fn Bout.takes(b: Bout, who: str) -> bool { let mode: str = b.get("Links.$who", "mode"); mode.len() > 0 && mode != "empty" }
+
+pub fn of_kind(all: [Preset], kind: Kind) -> Vec<Preset> {
+    let out: Vec<Preset> = []
+    for p in all { if p.kind == kind && p.fault.len() == 0 { out.push(p.clone()) } }
+    out
+}
+
+pub fn Bout.turn(mut b: Bout, known: [Fact], k: Knob, value: f64, all: [Preset]) {
+    b.text = with_fact(known, .Scenario, b.text, k, value, all)
+    if k.id != "preset_id" { return }
+    b.put("AutoSpawn", "npcCount", if b.takes("NPC") { "${b.number("AutoSpawn", "npcCount").max(1.0).to_u64()}" } else { "0" })
+    b.put("AutoSpawn", "enabled", if b.takes("Player") || b.takes("Loadout") || b.takes("NPC") { "1" } else { "0" })
+}
+
+/// A fight anywhere among `rings`, from any number.
+pub fn Bout.shuffle(mut b: Bout, rings: [Ring], seed: u64) {
+    let n: u64 = seed
+    let arenas: Vec<str> = []
+    for r in rings { if r.group == ARENAS && r.package != b.map() { arenas.push(r.package.clone()) } }
+    if arenas.len() > 0 { b.set_map(arenas[n % arenas.len()]) }
+    n = n / 11
+    b.put("PreLoad", "foesAmount", "${1 + n % 4}")
+    b.put("PreLoad", "foeTier", "${n / 5 % 8}")
+    b.put("PreLoad", "gear", if n / 47 % 4 == 0 { "${1 + n / 191 % 2}" } else { "0" })
+}
+
+pub fn Paths.keep_bout(p: Paths, b: Bout, name: str) -> Preset needs { hse.vault.Keys, std.sys.Fs } fails { Trouble } { p.add_preset(.Scenario, headed(b.text, name, "", Kind.Scenario.tag()), name, [])? }

@@ -1,0 +1,59 @@
+namespace hse
+
+/// What there is before each change and after it: the loader, the mod, the loader set aside and the other mod's.
+const ACTS: [([(u8, u64); 4], [(u8, u64); 4]); 5] = [
+    ([('p', 15_000), ('m', 35_000), (0, 0), (0, 0)], [('P', 20_000), ('M', 40_000), (0, 0), (0, 0)])
+    ([('p', 15_000), ('m', 35_000), (0, 0), (0, 0)], [(0, 0), ('m', 35_000), ('p', 15_000), (0, 0)])
+    ([('p', 15_000), ('m', 35_000), (0, 0), (0, 0)], [(0, 0), (0, 0), (0, 0), (0, 0)])
+    ([('x', 25_000), (0, 0), (0, 0), (0, 0)], [('P', 20_000), ('M', 40_000), (0, 0), ('x', 25_000)])
+    ([('p', 15_000), ('m', 35_000), (0, 0), ('x', 25_000)], [('x', 25_000), (0, 0), (0, 0), (0, 0)])
+]
+const FILES: [str; 4] = ["winmm.dll", "HSEnhancer.dll", ASIDE, OTHER]
+
+fn filled(of: (u8, u64)) -> Vec<u8> { if of.0 == 'p' || of.0 == 'P' { loader(of.0, of.1) } else { bytes(of.0, of.1) } }
+
+fn before(what: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    sources()?
+    for i in 0..FILES.len() { if ACTS[what].0[i].1 > 0 { hse.files.save("$GAME\\${FILES[i]}", filled(ACTS[what].0[i]))? } }
+}
+
+fn act(what: u64) needs { std.sys.Fs, std.sys.Clock } fails { Trouble } { match what { 0 | 3 => install(SRC, GAME)?, 1 => set_vanilla(GAME, true)?, _ => uninstall(GAME)? } }
+
+/// Each file is whole, and all of them are from before or all from after.
+fn whole(what: u64) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    recover(GAME)?
+    let (old, new): (bool, bool) = (true, true)
+    for i in 0..FILES.len() {
+        let all: Vec<u8> = hse.files.read("$GAME\\${FILES[i]}") ?? []
+        old = old && all == filled(ACTS[what].0[i])
+        new = new && all == filled(ACTS[what].1[i])
+    }
+    marks(GAME) == 0 && (old || new)
+}
+
+layer Acting(what: u64): std.sim.CutSweepTarget needs { std.sys.Fs, std.sys.Clock } {
+    fn setup() fails { std.sys.IoError } { before(what)? }
+    fn run() fails { std.sys.IoError } { try { act(what)? } catch { Trouble { text, .. } => fail std.sys.IoError { kind: .Invalid, path: text } } }
+    fn verify() -> bool fails { std.sys.IoError } { whole(what)? }
+}
+
+test "the power can go at any point of a change" {
+    for what in 0..ACTS.len() {
+        let s: std.sim.CutSweep = provide { std.sys.Clock.Fixed, std.sim.SimDisk, std.sys.SimFs, Acting(what) } { std.sim.sim_fs_cut_sweep()? }
+        assert s.passed()
+    }
+}
+
+test "any write of a change can fail" {
+    let failed: u64 = 0
+    for what in 0..ACTS.len() { for kind in 0..3 { for n in 1..160 {
+        provide { std.sys.Clock.Fixed, std.sim.SimDisk, std.sys.SimFs } {
+            before(what)?
+            std.sim.Disk.faults(std.sim.SimFsFaults { eio_at: if kind == 0 { n } else { 0 }, meta_eio_at: if kind == 1 { n } else { 0 }, space: if kind == 2 { 100_000 + n * 1000 } else { 0 } })
+            try { act(what)? } catch { Trouble { why, .. } => { failed += 1; assert kind == 1 || why == if kind == 2 { Why.Full } else { .Blocked } } }
+            std.sim.Disk.faults(std.sim.SimFsFaults { eio_at: 0, space: 0 })
+            assert health(GAME) != .Interrupted && whole(what)?
+        }
+    } } }
+    assert failed > 60
+}

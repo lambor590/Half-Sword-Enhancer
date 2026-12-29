@@ -26,11 +26,14 @@
 #include "NotificationManager.h"
 #include "Version.h"
 #include "Utils/GameBuildInfo.h"
+#include "Utils/LauncherRemote.h"
+#include "Utils/UpdateChecker.h"
 
 #include <imgui/imgui_internal.h>
 
 #include <algorithm>
 #include <bit>
+#include <bitset>
 #include <format>
 
 WNDPROC Gui::originalWndProc = nullptr;
@@ -45,6 +48,9 @@ void Gui::Init(HWND newWindow) noexcept {
 
 namespace {
     bool s_showStartupNotification = true;
+    bool s_updateAnnounced = false;
+    std::atomic<bool> s_resetInput = false;
+    std::bitset<256> s_keysHeldByGame;
     bool s_showMismatchPopup = false;
     bool s_mismatchDismissed = false;
     bool s_popupOpened = false;
@@ -100,6 +106,7 @@ void Gui::ToggleVisibility() noexcept {
         pendingParamFlush.store(true, std::memory_order_release);
         KeybindManager::CancelRebind();
     } else {
+        s_resetInput.store(true, std::memory_order_relaxed);
         (void)GameHook::QueueAction([](const RuntimeContextSnapshot&) {});
     }
     isVisible.store(!wasVisible, std::memory_order_relaxed);
@@ -217,11 +224,17 @@ LRESULT CALLBACK Gui::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     if (KeybindManager::ProcessRebindEvent(msg, wParam, lParam)) return true;
 
+    const bool keyboardPress = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+    const bool keyboardRelease = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+    const auto forwardToGame = [&] {
+        if (keyboardPress || keyboardRelease) s_keysHeldByGame.set(wParam & 0xFF, keyboardPress);
+        return CallWindowProc(originalWndProc, hWnd, msg, wParam, lParam);
+    };
     if (!isVisible.load(std::memory_order_relaxed)) [[likely]] {
         if (msg == WM_MOUSEWHEEL)
             KeybindRuntime::DispatchMouseWheel(static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / WHEEL_DELTA);
         if (KeybindManager::ProcessKeyEvent(msg, wParam, lParam)) return true;
-        return CallWindowProc(originalWndProc, hWnd, msg, wParam, lParam);
+        return forwardToGame();
     }
 
     if (msg == WM_INPUT) [[likely]]
@@ -232,16 +245,16 @@ LRESULT CALLBACK Gui::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     ImGuiIO& io = ImGui::GetIO();
     ImGui_ImplWin32_WndProcHandlerEx(hWnd, msg, wParam, lParam, io);
 
-    const bool keyboardPress = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
     const bool searchShortcut = keyboardPress && wParam == 'K' && (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     if ((!keyboardPress || (!io.WantTextInput && !searchShortcut)) &&
         KeybindManager::ProcessKeyEvent(msg, wParam, lParam))
         return true;
+    if (keyboardRelease && s_keysHeldByGame.test(wParam & 0xFF)) return forwardToGame();
 
     if (io.WantCaptureMouse && (msg == WM_SETCURSOR || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST))) return true;
     if ((io.WantTextInput || io.WantCaptureKeyboard) && msg >= WM_KEYFIRST && msg <= WM_KEYLAST) return true;
 
-    return CallWindowProc(originalWndProc, hWnd, msg, wParam, lParam);
+    return forwardToGame();
 }
 
 void Gui::Setup() {
@@ -251,7 +264,12 @@ void Gui::Setup() {
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
-    static const std::string INI_PATH = (ConfigManager::GetAppDataPath() / "imgui.ini").string();
+    static const std::string INI_PATH = [] {
+        const auto path = ConfigManager::GetAppDataPath() / "config" / "imgui.ini";
+        std::error_code ec;
+        std::filesystem::create_directories(path.parent_path(), ec);
+        return PresetUtils::PathToUtf8(path);
+    }();
     io.IniFilename = INI_PATH.c_str();
 
     DefaultStyle::ApplyGlobalStyle();
@@ -280,6 +298,8 @@ void Gui::Setup() {
         menu.AddSection<AssetOverridesSection>(ctx);
         menu.LoadNavigationState();
         menuBuilt = true;
+        LauncherRemote::SaveCatalog();
+        LauncherRemote::ExpectFight();
     }
     if (rehydratingRuntime) {
         KeybindRuntime::OnRuntimeStart();
@@ -308,6 +328,8 @@ void Gui::Shutdown() noexcept {
 bool Gui::NeedsRendering() noexcept {
     if (s_showStartupNotification) [[unlikely]] return true;
     if (pendingParamFlush.load(std::memory_order_acquire)) return true;
+    if (!s_updateAnnounced && UpdateChecker::AvailableUpdate()) [[unlikely]]
+        return true;
 
     const bool hasNotifications = NotificationManager::Update();
     if (isVisible.load(std::memory_order_relaxed) || hasNotifications) [[unlikely]] return true;
@@ -326,6 +348,12 @@ void Gui::Render() {
     }
     const bool visible = isVisible.load(std::memory_order_relaxed);
 
+    ImGuiIO& io = ImGui::GetIO();
+    if (s_resetInput.exchange(false, std::memory_order_relaxed)) {
+        io.ClearInputKeys();
+        io.ClearInputMouse();
+    }
+
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
@@ -339,8 +367,15 @@ void Gui::Render() {
         );
         s_showStartupNotification = false;
     }
+    if (!s_updateAnnounced) {
+        if (const char* update = UpdateChecker::AvailableUpdate()) {
+            NotificationManager::NotifyAction(
+                std::format("Half Sword Enhancer: {} available\nRun the launcher to update", update), 12.0f
+            );
+            s_updateAnnounced = true;
+        }
+    }
 
-    ImGuiIO& io = ImGui::GetIO();
     io.MouseDrawCursor = visible;
 
     if (visible) {
@@ -365,9 +400,9 @@ void Gui::Render() {
             ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
 #ifndef HSE_WINDOW_TITLE
 #ifdef EXPERIMENTAL_VERSION
-#define HSE_WINDOW_TITLE "Half Sword Enhancer v" HSE_VERSION " - Experimental Build###HSEMain"
+#define HSE_WINDOW_TITLE "Half Sword Enhancer  \xC2\xB7  Experimental###HSEMain"
 #else
-#define HSE_WINDOW_TITLE "Half Sword Enhancer v" HSE_VERSION "###HSEMain"
+#define HSE_WINDOW_TITLE "Half Sword Enhancer###HSEMain"
 #endif
 #endif
         constexpr const char* WINDOW_TITLE = HSE_WINDOW_TITLE;

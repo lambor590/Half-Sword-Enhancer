@@ -12,9 +12,9 @@
 
 #include "EUpscaler_structs.hpp"
 #include "StreamlineReflexBlueprint_structs.hpp"
+#include "EUpscalerMode_structs.hpp"
 #include "Engine_structs.hpp"
 #include "Engine_classes.hpp"
-#include "EUpscalerMode_structs.hpp"
 
 
 SDK_NAMESPACE_START

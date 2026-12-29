@@ -1,0 +1,181 @@
+namespace hse.notes
+
+@derive(Eq)
+pub enum Style { Bold, Italic, Both, Code, Strike, Link { url: str } }
+
+@derive(Eq)
+pub struct Rich { pub text: str = "", pub spans: std.Vec<(u64, u64, Style)> = [] }
+
+@derive(Eq)
+pub enum Block {
+    Heading { level: u64, text: Rich }
+    Plain { text: Rich }
+    Item { depth: u64, number: str, text: Rich, experiment: bool }
+    Experiment { text: Rich }
+    Quote { text: Rich }
+    Code { lang: str, code: str }
+    Rule
+}
+
+pub fn experimental(text: str) -> bool { hse.text.has_fold(text, "experiments >") || hse.text.has_fold(text, "[!experiment]") }
+
+fn is_rule(s: str) -> bool {
+    if s.len() < 3 { return false }
+    let c: u8 = s.byte(0)
+    if c != '-' && c != '*' && c != '_' { return false }
+    let n: u64 = 0
+    for b in std.bytes.of_str(s) { if b == c { n += 1 } else if b != ' ' { return false } }
+    n >= 3
+}
+
+fn heading(s: str) -> std.Option<(u64, str)> {
+    let n: u64 = 0
+    while n < s.len() && s.byte(n) == '#' { n += 1 }
+    if n == 0 || n > 4 || n >= s.len() || s.byte(n) != ' ' { return .None }
+    let end: u64 = s.len()
+    while end > n && (s.byte(end - 1) == '#' || s.byte(end - 1) == ' ') { end -= 1 }
+    let title: str = s[n..end].trim().clone()
+    if title.len() == 0 { .None } else { .Some((n, title)) }
+}
+
+fn item(s: str) -> std.Option<(str, str)> {
+    for mark in ["- ", "* ", "+ "] { if hse.text.after(s, mark) is .Some(rest) { return .Some(("", rest.trim().clone())) } }
+    let n: u64 = 0
+    while n < s.len() && s.byte(n) >= '0' && s.byte(n) <= '9' { n += 1 }
+    if n == 0 || n > 3 || n + 2 > s.len() || (s.byte(n) != '.' && s.byte(n) != ')') || s.byte(n + 1) != ' ' { return .None }
+    .Some((s[0..n].clone(), s[n + 2..].trim().clone()))
+}
+
+fn starts_block(l: str) -> bool { l.len() == 0 || l.starts_with("<!--") || l.starts_with("```") || l.starts_with(">") || is_rule(l) || heading(l) is .Some(_) || item(l) is .Some(_) }
+
+pub fn parse(source: str) -> std.Vec<Block> {
+    let lines: std.Vec<str> = std.text.split(std.text.replace(source, "\r", ""), "\n")
+    let out: std.Vec<Block> = []
+    let i: u64 = 0
+    while i < lines.len() {
+        let raw: str = lines[i].clone()
+        let l: str = raw.trim().clone()
+        i += 1
+        if l.len() == 0 { continue }
+        if l.starts_with("<!--") {
+            i -= 1
+            while i < lines.len() && !std.text.contains(lines[i], "-->") { i += 1 }
+            i += 1
+            continue
+        }
+        if hse.text.after(l, "```") is .Some(lang) {
+            let code: std.Vec<str> = []
+            while i < lines.len() && !lines[i].trim().starts_with("```") { code.push(lines[i].clone()); i += 1 }
+            i += 1
+            out.push(.Code { lang: lang.trim().clone(), code: std.text.join(code, "\n") })
+            continue
+        }
+        if is_rule(l) { out.push(.Rule); continue }
+        if heading(l) is .Some((level, title)) { out.push(.Heading { level, text: rich(title) }); continue }
+        if l.starts_with(">") {
+            let said: std.Vec<str> = []
+            i -= 1
+            while i < lines.len() && hse.text.after(lines[i].trim(), ">") is .Some(rest) { said.push(rest.trim().clone()); i += 1 }
+            let all: str = std.text.join(said, " ")
+            if hse.text.after_fold(all, "[!experiment]") is .Some(rest) { out.push(.Experiment { text: rich(rest.trim()) }) } else if all.len() > 0 { out.push(.Quote { text: rich(all) }) }
+            continue
+        }
+        if item(l) is .Some((number, text)) {
+            let spaces: u64 = 0
+            for b in std.bytes.of_str(raw) { if b == ' ' { spaces += 1 } else if b == '\t' { spaces += 2 } else { break } }
+            out.push(.Item { depth: std.num.min(spaces / 2, 3), number: number.clone(), text: rich(text), experiment: number.len() == 0 && experimental(text) })
+            continue
+        }
+        while i < lines.len() && !starts_block(lines[i].trim()) { l = "$l ${lines[i].trim()}"; i += 1 }
+        out.push(.Plain { text: rich(l) })
+    }
+    out
+}
+
+fn closes(s: str, from: u64, mark: str) -> std.Option<u64> { if from < s.len() && hse.text.find(s[from..], mark) is .Some(n) && n > 0 { .Some(from + n) } else { .None } }
+
+fn is_punctuation(b: u8) -> bool { (b >= 33 && b <= 47) || (b >= 58 && b <= 64) || (b >= 91 && b <= 96) || (b >= 123 && b <= 126) }
+fn is_alnum(b: u8) -> bool { (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') }
+
+fn Rich.add(mut r: Rich, text: str, style: Style) {
+    let from: u64 = r.text.len()
+    r.text.push(text)
+    r.spans.push((from, r.text.len(), style.clone()))
+}
+
+fn link_end(s: str, from: u64) -> u64 {
+    let to: u64 = from
+    while to < s.len() {
+        match s.byte(to) { ' ' | '\t' | ')' | ']' | '>' | '"' | '\'' => break, _ => to += 1 }
+    }
+    while to > from { match s.byte(to - 1) { '.' | ',' | ';' | ':' | '!' => to -= 1, _ => break } }
+    to
+}
+
+fn is_web(s: str) -> bool { s.starts_with("https://") || s.starts_with("http://") }
+
+pub fn rich(s: str) -> Rich {
+    let r: Rich = Rich {}
+    let i: u64 = 0
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        let rest: str = s[i..].clone()
+        if b == '\\' && i + 1 < s.len() && is_punctuation(s.byte(i + 1)) { r.text.push(s[i + 1..i + 2]); i += 2; continue }
+        if b == '`' && closes(s, i + 1, "`") is .Some(end) {
+            // Narrow spaces and hyphens that don't break keep the chip in one piece.
+            r.text.push("\u{202f}")
+            let code: str = s[i + 1..end].clone()
+            r.add(std.text.replace(code, "-", "\u{2011}"), .Code)
+            r.text.push("\u{202f}")
+            i = end + 1
+            continue
+        }
+        if b == '[' && closes(s, i + 1, "](") is .Some(mid) && closes(s, mid + 2, ")") is .Some(end) && is_web(s[mid + 2..end].trim()) {
+            r.add(s[i + 1..mid], .Link { url: s[mid + 2..end].trim().clone() })
+            i = end + 1
+            continue
+        }
+        if is_web(rest) && (i == 0 || !is_alnum(s.byte(i - 1))) {
+            let end: u64 = link_end(s, i)
+            if end > i + 8 {
+                r.add(s[i..end], .Link { url: s[i..end].clone() })
+                i = end
+                continue
+            }
+        }
+        let done: bool = false
+        for (mark, style) in [("***", Style.Both), ("**", Style.Bold), ("__", Style.Bold), ("~~", Style.Strike), ("*", Style.Italic)] {
+            if done || !rest.starts_with(mark) || (mark == "*" && (rest.len() < 2 || rest.byte(1) == ' ' || rest.byte(1) == '*')) { continue }
+            if closes(s, i + mark.len(), mark) is .Some(end) {
+                r.add(s[i + mark.len()..end], style)
+                i = end + mark.len()
+                done = true
+            }
+        }
+        if done { continue }
+        let next: u64 = i + 1
+        while next < s.len() && !s.is_char_boundary(next) { next += 1 }
+        r.text.push(s[i..next])
+        i = next
+    }
+    r
+}
+
+pub fn title(name: str, tag: str) -> str {
+    let t: str = name.trim().clone()
+    if t.eq_ignore_ascii_case(tag) { return "" }
+    for start in ["Half Sword Enhancer", "Enhancer", "HSE"] { if hse.text.after(t, start) is .Some(rest) { t = rest; break } }
+    t = undashed(t)
+    if hse.text.after(t, tag) is .Some(rest) { t = rest } else if hse.text.after(t, hse.text.after(tag, "v") ?? tag) is .Some(rest) { t = rest }
+    undashed(t)
+}
+
+fn undashed(s: str) -> str {
+    let t: str = s.trim().clone()
+    loop {
+        let shorter: str = t.clone()
+        for d in ["-", "—", ":"] { if hse.text.after(shorter, d) is .Some(rest) { shorter = rest.trim().clone() } }
+        if shorter.len() == t.len() { return t }
+        t = shorter
+    }
+}

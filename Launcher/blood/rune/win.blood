@@ -1,0 +1,58 @@
+namespace rune
+
+@derive(Copy)
+@repr(C)
+pub struct WinGlyph { id: u32, unit: u32, advance: f32, dx: f32, dy: f32 }
+
+/// Something that happened to the window. `more` counts clicks.
+@derive(Copy)
+@repr(C)
+pub struct Event { pub kind: u32 = 0, pub a: i32 = 0, pub b: i32 = 0, pub c: i32 = 0, pub mods: u32 = 0, pub more: u32 = 0 }
+
+@derive(Copy)
+@repr(C)
+pub struct Zone { at: [f32; 4], kind: u32 }
+
+/// The slot of the picture that melts into the torch.
+pub const TORCH_SEAL: u32 = 7
+
+pub extern service Win {
+    fn rn_gfx_warm() = "rn_gfx_warm"
+    fn rn_gfx_error() -> u32 = "rn_gfx_error"
+    fn rn_gfx_create(hwnd: u64, w: u32, h: u32) -> u64 = "rn_gfx_create"
+    fn rn_gfx_card(gfx: u64, mut name: [u16]) -> u32 = "rn_gfx_card"
+    fn rn_gfx_destroy(gfx: u64) = "rn_gfx_destroy"
+    fn rn_gfx_resize(gfx: u64, w: u32, h: u32) -> u32 = "rn_gfx_resize"
+    fn rn_gfx_glyph(gfx: u64, page: u32, x: u32, y: u32, w: u32, h: u32, @ptr texels: [u8]) -> u32 = "rn_gfx_glyph"
+    fn rn_gfx_image(gfx: u64, slot: u32, w: u32, h: u32, @ptr rgba: [u8]) -> u32 = "rn_gfx_image"
+    fn rn_gfx_torch_luts(gfx: u64, @ptr noise: [u8], @ptr wood: [u8]) -> u32 = "rn_gfx_torch_luts"
+    fn rn_gfx_frame(gfx: u64, @ptr list: [Instance], count: u32, @ptr torch: [f32], floats: u32, post: u32, calm: u32) -> u32 = "rn_gfx_frame"
+    fn rn_font_family(@ptr family: [u16], weight: u32, italic: u32) -> u32 = "rn_font_family"
+    fn rn_font_reach(font: u32, size: f32, mut up: f32, mut down: f32) = "rn_font_reach"
+    fn rn_font_covers(font: u32, code: u32) -> u32 = "rn_font_covers"
+    fn rn_font_fallback(text: [u16], weight: u32, italic: u32) -> u32 = "rn_font_fallback"
+    fn rn_text_breaks(text: [u16], @ptr mut breaks: [u8]) -> u32 = "rn_text_breaks"
+    fn rn_text_shape(font: u32, size: f32, text: [u16], plain: u32, tabular: u32, mut out: [WinGlyph]) -> u32 = "rn_text_shape"
+    fn rn_glyph(font: u32, id: u32, size: f32, phase: f32, @ptr mut at: [i32], mut texels: [u8]) -> u32 = "rn_glyph"
+    fn rn_win_make(@ptr title: [u16], x: i32, y: i32, w: u32, h: u32, min_w: u32, min_h: u32, flags: u32) -> u64 = "rn_win_make"
+    fn rn_win_handle(win: u64) -> u64 = "rn_win_handle"
+    fn rn_win_dpi(win: u64) -> u32 = "rn_win_dpi"
+    fn rn_win_drop(win: u64) = "rn_win_drop"
+    fn rn_win_wait(win: u64, ms: u32) = "rn_win_wait"
+    fn rn_win_painted(win: u64) = "rn_win_painted"
+    fn rn_win_next(win: u64, mut event: Event) -> u32 = "rn_win_next"
+    fn rn_win_zones(win: u64, zones: [Zone]) = "rn_win_zones"
+    fn rn_win_do(win: u64, what: u32, arg: u32) = "rn_win_do"
+    fn rn_win_cursor(win: u64, kind: u32) = "rn_win_cursor"
+    fn rn_win_caret(win: u64, x: i32, y: i32, h: i32) = "rn_win_caret"
+    fn rn_win_tray(win: u64, on: u32, @ptr tip: [u16], @ptr menu: [u16]) = "rn_win_tray"
+    fn rn_win_place(win: u64, @ptr mut place: [i32]) = "rn_win_place"
+    fn rn_win_files(win: u64, mut names: [u16]) -> u32 = "rn_win_files"
+    fn rn_access_on() -> u32 = "rn_access_on"
+    fn rn_access(all: [Told], text: [u16], focus: u64) = "rn_access"
+    fn rn_access_typed(mut text: [u16]) -> u32 = "rn_access_typed"
+    fn rn_clip_set(win: u64, text: [u16]) -> u32 = "rn_clip_set"
+    fn rn_clip_get(win: u64, mut text: [u16]) -> u32 = "rn_clip_get"
+}
+
+pub shareable extern service Wake { fn rn_win_wake(win: u64) = "rn_win_wake" }

@@ -23,10 +23,8 @@ SDK_NAMESPACE_START
 
 void ABP_Constraint_Bite_C::ExecuteUbergraph_BP_Constraint_Bite(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Constraint_Bite_C", "ExecuteUbergraph_BP_Constraint_Bite");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "BP_Constraint_Bite_C", "ExecuteUbergraph_BP_Constraint_Bite", FuncInfo);
 
 	Params::BP_Constraint_Bite_C_ExecuteUbergraph_BP_Constraint_Bite Parms{};
 
@@ -41,10 +39,8 @@ void ABP_Constraint_Bite_C::ExecuteUbergraph_BP_Constraint_Bite(int32 EntryPoint
 
 void ABP_Constraint_Bite_C::ReceiveBeginPlay()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Constraint_Bite_C", "ReceiveBeginPlay");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveBeginPlay", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -57,10 +53,8 @@ void ABP_Constraint_Bite_C::ReceiveBeginPlay()
 
 void ABP_Constraint_Bite_C::ReceiveTick(float DeltaSeconds)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Constraint_Bite_C", "ReceiveTick");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"ReceiveTick", FnName));
 
 	Params::BP_Constraint_Bite_C_ReceiveTick Parms{};
 

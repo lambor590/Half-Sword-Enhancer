@@ -1,0 +1,226 @@
+namespace hse
+
+const TITLE: str = "Half Sword Enhancer"
+const TRAY_MENU: str = "Open Launcher\nPlay Half Sword\n\nQuit"
+
+fn seconds() -> f64 needs { std.sys.Clock } { std.sys.Clock.now().to_f64() / 1000000000.0 }
+
+pub fn run(move s: State, o: Opened, ear: u64) needs { rune.Win, rune.Wake, Os, Desk, hse.sharecode.Rtl, hse.vault.Keys, hse.http.WinHttp, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Clock, std.tasks.Tasks } fails { NoWindow } {
+    let at: Option<rune.Bounds> = if s.settings.bounds is .Some(b) { .Some(rune.Bounds { x: b.x, y: b.y, w: b.w, h: b.h, maximized: b.maximized }) } else { .None }
+    let w: rune.Window = rune.window(TITLE, at, (1080, 680), (820, 520))
+    if w.id == 0 { fail NoWindow {} }
+    let base: Base = Base { paths: s.paths.clone(), exe: hse.process.own(), window: w.id, owner: rune.Win.rn_win_handle(w.id), web: hse.http.Web.open("HalfSwordEnhancer-Launcher/${VERSION.text()}"), origin: hse.feed.HOME.clone(), older: s.paths.older() }
+    s.linux = Os.rn_wine() != 0
+    let stops: Stops = Stops { works: std.sync.Atomic.new(0u64), renewals: std.sync.Atomic.new(0u64), logins: std.sync.Atomic.new(0u64) }
+    let said: std.sync.Channel<Msg> = std.sync.Channel.new<Msg>(0)
+    let out: std.sync.Sink<Msg> = said.sink()
+    let disk: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let shop: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let web: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let loads: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let game: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let player: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let door: std.sync.Channel<Job> = std.sync.Channel.new<Job>(0)
+    let lanes: Lanes = Lanes { disk: disk.sink(), shop: shop.sink(), web: web.sink(), loads: loads.sink(), game: game.sink(), player: player.sink(), door: door.sink() }
+    scope {
+        let a = fork { toil(disk, out, base, stops) }
+        let b = fork { toil(web, out, base, stops) }
+        let c = fork { toil(loads, out, base, stops) }
+        let d = fork { toil(game, out, base, stops) }
+        let e = fork { toil(player, out, base, stops) }
+        let f = fork { toil(door, out, base, stops) }
+        let g = fork { listen(ear, out, base) }
+        let h = fork { toil(shop, out, base, stops) }
+        live(mut w, mut s, o, said, lanes, stops)
+        rune.Win.rn_win_drop(w.id)
+        lanes.close()
+        a.join_ok()
+        h.join_ok()
+        // The rest may still be waiting for the network, the game or the player.
+        Os.ExitProcess(0)
+        b.join_ok()
+        c.join_ok()
+        d.join_ok()
+        e.join_ok()
+        f.join_ok()
+        g.join_ok()
+    }
+    std.sync.Channel.release(move disk)
+    std.sync.Channel.release(move shop)
+    std.sync.Channel.release(move web)
+    std.sync.Channel.release(move loads)
+    std.sync.Channel.release(move game)
+    std.sync.Channel.release(move player)
+    std.sync.Channel.release(move door)
+    std.sync.Sink.release(move out)
+    std.sync.Channel.release(move said)
+}
+
+fn live(mut w: rune.Window, mut s: State, o: Opened, said: std.sync.Channel<Msg>, lanes: Lanes, stops: Stops) needs { rune.Win, Os, Desk, std.sys.Fs, std.sys.Clock } {
+    let u: rune.Ui<Msg> = rune.Ui { scene: rune.Scene.new(hse.theme.fonts(s.paths.linux is .Some(_)), w.scale()) }
+    u.scene.hands.win = w.id
+    u.scene.hands.ring = hse.theme.PARCHMENT
+    u.scene.hands.tip = .Some(rune.TipLook { style: hse.theme.LABEL, ink: hse.theme.PARCHMENT, fill: hse.theme.DARK_INK, line: hse.theme.LINE })
+    let in_tray: bool = false
+    let seen: bool = true
+    let fire: Fire = Fire {}
+    // Whether what is laid out tells an older state, and when it was drawn.
+    let old: bool = true
+    let drawn: f64 = -1.0
+    let veil: u32 = 0
+    let noted: (u64, bool) = (0, false)
+    if s.torch_on() { s.torch.lit = 0.0 }
+    w.act(rune.OPEN)
+    let props: Option<Props> = .Some(Props.new())
+    let first: Fx = Fx {}
+    s.scale = w.scale()
+    s.start(hse.feed.kept(s.paths), Account.load(s.paths), o, mut first)
+    settle(first, mut u, s, lanes, stops)
+    loop {
+        let fx: Fx = Fx {}
+        u.scene.now = seconds()
+        s.now = u.scene.now
+        while w.next(mut u.scene) is .Some(e) {
+            let did: Option<Msg> = .None
+            if e.kind == rune.KEY && s.key(e, u.scene.focused(), u.scene.typing(), mut fx) || e.kind == rune.CHAR && s.char(e.a, u.scene.typing(), mut fx) { u.scene.eat() } else { did = u.feed(e) }
+            match e.kind {
+                rune.MOVE | rune.LEAVE | rune.LOST | rune.DOWN | rune.UP | rune.WHEEL | rune.ASK => {}
+                _ => old = true
+            }
+            match e.kind {
+                rune.CLOSE => s.close(mut fx)
+                rune.END => fx.quit = true
+                rune.TRAY => s.from_tray(e.a, mut fx)
+                rune.SIZE => s.maximized = w.maximized
+                rune.FOCUS => s.wake(w.awake, mut fx)
+                rune.DRAG => s.dropping = e.c != 0
+                rune.DROP => s.dropped(w.files(), mut fx)
+                _ => {}
+            }
+            if did is .Some(m) {
+                fx.typed = u.scene.hands.editor.text.clone()
+                fx.at = u.scene.hands.at
+                fx.dragged = u.scene.hands.dragged
+                update(mut s, move m, mut fx)
+                old = true
+            }
+            if old && w.shown {
+                old = build(mut u, mut s, mut fire)
+                drawn = s.now
+                seen = false
+            }
+        }
+        while said.try_recv() is .Ok(m) {
+            fx.same = false
+            update(mut s, move m, mut fx)
+            old = old || !fx.same
+        }
+        if fx.paste is .Some(now) {
+            s.pasted(u.scene.pasted(), now, mut fx)
+            old = true
+        }
+        if s.paths.linux is .Some(_) && noted != (s.toasts, s.live()) {
+            if noted.0 != s.toasts && s.toast is .Some(t) && (t.tone == .Warning || t.tone == .Danger) { hse.log.add(s.paths, .Warn, "Told the player: ${t.title}. ${t.detail}") }
+            if noted.1 != s.live() { hse.log.add(s.paths, .Info, if s.live() { "HSE answers" } else { "HSE doesn't answer" }) }
+            noted = (s.toasts, s.live())
+        }
+        s.shown = w.shown
+        let toast: bool = s.toast is .Some(_)
+        s.tick(u.scene.is_over("toast-banner") || u.scene.focused().starts_with("toast-"), mut fx)
+        if toast && s.toast is .None { old = true }
+        settle(fx, mut u, s, lanes, stops)
+        for a in fx.acts { w.act(a) }
+        if fx.quit { break }
+        let tray: bool = s.settings.on_launch == .Tray
+        if tray != in_tray {
+            w.tray(tray, TITLE, TRAY_MENU)
+            in_tray = tray
+        }
+        if !w.shown { w.rest() }
+        let due: Option<f64> = .Some(if u.scene.rest() is .Some(t) { t.min(s.next()) } else { s.next() })
+        if w.shown && !w.veiled { s.torch.tick(s.now) }
+        if s.torch.veil() != veil { veil = s.torch.veil(); old = true }
+        if s.hearth != hearth(u, s) { s.hearth = !s.hearth; old = true }
+        let pace: Pace = fire.pace(s, w.shown && w.awake)
+        if pace != .Still { seen = false }
+        if u.scene.rest() is .Some(t) && t <= u.scene.now { u.scene.hands.stale = true }
+        if w.shown && (old || u.scene.hands.stale || u.scene.busy || !seen) && w.ready(mut u.scene) {
+            for i in 0..s.pictures.len() {
+                if !(s.fresh[i] || w.blank) { continue }
+                s.fresh[i] = false
+                if s.pictures[i] is .Some(p) { sheet(w.gfx, i.to_u32() + 1, p) } else { sheet(w.gfx, i.to_u32() + 1, Picture {}) }
+            }
+            if w.blank {
+                let p: Props = props ?? Props.new()
+                props = .None
+                sheet(w.gfx, 0, p.seal)
+                sheet(w.gfx, rune.TORCH_SEAL, p.crest)
+                let _ = rune.Win.rn_gfx_torch_luts(w.gfx, p.smoke, p.wood)
+                w.blank = false
+                if s.paths.linux is .Some(_) { hse.log.add(s.paths, .Info, "Drawing with ${w.card()}") }
+            }
+            let moving: bool = old || u.scene.hands.stale || u.scene.busy || pace == .Fast
+            if old {
+                old = build(mut u, mut s, mut fire)
+            } else if u.scene.hands.stale || u.scene.busy && drawn != s.now {
+                u.scene.hands.stale = false
+                u.scene.redraw()
+            }
+            drawn = s.now
+            if s.hearth { w.paint(mut u.scene, fire.burn(s, u.scene.size, u.scene.texts.scale, u.scene.hands.pointer), s.shadowed(), !moving) } else { w.paint(mut u.scene, [], false, false) }
+            seen = true
+            continue
+        }
+        if w.blind && w.veiled && s.paths.linux is .Some(h) {
+            h.blind(s.paths, rune.Win.rn_gfx_error())
+            break
+        }
+        w.wait(if due is .Some(t) { .Some(t - seconds()) } else { .None })
+    }
+    let b: rune.Bounds = w.bounds()
+    s.settings.bounds = .Some(Bounds { x: b.x, y: b.y, w: b.w, h: b.h, maximized: b.maximized })
+    lanes.add(.Save { settings: s.settings.clone() })
+    w.rest()
+}
+
+/// What the renderer needs once each time it is made.
+struct Props { seal: Picture, crest: Picture, smoke: Vec<u8>, wood: Vec<u8> }
+
+fn Props.new() -> Props needs { Desk } { Props { seal: seal(64), crest: seal(128), smoke: hse.grain.smoke(), wood: hse.grain.wood() } }
+
+fn sheet(gfx: u64, slot: u32, p: Picture) needs { rune.Win } { let _ = rune.Win.rn_gfx_image(gfx, slot, p.w, p.h, p.pixels) }
+
+fn settle(fx: Fx, mut u: rune.Ui<Msg>, s: State, lanes: Lanes, stops: Stops) needs { rune.Win } {
+    if fx.stop is .Some((what, id)) {
+        match what {
+            .Work => stops.works.store(id, std.sync.Ordering.Release)
+            .Renewal => stops.renewals.store(id, std.sync.Ordering.Release)
+            .Login => stops.logins.store(id, std.sync.Ordering.Release)
+        }
+    }
+    if fx.save { lanes.add(.Save { settings: s.settings.clone() }) }
+    for j in fx.jobs { lanes.add(j.clone()) }
+    if fx.focus is .Some((key, shown)) { u.scene.focus(key, shown) }
+    if fx.reveal.len() > 0 { u.scene.reveal(fx.reveal) }
+    if fx.copy.len() > 0 { u.scene.keep(fx.copy) }
+}
+
+pub struct NoWindow {}
+
+fn hearth(u: rune.Ui<Msg>, s: State) -> bool { s.tab == .Home || u.scene.tinting("curtain") }
+
+/// Says whether it already has to be built again.
+fn build(mut u: rune.Ui<Msg>, mut s: State, mut fire: Fire) -> bool needs { rune.Win, std.sys.Fs } {
+    let k: f32 = u.scene.texts.scale
+    u.scene.calm = s.settings.calm
+    u.scene.hands.stale = false
+    if s.tab == .Home { s.hearth = true }
+    s.turn_page()
+    u.begin()
+    hse.view(mut u, s, u.scene.size[0] / k, u.scene.size[1] / k)
+    u.scene.show()
+    fire.light = s.ready().light
+    let was: bool = s.hearth
+    s.hearth = hearth(u, s)
+    was != s.hearth
+}

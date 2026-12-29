@@ -1,0 +1,507 @@
+namespace rune
+
+pub struct Hands {
+    pub win: u64 = 0
+    pub pointer: Option<(f32, f32)> = .None
+    over: Vec<u64> = []
+    held: u64 = 0
+    /// 0 at its start and 1 at its end.
+    pub at: [f32; 2] = [0.0, 0.0]
+    pub dragged: bool = false
+    pub focus: u64 = 0
+    pub shown: bool = false
+    keyed: bool = false
+    pub ring: Color = rune.CLEAR
+    pub tip: Option<TipLook> = .None
+    pub editor: Editor = Editor {}
+    pub awake: bool = true
+    pub stale: bool = true
+    pub caret: Option<[f32; 4]> = .None
+    selecting: bool = false
+    wish: Option<(u64, bool)> = .None
+    reveal: u64 = 0
+    dialog: u64 = 0
+    back: u64 = 0
+    back_shown: bool = false
+    auto: u64 = 0
+    hint: u64 = 0
+    since: f64 = 0.0
+    hushed: bool = false
+    /// The key now down was taken, and what it types with it.
+    ate: bool = false
+    cursor: u32 = 0
+}
+
+@derive(Copy)
+pub struct TipLook { pub style: rune.layout.Style, pub ink: Color, pub fill: Color, pub line: Color }
+
+const TIP_DELAY: f64 = 0.5
+const TIP_WIDE: f32 = 300.0
+const TIP_PAD: [f32; 2] = [9.0, 6.0]
+
+fn inside(d: Drawn, x: f32, y: f32) -> bool {
+    let r: [f32; 4] = cut(d.at, d.cut)
+    x >= r[0] && y >= r[1] && x < r[2] && y < r[3]
+}
+
+fn Scene.node(s: Scene, id: u64) -> Option<u64> {
+    if id == 0 { return .None }
+    for i in 0..s.flow.nodes.len() { if s.flow.nodes[i].id == id { return .Some(i) } }
+    .None
+}
+
+fn Scene.is_field(s: Scene, i: u64) -> bool { s.flow.nodes[i].leaf is .Field { .. } }
+
+fn Scene.solid(s: Scene, i: u64) -> bool {
+    let n: Node = s.flow.nodes[i]
+    n.press != rune.NOTHING || n.el.drag != rune.Drag.None || n.el.scroll || n.el.clip || n.el.fill.a > 0.0 || n.el.hover.a > 0.0 || n.el.help.len() > 0
+}
+
+fn Scene.touches(s: Scene, i: u64, x: f32, y: f32) -> bool {
+    if !(s.flow.nodes[i].leaf is .Link { .. }) { return true }
+    for (n, r) in s.links { if n.to_u64() == i && x >= r[0] && y >= r[1] && x < r[2] && y < r[3] { return true } }
+    false
+}
+
+fn Scene.hit(s: Scene, x: f32, y: f32) -> Option<u64> {
+    loop (i: u64 = std.num.min(s.flow.nodes.len(), s.drawn.len())) {
+        if i == 0 { return .None }
+        if s.solid(i - 1) && inside(s.drawn[i - 1], x, y) && s.touches(i - 1, x, y) { return .Some(i - 1) }
+        continue(i - 1)
+    }
+    .None
+}
+
+fn Scene.up(s: Scene, i: u64, fits: |Scene, u64| -> bool) -> Option<u64> {
+    loop (at: u64 = i) {
+        if fits(s, at) { return .Some(at) }
+        if at == 0 || s.flow.nodes[at].el.role == rune.Role.Dialog { return .None }
+        continue(s.flow.nodes[at].parent.to_u64())
+    }
+    .None
+}
+
+fn pressable(s: Scene, i: u64) -> bool { (s.flow.nodes[i].press != rune.NOTHING || s.flow.nodes[i].el.disabled) }
+fn takes_focus(s: Scene, i: u64) -> bool {
+    let n: Node = s.flow.nodes[i]
+    !n.el.disabled && (n.press != rune.NOTHING && n.el.role != rune.Role.Item || n.el.focusable) && !n.el.quiet
+}
+fn telling(s: Scene, i: u64) -> bool { s.flow.nodes[i].el.help.len() > 0 }
+fn grouping(s: Scene, i: u64) -> bool { match s.flow.nodes[i].el.role { .Radios | .Tabs | .List | .Options => true, _ => false } }
+
+pub fn Scene.is_over(s: Scene, key: str) -> bool { s.hands.over.contains(rune.id(key)) }
+
+pub fn Scene.focused(s: Scene) -> str { if s.node(s.hands.focus) is .Some(i) { s.flow.nodes[i].el.key.clone() } else { "" } }
+
+pub fn Scene.typing(s: Scene) -> bool { if s.node(s.hands.focus) is .Some(i) { s.is_field(i) } else { false } }
+
+pub fn Scene.focus(mut s: Scene, key: str, shown: bool) {
+    s.hands.wish = .Some((rune.id(key), shown))
+    s.hands.stale = true
+}
+
+pub fn Scene.eat(mut s: Scene) { s.hush(); s.hands.keyed = true; s.hands.ate = true; s.hands.stale = true }
+
+pub fn Scene.reveal(mut s: Scene, key: str) { s.hands.reveal = rune.id(key); s.hands.stale = true }
+
+fn Scene.settle(mut s: Scene) {
+    let dialog: u64 = 0
+    let auto: u64 = 0
+    let first: u64 = 0
+    let kept: bool = s.hands.focus == 0
+    for i in 0..s.flow.nodes.len() {
+        let n: Node = s.flow.nodes[i]
+        if n.el.role == rune.Role.Dialog { dialog = n.id; auto = 0; first = 0 }
+        if n.el.autofocus { auto = n.id }
+        if first == 0 && takes_focus(s, i) { first = n.id }
+        if n.id == s.hands.focus { kept = true }
+    }
+    if !kept { s.hands.focus = 0 }
+    if dialog != s.hands.dialog {
+        if dialog != 0 {
+            if s.hands.dialog == 0 { s.hands.back = s.hands.focus; s.hands.back_shown = s.hands.shown }
+            s.hands.focus = if auto != 0 { auto } else { first }
+            s.hands.shown = false
+        } else {
+            s.hands.focus = if s.node(s.hands.back) is .Some(_) { s.hands.back } else { 0 }
+            s.hands.shown = s.hands.back_shown
+        }
+        s.hands.dialog = dialog
+        s.hands.held = 0
+    } else if auto != 0 && auto != s.hands.auto {
+        s.hands.focus = auto
+        s.hands.shown = false
+    }
+    s.hands.auto = auto
+    let all: bool = s.hands.wish is .Some(w) && s.node(w.0) is .Some(_)
+    if s.hands.wish is .Some(w) && s.node(w.0) is .Some(_) {
+        s.hands.focus = w.0
+        s.hands.shown = w.1 && s.hands.keyed
+        s.hands.reveal = w.0
+        s.hands.wish = .None
+    }
+    if s.node(s.hands.focus) is .Some(i) && s.flow.nodes[i].leaf is .Field { text, .. } { s.hands.editor.follow(s.hands.focus, text); if all { s.hands.editor.anchor = 0 } } else { s.hands.editor.id = 0 }
+    if s.node(s.hands.reveal) is .Some(i) { s.bring(i) }
+    s.hands.reveal = 0
+}
+
+const MARGIN: f32 = 12.0
+
+fn Scene.bring(mut s: Scene, i: u64) {
+    loop (at: u64 = i) {
+        if at == 0 { return }
+        let p: u64 = s.flow.nodes[at].parent.to_u64()
+        if !s.flow.nodes[p].el.scroll { continue(p) }
+        let most: f32 = s.reach(p)
+        let st: u64 = s.state(s.flow.nodes[p].id)
+        let (top, high, room) = (s.flow.nodes[i].y - s.flow.nodes[p].y, s.flow.nodes[i].h, s.flow.nodes[p].h)
+        let margin: f32 = MARGIN.min(((room - high) * 0.5).max(0.0))
+        let (start, end, was) = (top - margin, top + high + margin, s.states[st].scroll.to)
+        let to: f32 = if start <= was && end >= was + room { was } else if start < was { start } else if end > was + room { end - room } else { was }
+        s.states[st].scroll.go(to.max(0.0).min(most), rune.motion.SETTLE, s.now)
+        return
+    }
+}
+
+fn Scene.within(s: Scene) -> (u64, u64) {
+    if s.node(s.hands.dialog) is .Some(i) { (i, s.flow.nodes[i].end.to_u64()) } else { (0, s.flow.nodes.len()) }
+}
+
+fn Scene.tab(mut s: Scene, back: bool) {
+    let (from, to) = s.within()
+    let stops: Vec<u64> = []
+    for i in from..to {
+        if !takes_focus(s, i) { continue }
+        if s.up(i, grouping) is .Some(g) && s.flow.nodes[g].el.role != rune.Role.List && s.flow.nodes[i].id != s.hands.focus {
+            let chosen: bool = false
+            let first: u64 = rune.NOTHING.to_u64()
+            let holds: bool = false
+            for j in g..s.flow.nodes[g].end.to_u64() {
+                if !takes_focus(s, j) { continue }
+                if first == rune.NOTHING.to_u64() { first = j }
+                if s.flow.nodes[j].el.checked == .Some(true) { chosen = true }
+                if s.flow.nodes[j].id == s.hands.focus { holds = true }
+            }
+            if holds || (if chosen { s.flow.nodes[i].el.checked != .Some(true) } else { i != first }) { continue }
+        }
+        stops.push(i)
+    }
+    if stops.len() == 0 { return }
+    let n: u64 = stops.len()
+    let at: u64 = if back { 0 } else { n - 1 }
+    for k in 0..n { if s.flow.nodes[stops[k]].id == s.hands.focus { at = k } }
+    s.look(stops[(if back { at + n - 1 } else { at + 1 }) % n])
+}
+
+fn Scene.look(mut s: Scene, i: u64) {
+    s.hands.focus = s.flow.nodes[i].id
+    s.hands.shown = true
+    s.hands.reveal = s.hands.focus
+    s.hands.stale = true
+    s.hands.editor.id = 0
+    if s.flow.nodes[i].leaf is .Field { text, .. } {
+        s.hands.editor.follow(s.hands.focus, text)
+        s.hands.editor.anchor = 0
+        s.hands.editor.caret = s.hands.editor.text.len()
+    }
+}
+
+fn Scene.next(s: Scene, i: u64, key: i32) -> Option<u64> {
+    let .Some(g) = s.up(i, grouping) else { return .None }
+    let items: Vec<u64> = []
+    for j in g + 1..s.flow.nodes[g].end.to_u64() { if takes_focus(s, j) { items.push(j) } }
+    let n: u64 = items.len()
+    let at: u64 = 0
+    for k in 0..n { if items[k] == i { at = k } }
+    if n < 2 { return .None }
+    let list: bool = match s.flow.nodes[g].el.role { .List | .Options => true, .Tabs => s.flow.nodes[g].el.col, _ => false }
+    let level: bool = s.flow.nodes[g].el.role == .Tabs && !list
+    if key == KEY_HOME { return .Some(items[0]) }
+    if key == KEY_END { return .Some(items[n - 1]) }
+    if key == KEY_UP && !level || key == KEY_LEFT && !list { return .Some(items[(at + n - 1) % n]) }
+    if key == KEY_DOWN && !level || key == KEY_RIGHT && !list { return .Some(items[(at + 1) % n]) }
+    .None
+}
+
+fn Scene.point(mut s: Scene) {
+    let was: Vec<u64> = std.mem.take(mut s.hands.over)
+    let hint: u64 = 0
+    let cursor: u32 = 0
+    if s.hands.pointer is .Some(p) && s.hit(p.0, p.1) is .Some(i) {
+        loop (at: u64 = i) {
+            s.hands.over.push(s.flow.nodes[at].id)
+            if at == 0 { break }
+            continue(s.flow.nodes[at].parent.to_u64())
+        }
+        if s.up(i, telling) is .Some(t) { hint = s.flow.nodes[t].id }
+        if s.up(i, pressable) is .Some(b) { cursor = if s.is_field(b) { 2 } else if s.flow.nodes[b].el.role == rune.Role.Slider { 3 } else if s.flow.nodes[b].el.disabled || s.flow.nodes[b].el.quiet { 0 } else { 1 } }
+    }
+    if s.hands.selecting { cursor = 2 }
+    if cursor != s.hands.cursor {
+        s.hands.cursor = cursor
+        s.hands.stale = true
+    }
+    if hint != s.hands.hint {
+        s.hands.hint = hint
+        s.hands.since = s.now
+        s.hands.hushed = false
+        s.hands.stale = true
+    }
+    if was != s.hands.over { s.hands.stale = true }
+}
+
+fn Scene.glows(s: Scene) -> bool {
+    if s.calm { return false }
+    for id in s.hands.over { if s.node(id) is .Some(i) && s.flow.nodes[i].el.glow.a > 0.0 { return true } }
+    false
+}
+
+fn Scene.hush(mut s: Scene) {
+    if !s.hands.hushed && s.hands.hint != 0 { s.hands.stale = true }
+    s.hands.hushed = true
+}
+
+fn Scene.part(s: Scene, i: u64, x: f32, y: f32) -> [f32; 2] {
+    let r: [f32; 4] = s.drawn[i].at
+    [(x - r[0]) / (r[2] - r[0]).max(1.0), (y - r[1]) / (r[3] - r[1]).max(1.0)]
+}
+
+fn Scene.feed(mut s: Scene, e: Event) -> u32 needs { rune.Win } {
+    let (x, y) = (e.a.to_f32(), e.b.to_f32())
+    match e.kind {
+        MOVE => {
+            s.hands.pointer = .Some((x, y))
+            s.point()
+            if s.glows() { s.hands.stale = true }
+            if s.hands.selecting {
+                s.select(x)
+                return rune.NOTHING
+            }
+            if s.node(s.hands.held) is .Some(i) && s.flow.nodes[i].el.grab {
+                s.hands.at = s.part(i, x, y)
+                s.hands.dragged = true
+                return s.flow.nodes[i].press
+            }
+        }
+        LEAVE | LOST => {
+            if e.kind == LEAVE { s.hands.pointer = .None } else {
+                s.hands.held = 0
+                s.hands.selecting = false
+            }
+            s.point()
+            s.hands.stale = true
+        }
+        DOWN => {
+            s.hands.pointer = .Some((x, y))
+            s.point()
+            s.hush()
+            if e.c != 0 { return rune.NOTHING }
+            s.hands.stale = true
+            s.hands.shown = false
+            s.hands.keyed = false
+            let .Some(hit) = s.hit(x, y) else { s.hands.focus = 0; return rune.NOTHING }
+            let to: Option<u64> = s.up(hit, takes_focus)
+            s.hands.focus = if to is .Some(i) { s.flow.nodes[i].id } else { 0 }
+            if s.hands.editor.id != s.hands.focus { s.hands.editor.id = 0 }
+            if to is .Some(i) && s.flow.nodes[i].leaf is .Field { text, .. } {
+                s.hands.editor.follow(s.hands.focus, text)
+                s.hands.selecting = true
+                s.grab_text(i, x, e.more, e.mods & SHIFT != 0)
+                return rune.NOTHING
+            }
+            if s.up(hit, pressable) is .Some(i) && !s.flow.nodes[i].el.disabled {
+                s.hands.held = s.flow.nodes[i].id
+                s.hands.at = s.part(i, x, y)
+                s.hands.dragged = false
+                if s.flow.nodes[i].el.grab { return s.flow.nodes[i].press }
+            }
+        }
+        UP => {
+            s.hands.pointer = .Some((x, y))
+            s.point()
+            if e.c != 0 { return rune.NOTHING }
+            let held: u64 = s.hands.held
+            s.hands.held = 0
+            s.hands.selecting = false
+            s.hands.stale = true
+            if s.node(held) is .Some(i) && s.hands.over.contains(held) && !s.flow.nodes[i].el.grab && !s.flow.nodes[i].el.disabled { return s.flow.nodes[i].press }
+        }
+        WHEEL => {
+            s.hush()
+            if s.hands.pointer is .Some(p) { s.wheel(p, e) }
+        }
+        KEY => return s.key(e.a, e.mods, e.b != 0)
+        CHAR => {
+            let c: u32 = e.a.to_u32()
+            if s.hands.ate || s.hands.editor.id == 0 { return rune.NOTHING }
+            if c >= 0xd800 && c < 0xdc00 { s.high = c; return rune.NOTHING }
+            if c >= 0xdc00 && c < 0xe000 { c = 0x10000 + ((s.high - 0xd800) << 10) + (c - 0xdc00) }
+            return s.write(std.text.from_scalar(c), .Type)
+        }
+        ASK => return s.asked(e.a, e.b.to_u32().to_u64() | (e.c.to_u32().to_u64() << 32))
+        FOCUS => {
+            s.hands.awake = e.a != 0
+            s.hands.stale = true
+            if e.a == 0 { s.hush() }
+        }
+        _ => {}
+    }
+    rune.NOTHING
+}
+
+fn Scene.write(mut s: Scene, with: str, how: Edit) -> u32 {
+    let .Some(i) = s.node(s.hands.editor.id) else { return rune.NOTHING }
+    s.hands.editor.put(with, how)
+    s.hands.stale = true
+    s.flow.nodes[i].press
+}
+
+fn Scene.key(mut s: Scene, key: i32, mods: u32, again: bool) -> u32 needs { rune.Win } {
+    s.hush()
+    s.hands.keyed = true
+    s.hands.ate = true
+    s.hands.stale = true
+    if key == KEY_TAB && mods & (CTRL | ALT) == 0 { s.tab(mods & SHIFT != 0); return rune.NOTHING }
+    if s.hands.editor.id != 0 && s.node(s.hands.editor.id) is .Some(i) {
+        let did: Option<bool> = s.edit(key, mods)
+        if did is .Some(changed) { return if changed { s.flow.nodes[i].press } else { rune.NOTHING } }
+        s.hands.ate = mods & CTRL != 0 && mods & ALT == 0
+        if mods & (CTRL | ALT | SHIFT) == 0 { s.page(key) }
+        return rune.NOTHING
+    }
+    if s.node(s.hands.focus) is .Some(i) && mods & (SHIFT | CTRL | ALT) == 0 && takes_focus(s, i) {
+        if key == KEY_SPACE || key == KEY_ENTER {
+            if again { return rune.NOTHING }
+            s.hands.shown = true
+            s.hands.dragged = false
+            return s.flow.nodes[i].press
+        }
+        if s.next(i, key) is .Some(to) {
+            s.look(to)
+            let follows: bool = match s.flow.nodes[to].el.role { .Radio | .Tab | .Option => true, _ => false }
+            return if follows && s.flow.nodes[to].el.checked != .Some(true) { s.flow.nodes[to].press } else { rune.NOTHING }
+        }
+    }
+    s.hands.ate = false
+    if mods & (CTRL | ALT) == 0 { s.page(key) }
+    rune.NOTHING
+}
+
+fn Scene.edit(mut s: Scene, key: i32, mods: u32) -> Option<bool> needs { rune.Win } {
+    if mods & CTRL != 0 && mods & ALT == 0 {
+        let (a, b) = s.hands.editor.range()
+        if key == 0x41 {
+            s.hands.editor.anchor = 0
+            s.hands.editor.caret = s.hands.editor.text.len()
+            return .Some(false)
+        }
+        if key == 0x43 || key == 0x58 {
+            if a == b { return .Some(false) }
+            s.keep(s.hands.editor.text[a..b].clone())
+            if key == 0x43 { return .Some(false) }
+            s.hands.editor.put("", .None)
+            return .Some(true)
+        }
+        if key == 0x56 {
+            let text: str = s.pasted()
+            s.hands.editor.put(text, .None)
+            return .Some(text.len() > 0)
+        }
+        if key == 0x5a || key == 0x59 { return .Some(s.hands.editor.back(key == 0x59 || mods & SHIFT != 0)) }
+    }
+    let (its, changed) = s.hands.editor.key(key, mods)
+    if its { .Some(changed) } else { .None }
+}
+
+pub fn Scene.keep(s: Scene, text: str) needs { rune.Win } {
+    if s.hands.win != 0 { let _ = rune.Win.rn_clip_set(s.hands.win, std.utf16.utf8_to_utf16(text)) }
+}
+
+pub fn Scene.pasted(s: Scene) -> str needs { rune.Win } {
+    if s.hands.win == 0 { return "" }
+    let units: Vec<u16> = std.Vec.filled(4096, 0u16)
+    let n: u64 = rune.Win.rn_clip_get(s.hands.win, mut units).to_u64()
+    if n > units.len() {
+        units = std.Vec.filled(n, 0u16)
+        n = std.num.min(rune.Win.rn_clip_get(s.hands.win, mut units).to_u64(), n)
+    }
+    for i in 0..n { if units[i] < 32 { units[i] = 32 } }
+    std.utf16.utf16_to_utf8_lossy(units[0..n]).trim().clone()
+}
+
+fn Scene.page(mut s: Scene, key: i32) {
+    let (from, to) = s.within()
+    let box: u64 = 0
+    let found: bool = false
+    if s.node(s.hands.focus) is .Some(i) && s.up(i, |s, i| s.flow.nodes[i].el.scroll) is .Some(p) { box = p; found = true }
+    for i in from..to { if !found && s.flow.nodes[i].el.scroll && s.reach(i) > 0.0 { box = i; found = true } }
+    if !found { return }
+    let st: u64 = s.state(s.flow.nodes[box].id)
+    let (most, high, was) = (s.reach(box), s.flow.nodes[box].h, s.states[st].scroll.to)
+    let next: f32 = match key {
+        KEY_PAGE_UP => was - (high - 40.0)
+        KEY_PAGE_DOWN => was + (high - 40.0)
+        KEY_UP => was - 40.0
+        KEY_DOWN => was + 40.0
+        KEY_HOME => 0.0
+        KEY_END => most
+        _ => { return }
+    }
+    s.states[st].scroll.go(next.max(0.0).min(most), rune.motion.SETTLE, s.now)
+}
+
+fn Scene.wheel(mut s: Scene, p: (f32, f32), e: Event) {
+    let .Some(hit) = s.hit(p.0, p.1) else { return }
+    let k: f32 = s.texts.scale
+    loop (at: u64 = hit) {
+        if s.flow.nodes[at].el.scroll {
+            let st: u64 = s.state(s.flow.nodes[at].id)
+            let most: f32 = s.reach(at)
+            let line: f32 = if e.c < 0 { s.flow.nodes[at].h * 0.875 } else { e.c.to_f32() * 100.0 / 3.0 }
+            let was: f32 = s.states[st].scroll.to
+            let to: f32 = ((was + e.a.to_f32() / 120.0 * line) * k).round() / k
+            to = if to > most - 1.0 / k { most } else { to.max(0.0) }
+            if to != was {
+                let (from, speed) = s.states[st].scroll.sample(s.now)
+                let far: f32 = to - from
+                let time: f32 = (0.2 - ((far * k).abs() - 120.0) * (0.1 / 360.0)).max(0.1).min(0.2)
+                // At its speed it would be there this soon, with room to slow down.
+                if speed != 0.0 && far / speed > 0.0 { time = time.min(far / speed * 2.5) }
+                s.states[st].scroll.go(to, rune.motion.Curve.Glide { duration: time }, s.now)
+                s.hands.stale = true
+                return
+            }
+        }
+        if at == 0 || s.flow.nodes[at].el.role == rune.Role.Dialog { return }
+        continue(s.flow.nodes[at].parent.to_u64())
+    }
+}
+
+pub fn Scene.rest(mut s: Scene) -> Option<f64> {
+    s.point()
+    if s.hands.hint != 0 && !s.hands.hushed && s.now < s.hands.since + TIP_DELAY { return .Some(s.hands.since + TIP_DELAY) }
+    .None
+}
+
+fn Scene.tip(mut s: Scene) needs { rune.Win } {
+    if s.hands.hint == 0 || s.hands.hushed || s.now < s.hands.since + TIP_DELAY { return }
+    let .Some(i) = s.node(s.hands.hint) else { return }
+    let .Some(look) = s.hands.tip else { return }
+    let k: f32 = s.texts.scale
+    let a: [f32; 4] = s.drawn[i].at
+    let words: Words = Words { style: look.style, color: look.ink, wrap: true }
+    let text: str = s.flow.nodes[i].el.help.clone()
+    let l: u32 = s.texts.lay(text, words, rune.texts.key(text, words), .Some(TIP_WIDE * k))
+    let (tw, th) = ((s.texts.laid[l.to_u64()].full_width / k).ceil(), (s.texts.laid[l.to_u64()].height / k).ceil())
+    let (w, h) = (tw + TIP_PAD[0] * 2.0, th + TIP_PAD[1] * 2.0)
+    let (vw, vh) = (s.size[0] / k, s.size[1] / k)
+    let (below, over) = (a[3] / k + 6.0, a[1] / k - 6.0 - h)
+    let y: f32 = if below + h > vh - 4.0 && over >= 4.0 { over } else { below }
+    let x: f32 = (a[0] + a[2]) * 0.5 / k - w * 0.5
+    x = x.min((vw - w - 4.0).max(4.0)).max(4.0)
+    y = y.min((vh - h - 4.0).max(4.0)).max(4.0)
+    let r: [f32; 4] = [round(x * k), round(y * k), round(x * k) + round(w * k), round(y * k) + round(h * k)]
+    let all: [f32; 4] = [0.0, 0.0, s.size[0], s.size[1]]
+    s.chrome(El { edge: rune.ring(1.0) }, r, 5.0 * k, all, look.fill.premul(1.0), look.line)
+    s.set(l, r[0] + TIP_PAD[0] * k, r[1] + TIP_PAD[1] * k, look.ink, [], all)
+}

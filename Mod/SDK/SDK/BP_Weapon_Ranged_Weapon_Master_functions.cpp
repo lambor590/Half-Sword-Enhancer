@@ -23,10 +23,8 @@ SDK_NAMESPACE_START
 
 void ABP_Weapon_Ranged_Weapon_Master_C::Event_Set_Bolt_Representation_Default_Position(const struct FVector2D& Bolt_Representation_Default_Position_0)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Master_C", "Event Set Bolt Representation Default Position");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Event Set Bolt Representation Default Position", FnName));
 
 	Params::BP_Weapon_Ranged_Weapon_Master_C_Event_Set_Bolt_Representation_Default_Position Parms{};
 
@@ -43,10 +41,8 @@ void ABP_Weapon_Ranged_Weapon_Master_C::Event_Set_Bolt_Representation_Default_Po
 
 void ABP_Weapon_Ranged_Weapon_Master_C::ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Master(int32 EntryPoint)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Master_C", "ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Master");
+	static ReloadableFuncInfo FuncInfo;
+	class UFunction* Func = GetStaticFunction(Class, "BP_Weapon_Ranged_Weapon_Master_C", "ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Master", FuncInfo);
 
 	Params::BP_Weapon_Ranged_Weapon_Master_C_ExecuteUbergraph_BP_Weapon_Ranged_Weapon_Master Parms{};
 
@@ -61,10 +57,8 @@ void ABP_Weapon_Ranged_Weapon_Master_C::ExecuteUbergraph_BP_Weapon_Ranged_Weapon
 
 void ABP_Weapon_Ranged_Weapon_Master_C::Grab_Bolt_Representation()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Master_C", "Grab Bolt Representation");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Grab Bolt Representation", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }
@@ -77,10 +71,8 @@ void ABP_Weapon_Ranged_Weapon_Master_C::Grab_Bolt_Representation()
 
 void ABP_Weapon_Ranged_Weapon_Master_C::Release_Bolt_Representation(const struct FVector2D& NewParam)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Master_C", "Release Bolt Representation");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Release Bolt Representation", FnName));
 
 	Params::BP_Weapon_Ranged_Weapon_Master_C_Release_Bolt_Representation Parms{};
 
@@ -95,10 +87,8 @@ void ABP_Weapon_Ranged_Weapon_Master_C::Release_Bolt_Representation(const struct
 
 void ABP_Weapon_Ranged_Weapon_Master_C::UserConstructionScript()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("BP_Weapon_Ranged_Weapon_Master_C", "UserConstructionScript");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"UserConstructionScript", FnName));
 
 	UObject::ProcessEvent(Func, nullptr);
 }

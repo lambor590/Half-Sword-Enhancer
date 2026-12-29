@@ -1,0 +1,13 @@
+Package {
+    name: "rune"
+    version: "0.1.0"
+    ffi: .Some { value: Ffi {
+        symbols: ["rn_*"]
+        windows: Link {
+            c_sources: ["win/gfx_win.c", "win/flame_win.c", "win/text_win.c", "win/host_win.c", "win/access_win.c"]
+            include_dirs: ["win"]
+            c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS"]
+            libs: ["d3d11", "dxgi", "dcomp", "dwrite", "ole32", "user32", "dxguid", "gdi32", "shell32", "shcore", "dwmapi", "imm32", "oleaut32", "uuid"]
+        }
+    } }
+}

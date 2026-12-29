@@ -1,0 +1,17 @@
+namespace hse
+
+test "the report says what is wrong and names nobody" {
+    provide { std.sys.MemFs, std.sys.Clock.Live } {
+        put_loader("C:\\win64\\winmm.dll", 'p', 100)?
+        write("C:\\win64\\dxgi.dll", "x")?
+        write("${HOME.crashes()}\\UECC-1\\CrashContext.runtime-xml", "<a><ErrorMessage>DXGI_ERROR_DEVICE_HUNG at C:\\Users\\Ann Lee\\x &amp; y</ErrorMessage></a>")?
+        write("${HOME.root}\\logs\\mod.log", "fine\n[ERROR] c:\\\\users\\\\Ann\\\\z\n")?
+        let r: hse.doctor.Report = hse.doctor.examine(HOME, hse.doctor.Case { edition: .Full, channel: .Stable, game: .Some(Found { place: GamePlace { edition: .Full, bin: "C:\\win64", steam: .Some(SteamBuild { app: "2397300", build: "24185754" }) }, health: .Ready, way: .Direct }), links: true, presets: 5, packs: 2 })
+        assert r.quarantined && r.strangers.len() == 2 && r.falls.len() == 1 && r.falls[0].cause == .Graphics
+        assert r.falls[0].said == "DXGI_ERROR_DEVICE_HUNG at C:\\Users\\<USER>\\x & y"
+        assert r.logs[0].lines == ["[ERROR] c:\\\\users\\\\<USER>\\\\z"]
+        assert !r.text.contains("Ann") && r.text.contains("Health: Healthy") && r.text.contains("Game build: 24185754")
+        assert hse.files.is_file(hse.doctor.export(HOME, r)?)
+        assert hse.doctor.nameless("/home/ann") == "/home/<USER>" && hse.doctor.nameless("Z:\\home\\ann\\x /run/media/ann/disk") == "Z:\\home\\<USER>\\x /run/media/<USER>/disk"
+    }
+}

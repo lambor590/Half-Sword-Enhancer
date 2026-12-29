@@ -1,8 +1,10 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "Menu/Section.h"
+#include "Menu/SectionOption.h"
 #include "Utils/FreeCameraManager.h"
 
 class GuiSection : public Section {
@@ -23,6 +25,9 @@ private:
         "Show a brief message when a shortcut runs an action or turns it on or off.";
     static constexpr const char* TOOLTIPS_LABEL = "Help Tooltips";
     static constexpr const char* TOOLTIPS_TOOLTIP = "Show helpful explanations when hovering over controls.";
+    static constexpr const char* UPDATE_CHECK_LABEL = "Check for Updates";
+    static constexpr const char* UPDATE_CHECK_TOOLTIP =
+        "Show a message at startup when a newer version is available.";
     static constexpr const char* UE_CONSOLE_LABEL = "Game Console";
     static constexpr const char* UE_CONSOLE_TOOLTIP = "Open the game's command console with F2.";
     static constexpr const char* SCREEN_OVERLAYS_CONFIG = "ScreenOverlays";
@@ -39,17 +44,25 @@ private:
 
     bool notificationsEnabled;
     bool tooltipsEnabled = true;
+    bool updateCheckEnabled;
     bool ueConsoleEnabled = false;
     bool discordEnabled = true;
     int toggleGuiKey = 0;
     int unbindKey = 0;
     std::string shortcutError;
     ScreenOverlaySettings screenOverlays;
+    std::vector<SectionOption> options;
 
     [[nodiscard]] bool RenderKeybind(const char* label, const char* tooltip, int& key, bool menuShortcut);
     void RenderScreenOverlaySettings();
+    void ListOptions();
+    void ApplyTooltips() const;
+    void ApplyConsole() const;
+    void ApplyScreenOverlays() const;
 
 public:
     explicit GuiSection(ModContext& ctx);
     void Render() override;
+    std::span<const SectionOption> GetOptions() override { return options; }
+    [[nodiscard]] bool HasMenuKeys() const noexcept override { return true; }
 };

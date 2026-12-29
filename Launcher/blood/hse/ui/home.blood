@@ -1,0 +1,87 @@
+namespace hse.home
+
+const FREE: f32 = rune.FREE
+
+/// How wide the release notes are, beside a torch that keeps the rest.
+fn aside(s: hse.State, w: f32) -> f32 { if s.settings.edition == .Demo { 0.0 } else { (w * 0.37).max(276.0).min(440.0) + 20.0 } }
+
+pub fn torch(s: hse.State, w: f32, h: f32) -> hse.torch.Place { hse.torch.place(w - aside(s, w), h) }
+
+pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, w: f32, h: f32) {
+    let r: hse.Ready = s.ready()
+    let p: hse.torch.Place = torch(s, w, h)
+    let low: bool = h < 530.0
+    let side: f32 = aside(s, w)
+    let hall: f32 = w - side
+    u.el(rune.El { key: "home-view", wide: 1.0, grow: 1.0, min_h: 0.0, clip: true, enter: .Fade }) { mut u =>
+        u.el(rune.El { w: hall, tall: 1.0 }) { mut u =>
+            u.el(rune.El { col: true, float: true, pin: [24.0, if low { 0.0 } else { ((h - 588.0) * 0.065).max(6.0).min(36.0) }, 24.0, FREE], gap: 6.0, align: .Center }) { mut u => crown(mut u, r) }
+            if s.torch_on() {
+                u.press(rune.El { key: "vigil-torch-hit", role: .Button, label: if s.torch.out { "Relight torch" } else { "Reignite torch" }, focusable: true, quiet: true, grab: true, float: true, pin: [p.x - 28.0 * p.scale, p.y - 86.0 * p.scale, FREE, FREE], w: 56.0 * p.scale, h: 184.0 * p.scale }, .HoldTorch { wide: 56.0 * p.scale }) { _ => }
+            }
+            u.el(rune.El { col: true, float: true, pin: [24.0, p.y + 116.0 * p.scale, 24.0, FREE], gap: if low { 6.0 } else { 12.0 }, align: .Center }) { mut u =>
+                hse.play.large(mut u, s, r)
+                mode(mut u, s)
+                notice(mut u, s, r)
+            }
+        }
+        if side > 0.0 { u.el(rune.El { col: true, w: side, tall: 1.0, pr: 20.0, pt: 6.0, pb: if low { 14.0 } else { 20.0 }, gap: 10.0 }) { mut u => news(mut u, s, r) } }
+    }
+}
+
+fn crown(mut u: rune.Ui<hse.Msg>, r: hse.Ready) {
+    let title: rune.Words = hse.parts.wrapped(if r.headline.len() > 18 { hse.theme.HERO_COMPACT } else { hse.theme.HERO }, hse.theme.PARCHMENT)
+    title.align = .Center
+    u.text_in(rune.El { key: "home-headline-${r.headline}", role: .Heading, enter: .Fade }, r.headline, title)
+    if r.line.len() == 0 { return }
+    let line: rune.Words = hse.parts.wrapped(hse.theme.BODY, if r.phase == .Blocked { hse.theme.DANGER } else { hse.theme.PARCHMENT_DARK })
+    line.align = .Center
+    u.text_in(rune.El { key: "home-line-${r.line}", enter: .Fade }, r.line, line)
+}
+
+/// The first thing amiss that the button above does not take care of.
+fn notice(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready) {
+    for i in 0..r.checks.len() {
+        let c: hse.Check = r.checks[i].clone()
+        let bad: bool = match c.status { .Blocking => !(r.deed is .Mend { .. }), .Warning => i > 0, .Muted => c.fix is .Some(_), _ => false }
+        if !bad { continue }
+        let ink: rune.Color = match c.status { .Blocking => hse.theme.DANGER, .Warning => hse.theme.BRASS, _ => hse.theme.DIM }
+        u.el(rune.El { key: "home-notice", role: .Status, label: "${c.name}: ${c.says}", help: c.tip.clone(), pl: 12.0, pr: 6.0, h: 36.0, gap: 9.0, align: .Center, radius: 8.0, fill: hse.theme.DARK_INK.alpha(0.88), edge: rune.ring(1.0), line: ink.alpha(0.5), enter: .Rise }) { mut u =>
+            u.icon(hse.icons.ALERT, 14.0, ink, ink)
+            u.text_in(rune.El { pr: if c.fix is .Some(_) { 4.0 } else { 6.0 } }, "${c.name}: ${c.says}", hse.parts.words(hse.theme.SECOND, hse.theme.PARCHMENT))
+            if c.fix is .Some(f) {
+                let busy: bool = f == .Retry && s.news == .Busy
+                hse.parts.surface(mut u, hse.parts.Button { key: "home-notice-fix", label: if busy { "Checking…" } else if c.says == "Not checked" { "Check now" } else { f.title() }, off: busy, why: "" }, .Mend { fix: f })
+            }
+        }
+        return
+    }
+}
+
+fn mode(mut u: rune.Ui<hse.Msg>, s: hse.State) {
+    if !(s.health() is .Some(.Ready | .Vanilla)) { return }
+    let (vanilla, running): (bool, bool) = (s.vanilla(), s.fight is .Some(_))
+    let off: bool = running || s.busy()
+    let why: str = if running { "Close Half Sword first" } else { hse.parts.WAIT.clone() }
+    hse.parts.rail(mut u, "Mod mode", false) { mut u =>
+        hse.parts.option(mut u, "mode", hse.parts.Button { key: "mode-hse", label: "HSE", off, why: why.clone() }, "HSE", !vanilla, .SetVanilla { on: false })
+        hse.parts.option(mut u, "mode", hse.parts.Button { key: "mode-vanilla", label: "Vanilla", off, why: why.clone() }, "Vanilla", vanilla, .SetVanilla { on: true })
+    }
+}
+
+fn news(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready) {
+    hse.parts.channels(mut u, s)
+    u.el(rune.El { key: "home-news", col: true, wide: 1.0, grow: 1.0, min_h: 0.0, radius: 8.0, clip: true, fill: hse.theme.DARK_INK.alpha(0.9), edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
+        let all: std.Vec<hse.Entry> = s.entries()
+        if s.opened(all) is .Some(i) { hse.reading.view(mut u, s, all[i], "What's new", 18.0) { mut u =>
+            if all.len() > 1 { u.el(rune.El { pr: -7.5 }) { mut u => hse.parts.tool(mut u, hse.parts.Button { key: "home-history", label: "History", icon: hse.icons.CLOCK }, .Give { order: .Notes }) } }
+        }; return }
+        u.el(rune.El { col: true, wide: 1.0, grow: 1.0, px: 18.0, gap: 10.0, align: .Center, middle: true }) { mut u =>
+            let asking: bool = s.news == .Busy || (s.settings.channel == .ClosedTest && s.signed_news == .Busy)
+            u.text(if asking { "Checking releases…" } else { "No notes yet" }, hse.parts.words(hse.theme.SECOND, hse.theme.DIM))
+            let offered: bool = r.deed == .Retry
+            for c in r.checks { if c.fix == .Some(.Retry) { offered = true } }
+            if !asking && !offered { hse.parts.surface(mut u, hse.parts.Button { key: "home-news-refresh", label: "Check for releases", icon: hse.icons.REFRESH }, .Do { deed: .Retry }) }
+        }
+    }
+}

@@ -23,10 +23,8 @@ SDK_NAMESPACE_START
 
 class FText UUI_Tutorial_HUD_C::GetText_9()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_9");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_9", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_9 Parms{};
 
@@ -43,10 +41,8 @@ class FText UUI_Tutorial_HUD_C::GetText_9()
 
 class FText UUI_Tutorial_HUD_C::GetText_8()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_8");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_8", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_8 Parms{};
 
@@ -63,10 +59,8 @@ class FText UUI_Tutorial_HUD_C::GetText_8()
 
 class FText UUI_Tutorial_HUD_C::GetText_7()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_7");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_7", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_7 Parms{};
 
@@ -83,10 +77,8 @@ class FText UUI_Tutorial_HUD_C::GetText_7()
 
 class FText UUI_Tutorial_HUD_C::GetText_6()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_6");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_6", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_6 Parms{};
 
@@ -103,10 +95,8 @@ class FText UUI_Tutorial_HUD_C::GetText_6()
 
 class FText UUI_Tutorial_HUD_C::GetText_5()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_5");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_5", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_5 Parms{};
 
@@ -123,10 +113,8 @@ class FText UUI_Tutorial_HUD_C::GetText_5()
 
 class FText UUI_Tutorial_HUD_C::GetText_4()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_4");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_4", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_4 Parms{};
 
@@ -143,10 +131,8 @@ class FText UUI_Tutorial_HUD_C::GetText_4()
 
 class FText UUI_Tutorial_HUD_C::GetText_3()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_3");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_3", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_3 Parms{};
 
@@ -163,10 +149,8 @@ class FText UUI_Tutorial_HUD_C::GetText_3()
 
 class FText UUI_Tutorial_HUD_C::GetText_2()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_2");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_2", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_2 Parms{};
 
@@ -183,10 +167,8 @@ class FText UUI_Tutorial_HUD_C::GetText_2()
 
 class FText UUI_Tutorial_HUD_C::GetText_19()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_19");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_19", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_19 Parms{};
 
@@ -203,10 +185,8 @@ class FText UUI_Tutorial_HUD_C::GetText_19()
 
 class FText UUI_Tutorial_HUD_C::GetText_18()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_18");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_18", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_18 Parms{};
 
@@ -223,10 +203,8 @@ class FText UUI_Tutorial_HUD_C::GetText_18()
 
 class FText UUI_Tutorial_HUD_C::GetText_17()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_17");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_17", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_17 Parms{};
 
@@ -243,10 +221,8 @@ class FText UUI_Tutorial_HUD_C::GetText_17()
 
 class FText UUI_Tutorial_HUD_C::GetText_16()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_16");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_16", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_16 Parms{};
 
@@ -263,10 +239,8 @@ class FText UUI_Tutorial_HUD_C::GetText_16()
 
 class FText UUI_Tutorial_HUD_C::GetText_15()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_15");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_15", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_15 Parms{};
 
@@ -283,10 +257,8 @@ class FText UUI_Tutorial_HUD_C::GetText_15()
 
 class FText UUI_Tutorial_HUD_C::GetText_14()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_14");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_14", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_14 Parms{};
 
@@ -303,10 +275,8 @@ class FText UUI_Tutorial_HUD_C::GetText_14()
 
 class FText UUI_Tutorial_HUD_C::GetText_13()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_13");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_13", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_13 Parms{};
 
@@ -323,10 +293,8 @@ class FText UUI_Tutorial_HUD_C::GetText_13()
 
 class FText UUI_Tutorial_HUD_C::GetText_12()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_12");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_12", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_12 Parms{};
 
@@ -343,10 +311,8 @@ class FText UUI_Tutorial_HUD_C::GetText_12()
 
 class FText UUI_Tutorial_HUD_C::GetText_11()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_11");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_11", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_11 Parms{};
 
@@ -363,10 +329,8 @@ class FText UUI_Tutorial_HUD_C::GetText_11()
 
 class FText UUI_Tutorial_HUD_C::GetText_10()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_10");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_10", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_10 Parms{};
 
@@ -383,10 +347,8 @@ class FText UUI_Tutorial_HUD_C::GetText_10()
 
 class FText UUI_Tutorial_HUD_C::GetText_1()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_1");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_1", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_1 Parms{};
 
@@ -403,10 +365,8 @@ class FText UUI_Tutorial_HUD_C::GetText_1()
 
 class FText UUI_Tutorial_HUD_C::GetText_0()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText_0");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText_0", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText_0 Parms{};
 
@@ -423,10 +383,8 @@ class FText UUI_Tutorial_HUD_C::GetText_0()
 
 class FText UUI_Tutorial_HUD_C::GetText()
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "GetText");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"GetText", FnName));
 
 	Params::UI_Tutorial_HUD_C_GetText Parms{};
 
@@ -444,10 +402,8 @@ class FText UUI_Tutorial_HUD_C::GetText()
 
 class FText UUI_Tutorial_HUD_C::Get_Text_From_Action_Mapping(class FName ActionName)
 {
-	static class UFunction* Func = nullptr;
-
-	if (Func == nullptr)
-		Func = Class->GetFunction("UI_Tutorial_HUD_C", "Get Text From Action Mapping");
+	static class FName FnName;
+	class UFunction* Func = InSDKUtils::FindFunctionChecked(this, GetStaticName(L"Get Text From Action Mapping", FnName));
 
 	Params::UI_Tutorial_HUD_C_Get_Text_From_Action_Mapping Parms{};
 

@@ -16,7 +16,7 @@ echo "Running dead code analysis with cppcheck..."
 echo ""
 
 OUTPUT=$(cppcheck \
-    Mod/src/ Mod/include/ Launcher/src/ Launcher/include/ Proxy/src/ UE4SSBridge/src/ \
+    Mod/src/ Mod/include/ Proxy/src/ UE4SSBridge/src/ \
     --enable=unusedFunction \
     --suppress=unusedFunction:*DllMain.cpp \
     --suppress='*:*SimpleIni.h' \

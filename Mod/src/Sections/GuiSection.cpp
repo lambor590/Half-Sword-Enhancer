@@ -7,9 +7,11 @@
 #include "KeybindManager.h"
 #include "NotificationManager.h"
 #include "Utils/GuiUtils.h"
+#include "Utils/UpdateChecker.h"
 
 GuiSection::GuiSection(ModContext& ctx)
-    : Section(ctx, SECTION), notificationsEnabled(NotificationManager::IsEnabled()) {
+    : Section(ctx, SECTION), notificationsEnabled(NotificationManager::IsEnabled()),
+      updateCheckEnabled(UpdateChecker::IsEnabled()) {
     auto& config = ConfigManager::Get();
     tooltipsEnabled = config.GetBool("GUI", "tooltips_enabled", true);
     ueConsoleEnabled = config.GetBool("UE", "console_enabled", false);
@@ -27,6 +29,60 @@ GuiSection::GuiSection(ModContext& ctx)
     screenOverlays.onlyInFreeCamera =
         config.GetBool(SCREEN_OVERLAYS_CONFIG, "only_in_free_camera", screenOverlays.onlyInFreeCamera);
     FreeCameraManager::Get().ConfigureScreenOverlays(screenOverlays);
+    ListOptions();
+}
+
+void GuiSection::ListOptions() {
+    static constexpr const char* MESSAGES = "Help & Messages";
+    static constexpr const char* GAME = "Discord & Console";
+    options = {
+        {.group = MESSAGES,
+         .configSection = "Notifications",
+         .param = KeybindParam("enabled", NOTIFICATIONS_LABEL, &notificationsEnabled, NOTIFICATIONS_TOOLTIP),
+         .onChanged = [this] { NotificationManager::SetEnabled(notificationsEnabled); }},
+        {.group = MESSAGES,
+         .configSection = "GUI",
+         .param = KeybindParam("tooltips_enabled", TOOLTIPS_LABEL, &tooltipsEnabled, TOOLTIPS_TOOLTIP),
+         .onChanged = [this] { ApplyTooltips(); }},
+        {.group = MESSAGES,
+         .configSection = "Updates",
+         .param = KeybindParam("check_on_startup", UPDATE_CHECK_LABEL, &updateCheckEnabled, UPDATE_CHECK_TOOLTIP),
+         .onChanged = [this] { UpdateChecker::SetEnabled(updateCheckEnabled); }},
+        {.group = SCREEN_OVERLAYS_LABEL,
+         .configSection = SCREEN_OVERLAYS_CONFIG,
+         .param = KeybindParam(
+             "visual_effects", VISUAL_EFFECTS_LABEL, &screenOverlays.visualEffects, VISUAL_EFFECTS_TOOLTIP
+         ),
+         .onChanged = [this] { ApplyScreenOverlays(); }},
+        {.group = SCREEN_OVERLAYS_LABEL,
+         .configSection = SCREEN_OVERLAYS_CONFIG,
+         .param = KeybindParam("result_menus", RESULT_MENUS_LABEL, &screenOverlays.resultMenus, RESULT_MENUS_TOOLTIP),
+         .onChanged = [this] { ApplyScreenOverlays(); }},
+        {.group = SCREEN_OVERLAYS_LABEL,
+         .configSection = SCREEN_OVERLAYS_CONFIG,
+         .param = KeybindParam(
+             "only_in_free_camera", ONLY_FREE_CAMERA_LABEL, &screenOverlays.onlyInFreeCamera, ONLY_FREE_CAMERA_TOOLTIP
+         ),
+         .onChanged = [this] { ApplyScreenOverlays(); }},
+        {.group = GAME,
+         .configSection = "Discord",
+         .param = KeybindParam("enabled", "Discord Activity", &discordEnabled),
+         .onChanged = [this] { ConfigManager::Get().SetBool("Discord", "enabled", discordEnabled); }},
+        {.group = GAME,
+         .configSection = "UE",
+         .param = KeybindParam("console_enabled", UE_CONSOLE_LABEL, &ueConsoleEnabled, UE_CONSOLE_TOOLTIP),
+         .onChanged = [this] { ApplyConsole(); }},
+    };
+}
+
+void GuiSection::ApplyTooltips() const {
+    ConfigManager::Get().SetBool("GUI", "tooltips_enabled", tooltipsEnabled);
+    GuiUtils::SetHelpTooltipsEnabled(tooltipsEnabled);
+}
+
+void GuiSection::ApplyConsole() const {
+    ConfigManager::Get().SetBool("UE", "console_enabled", ueConsoleEnabled);
+    GameHook::Get().SetUEConsoleEnabled(ueConsoleEnabled);
 }
 
 void GuiSection::Render() {
@@ -48,10 +104,10 @@ void GuiSection::Render() {
         NotificationManager::SetEnabled(notificationsEnabled);
     }
 
-    if (GuiUtils::CheckboxWithTooltip(TOOLTIPS_LABEL, &tooltipsEnabled, TOOLTIPS_TOOLTIP)) {
-        auto& config = ConfigManager::Get();
-        config.SetBool("GUI", "tooltips_enabled", tooltipsEnabled);
-        GuiUtils::SetHelpTooltipsEnabled(tooltipsEnabled);
+    if (GuiUtils::CheckboxWithTooltip(TOOLTIPS_LABEL, &tooltipsEnabled, TOOLTIPS_TOOLTIP)) ApplyTooltips();
+
+    if (GuiUtils::CheckboxWithTooltip(UPDATE_CHECK_LABEL, &updateCheckEnabled, UPDATE_CHECK_TOOLTIP)) {
+        UpdateChecker::SetEnabled(updateCheckEnabled);
     }
 
     RenderScreenOverlaySettings();
@@ -63,11 +119,7 @@ void GuiSection::Render() {
     }
 
     ImGui::SeparatorText("Game Console");
-    if (GuiUtils::CheckboxWithTooltip(UE_CONSOLE_LABEL, &ueConsoleEnabled, UE_CONSOLE_TOOLTIP)) {
-        auto& config = ConfigManager::Get();
-        config.SetBool("UE", "console_enabled", ueConsoleEnabled);
-        GameHook::Get().SetUEConsoleEnabled(ueConsoleEnabled);
-    }
+    if (GuiUtils::CheckboxWithTooltip(UE_CONSOLE_LABEL, &ueConsoleEnabled, UE_CONSOLE_TOOLTIP)) ApplyConsole();
 
     if (toggleChanged || unbindChanged) [[unlikely]] {
         if (toggleChanged) KeybindManager::SetToggleGuiKey(toggleGuiKey);
@@ -129,7 +181,10 @@ void GuiSection::RenderScreenOverlaySettings() {
     );
     if (!screenOverlays.visualEffects) ImGui::EndDisabled();
 
-    if (!changed) return;
+    if (changed) ApplyScreenOverlays();
+}
+
+void GuiSection::ApplyScreenOverlays() const {
     auto& config = ConfigManager::Get();
     config.BatchSave([&]() {
         config.SetBool(SCREEN_OVERLAYS_CONFIG, "visual_effects", screenOverlays.visualEffects);

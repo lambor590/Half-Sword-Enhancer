@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "SimpleIni.h"
+#include "Utils/GameConstants.h"
 #include "Utils/PresetUtils.h"
 
 #include "Utils/PlayerPresetSerializer.h"
@@ -419,16 +420,21 @@ PresetOperationResult PlayerPresetData::ValidateForSave() const {
 
 std::array<PresetFieldDescriptor, 10> NPCPresetData::GetPresetFields(NPCPresetData& data) {
     return {
-        PresetField::Int("Generator", "npcType", &data.npcTypeIndex),
-        PresetField::Int("Generator", "nationality", &data.nationality),
-        PresetField::Int("Generator", "tier", &data.tier),
-        PresetField::Bool("Generator", "mercenary", &data.mercenary),
-        PresetField::Bool("Spawn", "bodyguard", &data.bodyguard),
-        PresetField::Int("Spawn", "team", &data.team),
-        PresetField::Double("Spawn", "distanceForward", &data.spawnDistanceForward),
-        PresetField::Double("Spawn", "distanceUp", &data.spawnDistanceUp),
-        PresetField::Double("Spawn", "scale", &data.spawnScale),
-        PresetField::Bool("Spawn", "snapToGround", &data.snapToGround),
+        PresetField::Int("Generator", "npcType", &data.npcTypeIndex)
+            .Choosing("Fighter", "Type", NPCPresetData::K_TYPE_NAMES),
+        PresetField::Int("Generator", "nationality", &data.nationality)
+            .Choosing("Fighter", "Nationality", NPCPresetData::K_NATIONALITY_NAMES),
+        PresetField::Int("Generator", "tier", &data.tier).Shown("Fighter", "Tier", K_MIN_TIER, K_MAX_TIER),
+        PresetField::Bool("Generator", "mercenary", &data.mercenary).Shown("Fighter", "Mercenary"),
+        PresetField::Bool("Spawn", "bodyguard", &data.bodyguard).Shown("Fighter", "Bodyguard"),
+        PresetField::Int("Spawn", "team", &data.team).Shown("Fighter", "Alliance", K_MIN_TEAM, K_MAX_TEAM),
+        PresetField::Double("Spawn", "distanceForward", &data.spawnDistanceForward)
+            .Shown("Placement", "Distance", K_MIN_SPAWN_DISTANCE_FORWARD, K_MAX_SPAWN_DISTANCE_FORWARD),
+        PresetField::Double("Spawn", "distanceUp", &data.spawnDistanceUp)
+            .Shown("Placement", "Height", K_MIN_SPAWN_DISTANCE_UP, K_MAX_SPAWN_DISTANCE_UP),
+        PresetField::Double("Spawn", "scale", &data.spawnScale)
+            .Shown("Placement", "Size", K_MIN_SPAWN_SCALE, K_MAX_SPAWN_SCALE),
+        PresetField::Bool("Spawn", "snapToGround", &data.snapToGround).Shown("Placement", "Place on Ground"),
     };
 }
 
@@ -482,11 +488,15 @@ std::array<PresetFieldDescriptor, 18> WeaponPresetData::GetPresetFields(WeaponPr
         PresetField::Vec3("Passport", "guardSize", &p.GuardSize_23_5A1AA0E04708E86FEFF61E974DDA8704),
         PresetField::Vec3("Passport", "gripSize", &p.GripSize_25_AC1660814C4C25C521AAA8830FE8ECCF),
         PresetField::Vec3("Passport", "pommelSize", &p.PommelSize_27_660CC00C49C26D503E16B2BC58CE115E),
-        PresetField::Double("Passport", "massHead", &p.CustomMassScaleHead_30_B95872A242AD944E2CE4D493F718F9D7),
-        PresetField::Double("Passport", "massGuard", &p.CustomMassScaleGuard_51_3A9024E74306B7BB5D186087011D1927),
-        PresetField::Double("Passport", "massGrip", &p.CustomMassScaleGrip_32_0EAADEE0419C05C6DB38F0AE134A9B10),
-        PresetField::Double("Passport", "massPommel", &p.CustomMassScalePommel_34_0AB28D814BDEF17D408D0DAA3A453173),
-        PresetField::Double("Passport", "price", &p.Price_60_83FE5A624EA188485BBE4E9C8606AEE5),
+        PresetField::Double("Passport", "massHead", &p.CustomMassScaleHead_30_B95872A242AD944E2CE4D493F718F9D7)
+            .Shown("Weight", "Head"),
+        PresetField::Double("Passport", "massGuard", &p.CustomMassScaleGuard_51_3A9024E74306B7BB5D186087011D1927)
+            .Shown("Weight", "Guard"),
+        PresetField::Double("Passport", "massGrip", &p.CustomMassScaleGrip_32_0EAADEE0419C05C6DB38F0AE134A9B10)
+            .Shown("Weight", "Grip"),
+        PresetField::Double("Passport", "massPommel", &p.CustomMassScalePommel_34_0AB28D814BDEF17D408D0DAA3A453173)
+            .Shown("Weight", "Pommel"),
+        PresetField::Double("Passport", "price", &p.Price_60_83FE5A624EA188485BBE4E9C8606AEE5).Shown("Build", "Price"),
     };
 }
 

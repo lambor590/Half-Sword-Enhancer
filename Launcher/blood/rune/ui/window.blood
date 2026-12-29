@@ -1,0 +1,170 @@
+namespace rune
+
+@derive(Copy)
+pub struct Bounds { pub x: i32, pub y: i32, pub w: u32, pub h: u32, pub maximized: bool }
+
+const CENTER: u32 = 1
+const MAXIMIZED: u32 = 2
+
+pub const OPEN: u32 = 1
+const UNVEIL: u32 = 2
+pub const HIDE: u32 = 3
+pub const MINIMIZE: u32 = 4
+pub const MAXIMIZE: u32 = 5
+
+pub struct Window {
+    pub id: u64
+    pub gfx: u64 = 0
+    size: [u32; 2] = [0, 0]
+    pub maximized: bool = false
+    pub shown: bool = false
+    pub awake: bool = false
+    pub veiled: bool = true
+    pub blank: bool = true
+    /// There is no renderer to be had.
+    pub blind: bool = false
+}
+
+fn wide(s: str) -> Vec<u16> {
+    let units: Vec<u16> = std.utf16.utf8_to_utf16(s)
+    units.push(0)
+    units
+}
+
+pub fn window(title: str, at: Option<Bounds>, size: (u32, u32), least: (u32, u32)) -> Window needs { rune.Win } {
+    rune.Win.rn_gfx_warm()
+    let name: Vec<u16> = wide(title)
+    let id: u64 = if at is .Some(b) { rune.Win.rn_win_make(name, b.x, b.y, b.w, b.h, least.0, least.1, if b.maximized { MAXIMIZED } else { 0 }) } else { rune.Win.rn_win_make(name, 0, 0, size.0, size.1, least.0, least.1, CENTER) }
+    Window { id }
+}
+
+pub fn Window.scale(w: Window) -> f32 needs { rune.Win } { rune.Win.rn_win_dpi(w.id).to_f32() / 96.0 }
+
+pub fn Window.act(w: Window, what: u32) needs { rune.Win } { rune.Win.rn_win_do(w.id, what, 0) }
+
+pub fn Window.tray(w: Window, on: bool, tip: str, menu: str) needs { rune.Win } { rune.Win.rn_win_tray(w.id, if on { 1 } else { 0 }, wide(tip), wide(menu)) }
+
+pub fn Window.bounds(w: Window) -> Bounds needs { rune.Win } {
+    let p: Vec<i32> = std.Vec.filled(5, 0i32)
+    rune.Win.rn_win_place(w.id, mut p)
+    Bounds { x: p[0], y: p[1], w: p[2].to_u32(), h: p[3].to_u32(), maximized: p[4] != 0 }
+}
+
+pub fn Window.files(w: Window) -> Vec<str> needs { rune.Win } {
+    let units: Vec<u16> = std.Vec.filled(65536, 0u16)
+    let n: u64 = rune.Win.rn_win_files(w.id, mut units).to_u64()
+    let names: Vec<str> = []
+    for name in std.text.split(std.utf16.utf16_to_utf8_lossy(units[0..n]), "\n") { if name.len() > 0 { names.push(name.clone()) } }
+    names
+}
+
+pub fn Window.card(w: Window) -> str needs { rune.Win } {
+    let units: Vec<u16> = std.Vec.filled(128, 0u16)
+    let n: u64 = rune.Win.rn_gfx_card(w.gfx, mut units).to_u64()
+    std.utf16.utf16_to_utf8_lossy(units[0..n])
+}
+
+pub fn Window.next(mut w: Window, mut s: Scene) -> Option<Event> needs { rune.Win } {
+    let e: Event = Event {}
+    if rune.Win.rn_win_next(w.id, mut e) == 0 { return .None }
+    match e.kind {
+        SIZE => {
+            w.maximized = e.c != 0
+            w.shown = true
+            if e.a > 0 && e.b > 0 { s.size = [e.a.to_f32(), e.b.to_f32()] }
+            s.hands.stale = true
+        }
+        SCALE => s.rescale(e.a.to_f32() / 96.0)
+        SHOWN => {
+            w.shown = e.a != 0
+            // Opening a hidden window veils it again until its next paint.
+            w.veiled = true
+            s.hands.stale = true
+        }
+        FOCUS => w.awake = e.a != 0
+        _ => {}
+    }
+    .Some(e)
+}
+
+/// Text sized for one scale is no good at another.
+fn Scene.rescale(mut s: Scene, scale: f32) {
+    if s.texts.scale == scale { return }
+    s.texts.scale = scale
+    s.texts.forget()
+    s.hands.stale = true
+}
+
+pub fn Window.ready(mut w: Window, mut s: Scene) -> bool needs { rune.Win } {
+    let size: [u32; 2] = [s.size[0].to_u32(), s.size[1].to_u32()]
+    if size[0] == 0 || size[1] == 0 { return false }
+    if w.gfx == 0 {
+        w.gfx = rune.Win.rn_gfx_create(rune.Win.rn_win_handle(w.id), size[0], size[1])
+        w.blind = w.gfx == 0
+        if w.blind { return false }
+        w.size = size
+        w.blank = true
+        s.dry()
+        s.hands.stale = true
+    }
+    if w.size != size {
+        let _ = rune.Win.rn_gfx_resize(w.gfx, size[0], size[1])
+        w.size = size
+    }
+    true
+}
+
+pub fn Window.rest(mut w: Window) needs { rune.Win } {
+    if w.gfx == 0 { return }
+    rune.Win.rn_gfx_destroy(w.gfx)
+    w.gfx = 0
+}
+
+pub fn Window.paint(mut w: Window, mut s: Scene, torch: [f32], post: bool, calm: bool) needs { rune.Win } {
+    s.send(w.gfx)
+    let drawn: u32 = rune.Win.rn_gfx_frame(w.gfx, s.out, s.out.len().to_u32(), torch, torch.len().to_u32(), if post { 1 } else { 0 }, if calm { 1 } else { 0 })
+    rune.Win.rn_win_painted(w.id)
+    if drawn == 0 {
+        w.rest()
+        s.hands.stale = true
+        return
+    }
+    s.tell()
+    if s.moved {
+        s.moved = false
+        rune.Win.rn_win_zones(w.id, s.zones())
+        rune.Win.rn_win_cursor(w.id, s.hands.cursor)
+        if s.hands.caret is .Some(c) { rune.Win.rn_win_caret(w.id, c[0].to_i32(), c[1].to_i32(), c[3].to_i32()) }
+    }
+    if w.veiled {
+        w.act(UNVEIL)
+        w.veiled = false
+    }
+}
+
+fn Scene.zones(s: Scene) -> Vec<Zone> {
+    let zones: Vec<Zone> = []
+    for i in 0..s.drawn.len() {
+        let drag: Drag = s.flow.nodes[i].el.drag
+        let kind: u32 = match drag { .None => 0, .Move => 1, .North => 2, .South => 3, .West => 4, .East => 5, .NorthWest => 6, .NorthEast => 7, .SouthWest => 8, .SouthEast => 9 }
+        if kind == 0 && (zones.len() == 0 || !s.covers(i)) { continue }
+        let at: [f32; 4] = cut(s.drawn[i].at, s.drawn[i].cut)
+        if at[2] > at[0] && at[3] > at[1] { zones.push(Zone { at, kind }) }
+    }
+    zones
+}
+
+fn Scene.covers(s: Scene, i: u64) -> bool {
+    if pressable(s, i) || s.flow.nodes[i].el.help.len() > 0 { return true }
+    if !s.solid(i) { return false }
+    loop (at: u64 = i) {
+        if s.flow.nodes[at].el.drag != rune.Drag.None { return false }
+        if at == 0 { return true }
+        continue(s.flow.nodes[at].parent.to_u64())
+    }
+    true
+}
+
+pub fn Window.wait(w: Window, seconds: Option<f64>) needs { rune.Win } {
+    rune.Win.rn_win_wait(w.id, if seconds is .Some(t) { (t * 1000.0).ceil().max(0.0).to_u32() } else { 0xffffffff })
+}

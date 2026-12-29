@@ -12,6 +12,7 @@
 
 #include "Hooks/GameHook.h"
 #include "Logger.h"
+#include "Utils/ActorUtils.h"
 #include "Utils/LoadoutPresetResolver.h"
 #include "Utils/GameClass.h"
 #include "Utils/PresetApplication.h"
@@ -412,7 +413,7 @@ namespace EquipmentApplication {
             for (std::size_t index = 0; index < source.weapons.size(); ++index) {
                 if (!source.weapons[index]) continue;
                 if (ResolveWeaponPreset(*source.weapons[index], result.weapons[index], error)) continue;
-                error.insert(0, "A weapon in this loadout: ");
+                error.insert(0, std::string(LoadoutPresetData::K_WEAPON_SLOT_LABELS[index]) + ": ");
                 return false;
             }
 
@@ -423,7 +424,7 @@ namespace EquipmentApplication {
                 if (!source.armor[index]) continue;
                 auto preset = *source.armor[index];
                 if (!PresetApplication::MaterializeArmorPreset(preset, &error)) {
-                    error.insert(0, "An armor piece in this loadout: ");
+                    error.insert(0, std::string(LoadoutPresetData::K_ARMOR_SLOT_LABELS[index]) + ": ");
                     return false;
                 }
                 const auto slot = preset.passport.Slot_30_7561CB484566A4512003EA96ED44F88D;
@@ -619,7 +620,7 @@ namespace EquipmentApplication {
             auto* actor = slotIndex == 0 ? static_cast<SDK::AActor*>(willie->Weapon_R)
                                          : static_cast<SDK::AActor*>(willie->Weapon_L);
             if (!IsUsableActor(actor) || !GameClass::IsModularWeapon(actor)) return false;
-            static_cast<SDK::AModularWeaponBP_C*>(actor)->Weapon_Passport = passport;
+            static_cast<SDK::AModularWeaponBP_C*>(actor)->Weapon_Passport = std::move(passport);
             if (PresetApplication::ApplyWeaponMeshOverrides(actor, preset->meshPresets) &&
                 PresetApplication::ApplyWeaponRuntimeOverrides(actor, preset->runtimeProps))
                 return true;
@@ -928,10 +929,7 @@ namespace EquipmentApplication {
                         if (state->onComplete) state->onComplete(false);
                         return;
                     }
-                    // BeginPlay delays body setup by 1 s (0.1 with Fast Spawn), then sheaths by another 0.5 s.
-                    // Wait in game time so slow motion and pause cannot let these native timers overwrite the loadout.
-                    const float readyAge = state->npc->Fast_Spawn ? 0.9f : 1.8f;
-                    if (state->npc->GetGameTimeSinceCreation() < readyAge) {
+                    if (!ActorUtils::IsSetUpByGame(*state->npc)) {
                         QueueNPCInitialization(state);
                         return;
                     }
@@ -1024,6 +1022,8 @@ namespace EquipmentApplication {
             if (it->Key() != slot || !IsRemovableArmor(it->Value())) continue;
             auto snapshot = PresetApplication::SnapshotArmorPassport(it->Value());
             if (!snapshot) return false;
+            // The game's starting clothes are worn in one slot while their passports name another.
+            snapshot->passport.Slot_30_7561CB484566A4512003EA96ED44F88D = slot;
 
             const int slotIndex = static_cast<int>(slot);
             const auto owner = ArmorRuntimeState().find(willie);
@@ -1127,6 +1127,9 @@ namespace EquipmentApplication {
             if (error) *error = std::move(resolveError);
             return false;
         }
+        // A player that has just appeared waits for the game to finish with it, as an NPC does.
+        if (world && IsUsableActor(player) && !ActorUtils::IsSetUpByGame(*player))
+            return ApplyNPCLoadout(world, player, loadout, error, std::move(onComplete));
         return BeginApplication(
             world, player, std::move(target), true,
             [onComplete = std::move(onComplete)](bool success) {
@@ -1191,6 +1194,13 @@ namespace EquipmentApplication {
     ) {
         if (!world || !IsUsableActor(npc)) {
             if (error) *error = "The NPC is no longer available";
+            return false;
+        }
+        // Resolved again when it is applied: the classes it loads could be freed during the wait.
+        ResolvedLoadout checked;
+        std::string resolveError;
+        if (!ResolveLoadout(loadout, checked, resolveError)) {
+            if (error) *error = std::move(resolveError);
             return false;
         }
         auto state = std::make_shared<PendingNPCInitialization>();

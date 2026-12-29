@@ -141,7 +141,10 @@ void WeaponEditorSection::CollectMeshesFromWeapon(SDK::AModularWeaponBP_C* weapo
         std::string fullName = mesh->GetFullName();
         std::string meshName = BlueprintRegistry::CleanDisplayName(mesh->GetName());
         const char* category = ExtractCategory(fullName);
-        entries.push_back({mesh, meshName, MeshDisplayLabel(meshName, category, MeshType::Static), MeshType::Static});
+        entries.push_back(
+            {PresetUtils::ObjectToAbsolutePath(mesh), meshName, MeshDisplayLabel(meshName, category, MeshType::Static),
+             MeshType::Static}
+        );
     }
     PublishMeshEntries(std::move(entries), false);
 }
@@ -165,7 +168,9 @@ SDK::UObject* WeaponEditorSection::LoadAssetByPath(const std::string& path) {
     std::string meshName = BlueprintRegistry::CleanDisplayName(loaded->GetName());
     const char* category = ExtractCategory(fullName);
     std::vector<MeshPoolEntry> entries;
-    entries.push_back({loaded, meshName, MeshDisplayLabel(meshName, category, type), type});
+    entries.push_back(
+        {PresetUtils::ObjectToAbsolutePath(loaded), meshName, MeshDisplayLabel(meshName, category, type), type}
+    );
     PublishMeshEntries(std::move(entries), false);
     return loaded;
 }
@@ -208,7 +213,9 @@ void WeaponEditorSection::ScanAllMeshes() {
 
         std::string meshName = BlueprintRegistry::CleanDisplayName(meshNameView);
         const char* category = ExtractCategory(fullName);
-        scanned.push_back({obj, meshName, MeshDisplayLabel(meshName, category, type), type});
+        scanned.push_back(
+            {PresetUtils::ObjectToAbsolutePath(obj), meshName, MeshDisplayLabel(meshName, category, type), type}
+        );
     }
 
     PublishMeshEntries(std::move(scanned), true);
@@ -222,7 +229,7 @@ void WeaponEditorSection::QueueMeshScan() {
 
 bool WeaponEditorSection::HasAnyMeshOverride() const {
     for (int i = 0; i < MODULE_SLOT_COUNT; ++i)
-        if (meshOverrides[i].enabled && meshOverrides[i].mesh) return true;
+        if (meshOverrides[i].enabled && !meshOverrides[i].path.empty()) return true;
     return false;
 }
 
@@ -900,7 +907,6 @@ void WeaponEditorSection::RenderMeshCombo(int slotIdx) {
         if (ImGui::Selectable("None", ovr.poolIndex < 0)) {
             ovr.enabled = false;
             ovr.poolIndex = -1;
-            ovr.mesh = nullptr;
             ovr.path.clear();
         }
 
@@ -908,9 +914,8 @@ void WeaponEditorSection::RenderMeshCombo(int slotIdx) {
             ImGui::PushID(i);
             if (ImGui::Selectable(meshPool[i].display.c_str(), ovr.poolIndex == i)) {
                 ovr.poolIndex = i;
-                ovr.mesh = meshPool[i].mesh;
                 ovr.meshType = meshPool[i].type;
-                ovr.path = PresetUtils::ObjectToAbsolutePath(ovr.mesh);
+                ovr.path = meshPool[i].path;
             }
             if (ovr.poolIndex == i) ImGui::SetItemDefaultFocus();
             ImGui::PopID();
@@ -926,7 +931,7 @@ void WeaponEditorSection::RenderMeshCombo(int slotIdx) {
         ImGui::EndCombo();
     }
 
-    if (ovr.mesh) {
+    if (!ovr.path.empty()) {
         RenderMeshTransformControls(ovr);
     }
 
@@ -1002,6 +1007,7 @@ void WeaponEditorSection::ApplyDraftUpdate(PendingDraftUpdate update) {
     gripMeshPath = std::move(update.data.gripMeshPath);
     coaInt = update.data.coaInt;
     deferredWeaponName = std::move(update.data.deferredWeaponName);
+    cfg.weaponType = globalModules.TypeOfHead(weaponPaths.headModule, cfg.weaponType);
     if (!update.replaceAll) return;
 
     runtimeProps = update.data.runtimeProps;
@@ -1009,10 +1015,9 @@ void WeaponEditorSection::ApplyDraftUpdate(PendingDraftUpdate update) {
         const auto& preset = update.data.meshPresets[i];
         auto& meshOverride = meshOverrides[i];
         meshOverride.enabled = preset.enabled;
-        meshOverride.mesh = update.loadedMeshes[i];
-        meshOverride.poolIndex = FindMeshPoolIndexByObject(meshOverride.mesh);
         meshOverride.meshType = preset.meshType;
         meshOverride.path = preset.meshPath;
+        meshOverride.poolIndex = FindMeshPoolIndex(meshOverride.path);
         meshOverride.scale = preset.scale;
         meshOverride.rotation = preset.rotation;
         meshOverride.offset = preset.offset;
@@ -1040,7 +1045,7 @@ void WeaponEditorSection::DrainPendingRenderUpdates() {
             continue;
         }
         for (auto& entry : batch.entries) {
-            if (!entry.mesh || FindMeshPoolIndexByObject(entry.mesh) >= 0) continue;
+            if (FindMeshPoolIndex(entry.path) >= 0) continue;
             meshPool.push_back(std::move(entry));
             meshPoolChanged = true;
         }
@@ -1115,26 +1120,18 @@ void WeaponEditorSection::DrainPendingRenderUpdates() {
     }
 }
 
-int WeaponEditorSection::FindMeshPoolIndexByObject(SDK::UObject* mesh) const {
-    if (!mesh) return -1;
+int WeaponEditorSection::FindMeshPoolIndex(std::string_view path) const {
+    if (path.empty()) return -1;
     for (int i = 0; i < static_cast<int>(meshPool.size()); ++i)
-        if (meshPool[static_cast<size_t>(i)].mesh == mesh) return i;
+        if (meshPool[static_cast<size_t>(i)].path == path) return i;
     return -1;
 }
 
 void WeaponEditorSection::ResolveMeshOverrideIndices() {
     for (auto& meshOverride : meshOverrides) {
-        if (!meshOverride.mesh) {
-            meshOverride.poolIndex = -1;
-            continue;
-        }
-
-        meshOverride.poolIndex = FindMeshPoolIndexByObject(meshOverride.mesh);
-        if (meshOverride.poolIndex >= 0) {
-            const auto& entry = meshPool[static_cast<size_t>(meshOverride.poolIndex)];
-            meshOverride.meshType = entry.type;
-            meshOverride.path = PresetUtils::ObjectToAbsolutePath(entry.mesh);
-        }
+        meshOverride.poolIndex = FindMeshPoolIndex(meshOverride.path);
+        if (meshOverride.poolIndex >= 0)
+            meshOverride.meshType = meshPool[static_cast<size_t>(meshOverride.poolIndex)].type;
     }
 }
 
@@ -1272,7 +1269,7 @@ bool WeaponEditorSection::PrepareDraftUpdate(PendingDraftUpdate& update, std::st
     if (!PresetApplication::MaterializeWeaponPreset(update.data, &error)) return false;
 
     for (int i = 0; i < MODULE_SLOT_COUNT; ++i) {
-        const auto& preset = update.data.meshPresets[i];
+        auto& preset = update.data.meshPresets[i];
         if (preset.meshPath.empty()) {
             if (!preset.enabled) continue;
             error = "A custom model does not have a model address";
@@ -1293,7 +1290,7 @@ bool WeaponEditorSection::PrepareDraftUpdate(PendingDraftUpdate& update, std::st
             error = "A custom model is not compatible";
             return false;
         }
-        update.loadedMeshes[i] = loaded;
+        preset.meshPath = PresetUtils::ObjectToAbsolutePath(loaded);
     }
     error.clear();
     return true;
