@@ -180,6 +180,38 @@ namespace {
 
     constexpr auto POSSESSION_CAMERA_STABILIZATION = std::chrono::seconds(1);
 
+    struct ConsciousnessLevels {
+        SDK::AWillie_BP_C* willie = nullptr;
+        int objectIndex = -1;
+        double cap = 0.0;
+        double consciousness = 0.0;
+    };
+
+    std::vector<ConsciousnessLevels> g_playerConsciousness;
+    std::vector<ConsciousnessLevels> g_enemyConsciousness;
+
+    // The game never lets the cap go over 100 and takes a knockout's damage from it, so resisting one means giving
+    // back part of each loss.
+    void ResistKnockout(std::vector<ConsciousnessLevels>& known, SDK::AWillie_BP_C* willie, double multiplier) {
+        auto levels = std::ranges::find_if(known, [willie](const ConsciousnessLevels& entry) {
+            return entry.willie == willie && entry.objectIndex == willie->Index;
+        });
+        if (levels == known.end()) {
+            std::erase_if(known, [](const ConsciousnessLevels& entry) {
+                return SDK::UObject::GObjects->GetByIndex(entry.objectIndex) != entry.willie;
+            });
+            levels = known.insert(known.end(), {.willie = willie, .objectIndex = willie->Index});
+        } else if (!willie->DED) {
+            const auto soften = [multiplier](double& level, double before) {
+                if (level < before) level = before - (before - level) / multiplier;
+            };
+            soften(willie->Consciousness_Cap, levels->cap);
+            soften(willie->Consciousness, levels->consciousness);
+        }
+        levels->cap = willie->Consciousness_Cap;
+        levels->consciousness = willie->Consciousness;
+    }
+
     PossessionWillieFlags CapturePossessionWillieFlags(SDK::AWillie_BP_C* willie) {
         if (!willie) return {};
         PossessionWillieFlags flags{.objectIndex = willie->Index};
@@ -892,10 +924,10 @@ void PlayerAbilitiesSection::InitKeybinds() {
         .keyPtr = &cfg.consciousnessMultiplierKey,
         .callback =
             [this](bool active, const RuntimeContextSnapshot& runtime) {
-                auto* p = runtime.player;
-                if (!p) return;
-                float cap = GameConstants::DEFAULT_HEALTH * (active ? cfg.consciousnessMultiplier : 1.0f);
-                p->Consciousness_Cap = cap;
+                if (!active)
+                    g_playerConsciousness.clear();
+                else if (runtime.player)
+                    ResistKnockout(g_playerConsciousness, runtime.player, cfg.consciousnessMultiplier);
             },
         .kind = KeybindKind::State,
         .applyOnToggle = true,
@@ -914,12 +946,13 @@ void PlayerAbilitiesSection::InitKeybinds() {
         .keyPtr = &cfg.enemyConsciousnessMultiplierKey,
         .callback =
             [this](bool active, const RuntimeContextSnapshot& runtime) {
-                auto* world = runtime.world;
-                auto* player = runtime.player;
-                if (!player || !world) return;
-                float cap = GameConstants::DEFAULT_HEALTH * (active ? cfg.enemyConsciousnessMultiplier : 1.0f);
-                ActorUtils::ForEachWillie(world, player, [cap](SDK::AWillie_BP_C* willie) {
-                    willie->Consciousness_Cap = cap;
+                if (!active) {
+                    g_enemyConsciousness.clear();
+                    return;
+                }
+                if (!runtime.player || !runtime.world) return;
+                ActorUtils::ForEachWillie(runtime.world, runtime.player, [&](SDK::AWillie_BP_C* willie) {
+                    ResistKnockout(g_enemyConsciousness, willie, cfg.enemyConsciousnessMultiplier);
                 });
             },
         .kind = KeybindKind::State,
