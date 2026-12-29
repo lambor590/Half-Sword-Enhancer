@@ -328,8 +328,11 @@ namespace BoneControl {
         }
 
         if (blockBreak) {
-            willie->Arm_R_Broken = willie->Arm_L_Broken = willie->Leg_R_Broken = willie->Leg_L_Broken =
-                willie->Back_Broken = willie->Head_Broken = false;
+            // NPCs surrender over their broken bones.
+            if (MatchesScope(willie, true)) {
+                willie->Arm_R_Broken = willie->Arm_L_Broken = willie->Leg_R_Broken = willie->Leg_L_Broken =
+                    willie->Back_Broken = willie->Head_Broken = false;
+            }
             willie->Arm_R_Dislocated = willie->Arm_L_Dislocated = willie->Leg_R_Dislocated =
                 willie->Leg_L_Dislocated = willie->Neck_Dislocated = willie->Spine_Dislocated = false;
         }
