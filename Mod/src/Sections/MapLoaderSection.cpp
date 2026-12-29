@@ -167,6 +167,39 @@ void MapLoaderSection::Start(MapScenarioPresetData scenario, ResultTarget target
     if (!queued) SetActionError(target, generation, "Could not open the selected map");
 }
 
+namespace {
+    /// Set as the game's own menus do before they open a map: its spawners and result screens go by it.
+    void SetUpSession(SDK::UGI_Settings_C& gi, const MapScenarioPresetData& scenario, const std::wstring& package) {
+        const auto& options = scenario.preLoad;
+        const bool abyss = scenario.packageName.contains("/Maps/Abyss/");
+        gi.Current_Play_Mode = abyss              ? SDK::Enum_PlayMode::NewEnumerator1
+                               : options.freeMode ? SDK::Enum_PlayMode::NewEnumerator2
+                                                  : SDK::Enum_PlayMode::NewEnumerator0;
+        gi.Free_Mode_Activated = abyss || options.freeMode;
+        if (options.freeMode && !abyss) {
+            gi.Current_Game_Mode_Enum = SDK::Enum_GameMode::NewEnumerator1;
+            gi.Current_Combat_Mode = SDK::Enum_CombatEvent_Modes::NewEnumerator1;
+            gi.Current_Lose_Condition = SDK::Enum_CombatEvent_LoseConditions::NewEnumerator0;
+            gi.Free_Mode_Foes_Amount = options.foesAmount;
+            gi.FreeMode_Foes_Amount_Random = false;
+            gi.Free_Mode_Tier = static_cast<SDK::Enum_Ranks>(options.foeTier);
+            gi.FreeMode_Tier_Random = false;
+            gi.FreeMode_Map_Random = false;
+            gi.Free_Mode_Carnage = options.carnage;
+            gi.Free_Mode_Brawling = options.gear == MapScenarioPresetData::Gear::Brawling;
+            gi.Free_Mode_Blossfechten = options.gear == MapScenarioPresetData::Gear::Blossfechten;
+        }
+        if (gi.Free_Mode_Activated) {
+            const auto path = package + L'.' + package.substr(package.rfind(L'/') + 1);
+            static_cast<SDK::FSoftObjectPtr&>(gi.Last_Open_Level) =
+                SDK::UKismetSystemLibrary::Conv_SoftObjPathToSoftObjRef(
+                    SDK::UKismetSystemLibrary::MakeSoftObjectPath(SDK::FString(path.c_str()))
+                );
+        }
+        gi.Save_Game();
+    }
+}
+
 bool MapLoaderSection::RunScenarioImpl(
     const RuntimeContextSnapshot& runtime, const MapScenarioPresetData& scenario, ResultTarget target,
     std::uint64_t generation, std::string& error
@@ -185,12 +218,11 @@ bool MapLoaderSection::RunScenarioImpl(
         error = "The destination path is not valid.";
         return false;
     }
-    if (!runtime.controller || !runtime.controller->Class->GetFunction("PlayerController", "ClientTravel")) {
-        error = "The game is not ready to open another map.";
+    if (!runtime.controller) {
+        error = "The game is not ready yet.";
         return false;
     }
 
-    const auto& options = scenario.preLoad;
     auto* gameInstance = runtime.world->OwningGameInstance;
     if (!GameClass::IsGameSettings(gameInstance)) {
         error = "A new session cannot be started from this map.";
@@ -232,28 +264,16 @@ bool MapLoaderSection::RunScenarioImpl(
     if (needsAutoSpawn) StartAutoSpawnSubscription();
 
     GameClass::EnsureCampaignLoaded(gi);
-    gi->Fresh_Start_Map__Temp_ = options.freshStart;
-    gi->Tutorial_Enabled = options.tutorial;
-    gi->Free_Mode_Activated = options.freeMode;
-    gi->Free_Mode_Carnage = options.carnage;
-    gi->Free_Mode_Foes_Amount = options.foesAmount;
-    gi->Free_Mode_Tier = static_cast<SDK::Enum_Ranks>(options.foeTier);
-    if (options.freeMode) {
-        // The game's own free mode menu sets these; without them no spawner accepts the fight.
-        gi->Current_Game_Mode_Enum = SDK::Enum_GameMode::NewEnumerator1;
-        gi->Current_Combat_Mode = SDK::Enum_CombatEvent_Modes::NewEnumerator1;
-        gi->Current_Lose_Condition = SDK::Enum_CombatEvent_LoseConditions::NewEnumerator0;
-        gi->Free_Mode_Brawling = options.gear == MapScenarioPresetData::Gear::Brawling;
-        gi->Free_Mode_Blossfechten = options.gear == MapScenarioPresetData::Gear::Blossfechten;
-    }
-    gi->Combatants_Amount = options.combatantsAmount;
-    gi->Current_Opponent_TIer_to_Spawn = static_cast<SDK::Enum_Ranks>(options.opponentTier);
+    // A restart keeps the session as it is.
+    if (target != ResultTarget::RestartMap) SetUpSession(*gi, scenario, wideName);
 
     // The viewport keeps the input mode of the menu or result screen it leaves, and no arena changes it.
     SDK::UWidgetBlueprintLibrary::SetInputMode_GameOnly(runtime.controller, true);
     runtime.controller->bShowMouseCursor = false;
-    runtime.controller
-        ->ClientTravel(SDK::FString(wideName.c_str()), SDK::ETravelType::TRAVEL_Absolute, false, SDK::FGuid{});
+    SDK::UGameplayStatics::SetGamePaused(runtime.world, false);
+    SDK::UGameplayStatics::OpenLevel(
+        runtime.world, SDK::BasicFilesImplUtils::StringToName(wideName.c_str()), true, SDK::FString(L"")
+    );
     error.clear();
     return true;
 }
