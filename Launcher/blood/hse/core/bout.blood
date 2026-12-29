@@ -11,7 +11,7 @@ pub struct Ring { pub package: str, pub name: str, pub group: str }
 
 const ARENAS: str = "Arenas"
 const RINGS: [(str, str, str); 9] = [
-    ("Arenas/Map_Arena_Alley", "Alley", ARENAS), ("Arenas/Map_Arena_Cellar", "Cellar", ARENAS), ("Arenas/Map_Arena_EastTower", "East Tower", ARENAS), ("Arenas/Map_Arena_Ambush_Test", "Forest", ARENAS),
+    ("Arenas/Map_Arena_Alley", "Alley", ARENAS), ("Arenas/Map_Arena_Cellar", "Cellar", ARENAS), ("Arenas/Map_Arena_EastTower", "Hall", ARENAS), ("Arenas/Map_Arena_Ambush_Test", "Forest", ARENAS),
     ("Arenas/Map_Arena_LordsHall", "Lord's Hall", ARENAS), ("Arenas/Map_Arena_Pit", "Pit", ARENAS), ("Arenas/Map_Arena_Slums", "Slums", ARENAS), ("Arenas/Map_Arena_Yard", "Yard", ARENAS),
     ("Abyss/Abyss_Map_Open_EA", "Abyss", "Other Maps"),
 ]
