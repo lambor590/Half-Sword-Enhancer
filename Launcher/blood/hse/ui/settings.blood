@@ -80,8 +80,8 @@ fn on_launch(mut u: rune.Ui<hse.Msg>, s: hse.State) {
 
 fn folder(mut u: rune.Ui<hse.Msg>, s: hse.State, custom: bool) {
     u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
-        u.el(rune.El { grow: 1.0, min_w: 0.0, align: .Center }) { mut u =>
-            let el: rune.El = rune.El { key: "settings-folder-path", fit: true, min_w: 0.0, gap: 6.0, pl: 0.0, pr: 5.0, py: 4.0, align: .Center, radius: 4.0 }
+        u.el(rune.El { grow: 1.0, min_w: 0.0, pl: -hse.parts.LINK_PAD, align: .Center }) { mut u =>
+            let el: rune.El = rune.El { key: "settings-folder-path", fit: true, min_w: 0.0, gap: 6.0, px: hse.parts.LINK_PAD, py: 4.0, align: .Center, radius: 4.0 }
             if s.game() is .Some(g) {
                 let full: str = g.place.bin.clone()
                 el.role = .Button
