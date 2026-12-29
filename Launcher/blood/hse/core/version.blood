@@ -1,7 +1,14 @@
 namespace hse
 
 @derive(Eq)
-pub struct Version { pub major: u16 = 0, pub minor: u16 = 0, pub patch: u16 = 0, pub pre: str = "" }
+pub struct Version {
+    pub major: u16 = 0
+    pub minor: u16 = 0
+    pub patch: u16 = 0
+    pub pre: str = ""
+    /// Which of its day, for a closed test build: the rest is the date.
+    pub nth: u16 = 0
+}
 
 fn part(s: str) -> Option<u16> { if hse.text.number(s) is .Some(n) && n <= 0xffff { .Some(n.to_u16()) } else { .None } }
 
@@ -24,7 +31,7 @@ pub fn Version.parse(text: str) -> Option<Version> {
     .Some(Version { major, minor, patch, pre })
 }
 
-pub fn Version.text(v: Version) -> str { if v.pre.len() == 0 { "${v.major}.${v.minor}.${v.patch}" } else { "${v.major}.${v.minor}.${v.patch}-${v.pre}" } }
+pub fn Version.text(v: Version) -> str { if v.nth > 0 { "${v.major}.${v.minor}.${v.patch}.${v.nth}" } else if v.pre.len() == 0 { "${v.major}.${v.minor}.${v.patch}" } else { "${v.major}.${v.minor}.${v.patch}-${v.pre}" } }
 
 /// An experimental package has the version it leads to, without the numbers of its build.
 pub fn Version.leads_to(v: Version, to: Version) -> bool { v.major == to.major && v.minor == to.minor && v.patch == to.patch && (v.pre == to.pre || to.pre.len() == 0) }

@@ -100,7 +100,8 @@ fn row(mut u: rune.Ui<hse.Msg>, s: hse.State, e: hse.Entry, i: u64, open: bool) 
     u.press(el, .Read { tag: e.tag.clone() }) { mut u =>
         u.text_in(rune.El { min_w: 0.0 }, e.name, hse.parts.words(hse.theme.BODY_BOLD, if open { hse.theme.PARCHMENT } else { hse.theme.PARCHMENT_DARK }))
         let under: str = if e.here { "Installed" } else if e.kept is .Some(_) { "Downloaded" } else { "" }
-        if e.date.len() > 0 { under = if under.len() > 0 { "$under · ${hse.text.day(e.date)}" } else { hse.text.day(e.date) } }
+        // The name of a closed test build is its date.
+        if e.date.len() > 0 && !e.tested() { under = if under.len() > 0 { "$under · ${hse.text.day(e.date)}" } else { hse.text.day(e.date) } }
         if under.len() > 0 { u.text(under, hse.parts.words(hse.theme.LABEL, if e.here { hse.theme.SUCCESS } else { hse.theme.DIM })) }
     }
 }

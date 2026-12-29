@@ -38,6 +38,11 @@ test "closed test builds carry their day and whether they landed" {
     assert f.closed_test(.Stable) == 5 && f.closed_test(.InDevelopment) == 2026121501
 }
 
+test "closed test builds of the same day have different names" {
+    for (build, name) in [(2026122901u64, "2026.12.29.1"), (2026122903u64, "2026.12.29.3"), (2026110612u64, "2026.11.6.12"), (42u64, "42")] { assert build_name(build) == name }
+    assert Version { major: 2026, minor: 12, patch: 29, nth: 3 }.text() == build_name(2026122903)
+}
+
 test "each branch of the game has its own closed test notes" {
     let f: Feed = feed("{\"closed_test_changelog\":{\"entries\":[{\"build_id\":2026122802,\"channel\":\"closed-test-in-development\"},{\"build_id\":2026122801,\"channel\":\"closed-test\"},{\"build_id\":2026121701},{\"build_id\":2026112601,\"channel\":\"closed-test\"}]}}")?
     let (stable, dev): (std.Vec<Release>, std.Vec<Release>) = (f.tests(.Stable), f.tests(.InDevelopment))

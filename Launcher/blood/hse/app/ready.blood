@@ -140,8 +140,8 @@ fn State.mod_check(s: State) -> Check {
     let have: u64 = s.test_installed()
     if testing {
         if s.signed_build() is .Some(b) {
-            if b == have { return Check { name, says: "Build #$b", status: .Good } }
-            return Check { name, says: "Build #$b ready", status: .Wanted }
+            if b == have { return Check { name, says: "Build ${build_name(b)}", status: .Good } }
+            return Check { name, says: "Build ${build_name(b)} ready", status: .Wanted }
         }
         match s.signed_news {
             .Busy => { return Check { name, says: "Checking Closed Test…", status: .Working } }
@@ -149,7 +149,7 @@ fn State.mod_check(s: State) -> Check {
             _ => {}
         }
     }
-    if have > 0 { return Check { name, says: "Closed Test #$have", status: .Good } }
+    if have > 0 { return Check { name, says: "Build ${build_name(have)}", status: .Good } }
     if s.version() is .Some(v) { return Check { name, says: "v${v.text()}", status: .Good } }
     Check { name, says: "Waiting…", status: .Waiting }
 }
@@ -220,7 +220,7 @@ fn State.readiness(s: State) -> Ready {
     if s.vanilla() { return Ready { checks, light: 7.2, phase: .Vanilla, headline: "Vanilla", action: PLAY } }
     if testing && !s.closed_test_open() {
         let newest: u64 = s.newest_test()
-        return Ready { checks, light: 5.6, phase: .Locked, headline: if newest > 0 { "Build #$newest" } else { "Closed Test" }, action: if s.login is .In { .. } && !s.unenrolled() { "Check access in Settings" } else { "Sign in with Discord" }, deed: .SignIn, instead: version }
+        return Ready { checks, light: 5.6, phase: .Locked, headline: if newest > 0 { "Build ${build_name(newest)}" } else { "Closed Test" }, action: if s.login is .In { .. } && !s.unenrolled() { "Check access in Settings" } else { "Sign in with Discord" }, deed: .SignIn, instead: version }
     }
     if s.health() == .Some(.Missing) {
         if demo { return Ready { checks, light: 5.2, phase: .Offer, headline: "Half Sword Demo", action: PLAY } }
@@ -234,7 +234,7 @@ fn State.readiness(s: State) -> Ready {
     }
     let have: u64 = s.test_installed()
     if !demo && !testing && have > 0 && s.feed.latest(channel) is .Some(n) {
-        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Switch to ${channel.title()}", deed: .Install, instead: "Closed Test #$have" }
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "HSE ${n.name()}", action: "Switch to ${channel.title()}", deed: .Install, instead: build_name(have) }
     }
     if s.newer() is .Some(n) {
         let old: str = if version.len() > 0 { version } else { "current build" }
@@ -242,7 +242,7 @@ fn State.readiness(s: State) -> Ready {
     }
     let dev: bool = s.branch() == .InDevelopment
     if testing && s.signed_build() is .Some(b) && b != have {
-        return Ready { checks, light: 6.1, phase: .Offer, headline: "Build #$b", line: if dev { "in_development" } else { "" }, action: "Install", deed: .Install, instead: version }
+        return Ready { checks, light: 6.1, phase: .Offer, headline: "Build ${build_name(b)}", line: if dev { "in_development" } else { "" }, action: "Install", deed: .Install, instead: version }
     }
     let ue4ss: bool = if s.game() is .Some(g) { g.way == .Ue4ss } else { false }
     let fresh: bool = if testing { s.signed_news == .Done } else { s.news == .Done }
@@ -250,7 +250,7 @@ fn State.readiness(s: State) -> Ready {
     if fresh && !demo { line.push("Up to date") }
     if dev && !demo { line.push("in_development") }
     if ue4ss { line.push("UE4SS") }
-    Ready { checks, light: 7.2, phase: .Ready, headline: if testing && s.signed_build() is .Some(b) { "Build #$b" } else { "HSE $target" }, line: std.text.join(line, " · "), action: PLAY }
+    Ready { checks, light: 7.2, phase: .Ready, headline: if testing && s.signed_build() is .Some(b) { "Build ${build_name(b)}" } else { "HSE $target" }, line: std.text.join(line, " · "), action: PLAY }
 }
 
 fn State.blocked(s: State, move checks: Vec<Check>, at: u64, target: str) -> Ready {

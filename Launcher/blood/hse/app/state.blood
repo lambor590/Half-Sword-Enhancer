@@ -273,7 +273,7 @@ pub fn State.newest_test(s: State) -> u64 {
 pub fn State.latest(s: State) -> str {
     if s.settings.channel == .ClosedTest {
         let b: u64 = s.signed_build() ?? s.feed.closed_test(s.branch())
-        return if b > 0 { "Build #$b" } else { "Closed Test" }
+        return if b > 0 { "Build ${build_name(b)}" } else { "Closed Test" }
     }
     if s.feed.latest(s.settings.channel) is .Some(r) && r.version is .Some(v) { return v.text() }
     let kept: Vec<Package> = s.kept(s.settings.channel)

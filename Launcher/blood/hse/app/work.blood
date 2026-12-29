@@ -131,7 +131,7 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
                 install_test(id, wanted, bin, b, out, stops)?
                 finish(bin, b)?
                 build = wanted.build
-                .Ok("Installed Build #$build")
+                .Ok("Installed Build ${build_name(build)}")
             } catch { e => .Err(e) }
             if end is .Err(e) && e.why != .Cancelled { hse.log.add(b.paths, .Error, "Closed Test install failed: ${e.text}") }
             tell(out, b, .Installed { id, edition: at.edition, build, end, seen: look(b, at) })

@@ -64,6 +64,12 @@ pub fn day(iso: str) -> str {
     if hse.text.cut(s, "T") is .Some((date, _)) { date } else { s }
 }
 
+/// A closed test build as its own file has it: 2026122903 is 2026.12.29.3.
+pub fn build_name(build: u64) -> str {
+    if build < 1_000_000_000 || build_day(build).len() == 0 { return "$build" }
+    "${build / 1_000_000}.${build / 10_000 % 100}.${build / 100 % 100}.${build % 100}"
+}
+
 pub fn build_day(build: u64) -> str {
     if build < 10_000_000 { return "" }
     let n: u64 = build

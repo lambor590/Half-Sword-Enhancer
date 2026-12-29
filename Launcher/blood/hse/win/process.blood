@@ -120,6 +120,7 @@ fn word(b: [u8], at: u64) -> u32 { b[at].to_u32() | (b[at + 1].to_u32() << 8) }
 fn parts(b: [u8]) -> Option<(hse.Version, str)> {
     if b.len() < 92 || word(b, 40) != 0x04bd || word(b, 42) != 0xfeef { return .None }
     let v: hse.Version = hse.Version { major: word(b, 50).to_u16(), minor: word(b, 48).to_u16(), patch: word(b, 54).to_u16() }
+    if v.major >= 2020 { v.nth = word(b, 52).to_u16() }
     let key: Vec<u16> = hse.wide("ProductName")
     let at: u64 = 92
     while at + key.len() * 2 < b.len() {

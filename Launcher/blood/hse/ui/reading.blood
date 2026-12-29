@@ -2,7 +2,7 @@ namespace hse.reading
 
 pub fn view(mut u: rune.Ui<hse.Msg>, s: hse.State, e: hse.Entry, over: str, pad: f32, action: |mut rune.Ui<hse.Msg>| -> ()) {
     let brief: bool = over.len() > 0
-    let name: str = if brief { over.clone() } else if e.name.starts_with("v") { "HSE ${e.name}" } else { e.name.clone() }
+    let name: str = if brief { over.clone() } else if e.name.starts_with("v") { "HSE ${e.name}" } else if e.tested() { "Build ${e.name}" } else { e.name.clone() }
     u.el(rune.El { key: "reading-${e.tag}", enter: .Fade, wide: 1.0, px: pad, py: 14.0, gap: 12.0, align: .Center, edge: rune.rule(1.0), line: hse.theme.LINE }) { mut u =>
         u.el(rune.El { col: true, grow: 1.0, min_w: 0.0, gap: 4.0 }) { mut u =>
             hse.parts.heading(mut u, name, hse.theme.DIALOG)
