@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.0.0.0" processorArchitecture="amd64" name="TheGhost.HalfSwordEnhancer.Launcher" type="win32"/>
+  <assemblyIdentity version="1.0.1.0" processorArchitecture="amd64" name="TheGhost.HalfSwordEnhancer.Launcher" type="win32"/>
   <description>Half Sword Enhancer Launcher</description>
   <dependency>
     <dependentAssembly>

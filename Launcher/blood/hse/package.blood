@@ -1,6 +1,6 @@
 Package {
     name: "hse"
-    version: "1.0.0"
+    version: "1.0.1"
     deps: [
         Dep { name: "rune", allow_ffi: true }
     ]
