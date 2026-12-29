@@ -14,6 +14,15 @@ pub fn Release.called(r: Release) -> str {
     if name.len() > 0 { name } else { r.tag.clone() }
 }
 
+/// A stable release as the experimental channel tells it: experimental-latest has what is new since the last experimental
+/// build. Until its notes are written they are about another version, or none.
+fn Feed.for_testers(f: Feed, stable: Release) -> Release {
+    let out: Release = stable.clone()
+    let .Some(v) = stable.version else { return out }
+    for r in f.releases { if r.tag == "experimental-latest" && r.notes.starts_with("# ${v.text()} ") { out.notes = r.notes.clone() } }
+    out
+}
+
 pub fn Entry.tested(e: Entry) -> bool { if e.release is .Some(r) { r.channel == .ClosedTest } else { false } }
 pub fn Entry.weight(e: Entry) -> str { if e.kept is .None && e.size > 0 { "${megabytes(e.size)} MB" } else { "" } }
 
@@ -38,7 +47,7 @@ pub fn State.entries(s: State) -> Vec<Entry> {
             tag: r.tag.clone(), name: r.called(), title: if r.tag.ends_with("-latest") { "" } else { hse.notes.title(r.title, r.tag) }, date: r.date.clone(), size: if r.package is .Some(p) { p.size } else { 0 }
             here: tried == 0 && r.version is .Some(_) && r.version == have && (if from is .Some(it) { it.channel == r.channel } else { true })
             kept: if at is .Some(i) { .Some(kept.swap_remove(i) ?? { continue }) } else { .None }
-            release: .Some(r.clone())
+            release: .Some(if r.channel == s.settings.channel { r.clone() } else { s.feed.for_testers(r) })
         })
     }
     for p in kept {

@@ -255,6 +255,29 @@ test "the experimental channel gets a stable build that is ahead" {
     assert s.newer() is .None && s.feed.latest(.Stable) == .Some(stable)
 }
 
+test "each channel tells what is new for those in it" {
+    let v: Version = Version { major: 0, minor: 6, patch: 0 }
+    let stable: Release = Release { tag: "v0.6.0", title: "", channel: .Stable, version: .Some(v.clone()), notes: "# 0.6.0 (2026-12-29)\nall", package: .Some(Download { url: "", size: 1 }) }
+    let moved: Release = Release { tag: "experimental-latest", title: "", channel: .Experimental, notes: "# 0.6.0 (2026-12-29)\nless" }
+    let s: State = State { paths: a_state().paths, feed: Feed { releases: [stable.clone(), moved.clone()] } }
+    for tab in [Tab.Home, Tab.Versions] {
+        s.tab = tab
+        s.settings.channel = .Experimental
+        s.turn_page()
+        assert if s.page is .Some(p) { p.tag == "v0.6.0" && p.notes == moved.notes } else { false }
+        s.settings.channel = .Stable
+        s.turn_page()
+        assert if s.page is .Some(p) { p.tag == "v0.6.0" && p.notes == stable.notes } else { false }
+    }
+    s.settings.channel = .Experimental
+    assert s.feed.latest(.Experimental) == .Some(stable.clone())
+    for about in ["The newest build", "# 0.6.01 (2027-01-01)", "# 0.5.9 (2026-12-20)"] {
+        s.feed.releases[1].notes = about.clone()
+        s.turn_page()
+        assert if s.page is .Some(p) { p.notes == stable.notes } else { false }
+    }
+}
+
 test "a sign-in cancelled in the browser leaves things as they were" {
     let (s, fx): (State, Fx) = (a_state(), Fx {})
     s.sign_in(mut fx)
