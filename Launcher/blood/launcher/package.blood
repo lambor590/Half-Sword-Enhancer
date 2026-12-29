@@ -1,6 +1,6 @@
 Package {
     name: "launcher"
-    version: "1.0.2"
+    version: "1.0.3"
     deps: [Dep { name: "hse", allow_ffi: true }, Dep { name: "rune", allow_ffi: true }]
     ffi: .Some { value: Ffi {
         symbols: ["rn_*"]
