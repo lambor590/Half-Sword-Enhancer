@@ -46,10 +46,13 @@ pub struct Feed {
 
 pub fn Feed.closed_test(f: Feed, b: Branch) -> u64 { match b { .Stable => f.closed_test_stable, .InDevelopment => f.closed_test_dev } }
 
+/// The first build with a channel for each branch of the game. Those before it were for both.
+const SPLIT: u64 = 2026121701
+
 /// What is known of the closed tests for one branch of the game.
 pub fn Feed.tests(f: Feed, b: Branch) -> std.Vec<Release> {
     let out: std.Vec<Release> = []
-    for r in f.closed_tests { if r.branch == b { out.push(r.clone()) } }
+    for r in f.closed_tests { if r.branch == b || (hse.text.number(r.build) ?? 0) < SPLIT { out.push(r.clone()) } }
     out
 }
 

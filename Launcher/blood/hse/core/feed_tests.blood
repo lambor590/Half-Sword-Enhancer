@@ -39,7 +39,7 @@ test "closed test builds carry their day and whether they landed" {
 }
 
 test "each branch of the game has its own closed test notes" {
-    let f: Feed = feed("{\"closed_test_changelog\":{\"entries\":[{\"build_id\":2026122802,\"channel\":\"closed-test-in-development\"},{\"build_id\":2026122801,\"channel\":\"closed-test\"},{\"build_id\":2026121701}]}}")?
+    let f: Feed = feed("{\"closed_test_changelog\":{\"entries\":[{\"build_id\":2026122802,\"channel\":\"closed-test-in-development\"},{\"build_id\":2026122801,\"channel\":\"closed-test\"},{\"build_id\":2026121701},{\"build_id\":2026112601,\"channel\":\"closed-test\"}]}}")?
     let (stable, dev): (std.Vec<Release>, std.Vec<Release>) = (f.tests(.Stable), f.tests(.InDevelopment))
-    assert stable.len() == 2 && stable[0].build == "2026122801" && dev.len() == 1 && dev[0].build == "2026122802"
+    assert stable.len() == 3 && stable[0].build == "2026122801" && dev.len() == 2 && dev[0].build == "2026122802" && dev[1].build == "2026112601"
 }
