@@ -70,7 +70,7 @@ fn State.all_lines(s: State) -> Vec<Line> {
     if s.settings.edition != .Demo { out.push(Line { order: .Notes, group: QUICK, title: "View Release Notes", also: "changes changelog" }) }
 
     let about: [(Tab, str); 9] = [
-        (.Home, "launch channel news"), (.Fight, "map arena enemies battle start free mode campaign"), (.Features, "config profiles keybinds hotkeys abilities options"), (.Armory, "weapon armor loadout npc presets"), (.Textures, "packs load order conflicts"),
+        (.Home, "launch channel news"), (.Fight, "map arena enemies battle start free mode abyss"), (.Features, "config profiles keybinds hotkeys abilities options"), (.Armory, "weapon armor loadout npc presets"), (.Textures, "packs load order conflicts"),
         (.Saves, "save backups"), (.Versions, "install update rollback downgrade uninstall"), (.Doctor, "health checks crash logs"), (.Settings, "discord account tray motion game folder"),
     ]
     for i in 0..about.len() { out.push(Line { order: .Go { tab: about[i].0 }, group: PLACES_TO_GO, title: "Go to ${about[i].0.title()}", also: about[i].1.clone(), keys: "Ctrl+${i + 1}" }) }

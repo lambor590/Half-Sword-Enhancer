@@ -51,17 +51,12 @@ fn maps(mut u: rune.Ui<hse.Msg>, s: hse.State) {
 fn rules(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     let el: rune.El = hse.parts.sheet(16.0)
     el.gap = 12.0
-    let free: bool = s.bout.free()
     let all: Vec<hse.Knob> = s.bout_knobs()
     u.el(el) { mut u =>
         u.el(rune.El { wide: 1.0, gap: 10.0, align: .Center }) { mut u =>
             u.text_in(rune.El { role: .Heading, grow: 1.0, min_w: 0.0 }, s.ring(s.bout.map()), hse.parts.wrapped(hse.theme.DIALOG, hse.theme.PARCHMENT))
             let off: bool = s.busy() || s.fight is .Some(_) && !s.live()
             hse.parts.surface(mut u, hse.parts.Button { key: "fight-start", label: "Start", icon: hse.icons.PLAY, h: 32.0, off, why: if s.busy() { hse.parts.WAIT.clone() } else { "Close Half Sword first" } }, .StartBout)
-        }
-        hse.parts.rail(mut u, "Mode", true) { mut u =>
-            hse.parts.option(mut u, "fight-mode", hse.parts.Button { key: "fight-free", label: "Free Mode" }, "Free Mode", free, .PickMode { free: true })
-            hse.parts.option(mut u, "fight-mode", hse.parts.Button { key: "fight-campaign", label: "Campaign" }, "Campaign", !free, .PickMode { free: false })
         }
         if s.known.len() == 0 && s.presets is .Some(_) { u.text("Play with HSE once for more options", hse.parts.words(hse.theme.SECOND, hse.theme.DIM)) }
         u.el(rune.El { col: true, wide: 1.0 }) { mut u => for i in 0..all.len() { hse.knobs.knob(mut u, s, all[i], i, i + 1 == all.len()) } }

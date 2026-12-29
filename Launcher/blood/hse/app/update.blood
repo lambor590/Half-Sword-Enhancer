@@ -128,10 +128,9 @@ pub fn update(mut s: State, move m: Msg, mut fx: Fx) {
         .PresetRead { path, text } => s.preset_read(path, text)
         .PresetKept { end } => s.preset_kept(end, mut fx)
         .Used { name, how, end } => s.used(name, how, end)
-        .PickRing { package } => s.bout.set_map(package)
-        .PickMode { free } => { s.knob = .None; s.bout.set_free(free) }
+        .PickRing { package } => { s.knob = .None; s.bout.set_map(package) }
         .OpenBout { path } => fx.jobs.push(.ReadBout { path })
-        .BoutRead { text } => { if text is .Some(t) { s.knob = .None; s.bout = Bout { text: t.clone() }; s.go(.Fight) } else { s.say(.Warning, "The fight can't be read", "") } }
+        .BoutRead { text } => { if text is .Some(t) { s.knob = .None; s.bout = Bout.of(t); s.go(.Fight) } else { s.say(.Warning, "The fight can't be read", "") } }
         .ShuffleBout => { s.knob = .None; s.bout.shuffle(s.rings, (s.now * 1000003.0).to_u64()) }
         .StartBout => s.start_bout(mut fx)
         .KeepBout => s.keep_bout(mut fx)

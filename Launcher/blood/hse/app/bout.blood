@@ -23,7 +23,7 @@ fn State.find_rings(mut s: State, mut fx: Fx) {
 fn State.ringed(mut s: State, live: bool, move all: Vec<Ring>, last: str) {
     s.asking_rings = false
     s.rings_at = if s.live() && !live { s.now + 2.0 } else { NEVER }
-    if last.len() > 0 { s.bout = Bout { text: last.clone() } }
+    if last.len() > 0 { s.bout = Bout.of(last) }
     s.rings = all
 }
 

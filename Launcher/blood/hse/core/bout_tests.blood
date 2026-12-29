@@ -7,18 +7,23 @@ test "a fight changes only what is chosen" {
     b.text.push("[Links.Player.Copy.Health]\nhealth = 1,50\n")
     let all: Vec<Preset> = [a_foe("Guard"), a_foe("Knight")]
     b.turn(known(), b.knobs(known(), all)[0], 5.0, all)
-    assert b.foes() == 5 && b.knobs(known(), all).len() == 2
+    assert b.get("PreLoad", "foesAmount") == "5" && b.knobs(known(), all).len() == 2
     b.turn(known(), b.knobs(known(), all)[1], 2.0, all)
     assert b.get("Links.NPC", "preset_id") == "id-Knight" && b.get("AutoSpawn", "enabled") == "1" && b.knobs(known(), all).len() == 3 && b.knobs(known(), all)[1].says() == "Knight"
     assert b.knobs(known(), [])[1].says() == "Missing" && b.knobs(known(), all)[2].name == "How Many"
     b.turn(known(), b.knobs(known(), all)[1], 0.0, all)
     assert b.get("AutoSpawn", "enabled") == "0" && b.get("AutoSpawn", "npcCount") == "0" && b.text.contains("health = 1,50")
-    b.set_free(false)
-    assert b.foes() == 1 && b.knobs(known(), all)[0].name == "Fresh Start"
+}
+
+test "only maps with a fight are offered, with what they heed" {
+    let b: Bout = Bout.of("[Map]\npackageName = /Game/Maps/Arena_Cutting_Map\n[PreLoad]\nfreeMode = 0\n")
+    assert b.map() == Bout.usual().map() && b.get("PreLoad", "freeMode") == "1" && b.knobs(known(), [])[0].name == "Enemies"
+    b.set_map("/Game/Maps/Abyss/Abyss_Map_Open_EA")
+    assert b.knobs(known(), []).len() == 0
 }
 
 test "maps go by the names people know" {
-    let json: str = "{\"ok\":true,\"result\":{\"ready\":true,\"maps\":[{\"name\":\"Map Menu Startup\",\"package\":\"/Game/Maps/Menus/Map_Menu_Startup\",\"group\":\"Base Game\"},{\"name\":\"Castle\",\"package\":\"/Castle/Castle\",\"group\":\"Castle Pack\"},{\"name\":\"Map Arena LordsHall\",\"package\":\"/Game/Maps/Arenas/Map_Arena_LordsHall\",\"group\":\"Base Game\"}]}}"
+    let json: str = "{\"ok\":true,\"result\":{\"ready\":true,\"maps\":[{\"name\":\"Map Menu Startup\",\"package\":\"/Game/Maps/Menus/Map_Menu_Startup\",\"group\":\"Base Game\"},{\"name\":\"Workshop Smithery Map\",\"package\":\"/Game/Maps/Workshop_Smithery_Map\",\"group\":\"Base Game\"},{\"name\":\"Castle\",\"package\":\"/Castle/Castle\",\"group\":\"Castle Pack\"},{\"name\":\"Map Arena LordsHall\",\"package\":\"/Game/Maps/Arenas/Map_Arena_LordsHall\",\"group\":\"Base Game\"}]}}"
     let all: Vec<Ring> = try { read_rings(std.bytes.of_str(json))? } catch { _ => [] }
     assert all.len() == 2 && all[0].name == "Lord's Hall" && all[1].group == "Castle Pack"
 }

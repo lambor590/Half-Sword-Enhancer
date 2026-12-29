@@ -41,7 +41,6 @@ pub enum Msg {
     DropAmends
     UsePreset { preset: Preset, how: Use }
     PickRing { package: str }
-    PickMode { free: bool }
     OpenBout { path: str }
     ShuffleBout
     StartBout
