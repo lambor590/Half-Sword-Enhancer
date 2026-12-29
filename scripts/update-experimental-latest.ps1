@@ -14,7 +14,7 @@ if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force
 $files = New-Item -ItemType Directory -Force (Join-Path $out 'bundle/Manual Install')
 
 if (-not $Launcher) {
-    $tag = (gh release list --repo $repository --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json).tagName -like 'launcher-v*' | Select-Object -First 1
+    $tag = (gh release list --repo $repository --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json).tagName -like 'launcher-v*' | Sort-Object { [version]$_.Substring(10) } | Select-Object -Last 1
     if (-not $tag) { throw 'Release the launcher first.' }
     gh release download $tag --repo $repository --pattern HSEnhancerLauncher.exe --dir $out
     if ($LASTEXITCODE) { throw "The launcher of $tag was not downloaded." }

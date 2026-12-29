@@ -68,7 +68,7 @@ jobs:
       - name: Add the launcher
         shell: pwsh
         run: |
-          $tag = (gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json).tagName -like "launcher-v*" | Select-Object -First 1
+          $tag = (gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json).tagName -like "launcher-v*" | Sort-Object { [version]$_.Substring(10) } | Select-Object -Last 1
           if (-not $tag) { throw "Release the launcher first" }
           gh release download $tag --repo "${{ github.repository }}" --pattern HSEnhancerLauncher.exe --dir release_files
           if ($LASTEXITCODE) { throw "Failed to download the launcher of $tag" }
