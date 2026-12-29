@@ -73,7 +73,9 @@ fn news(mut u: rune.Ui<hse.Msg>, s: hse.State, r: hse.Ready) {
     hse.parts.channels(mut u, s)
     u.el(rune.El { key: "home-news", col: true, wide: 1.0, grow: 1.0, min_h: 0.0, radius: 8.0, clip: true, fill: hse.theme.DARK_INK.alpha(0.9), edge: rune.ring(1.0), line: hse.theme.LINE }) { mut u =>
         let all: std.Vec<hse.Entry> = s.entries()
-        if s.opened(all) is .Some(i) { hse.reading.view(mut u, s, all[i], "What's new", 18.0) { _ => }; return }
+        if s.opened(all) is .Some(i) { hse.reading.view(mut u, s, all[i], "What's new", 18.0) { mut u =>
+            if all.len() > 1 { u.el(rune.El { pr: -7.5 }) { mut u => hse.parts.tool(mut u, hse.parts.Button { key: "home-history", label: "History", icon: hse.icons.CLOCK }, .Give { order: .Notes }) } }
+        }; return }
         u.el(rune.El { col: true, wide: 1.0, grow: 1.0, px: 18.0, gap: 10.0, align: .Center, middle: true }) { mut u =>
             let asking: bool = s.news == .Busy || (s.settings.channel == .ClosedTest && s.signed_news == .Busy)
             u.text(if asking { "Checking releases…" } else { "No notes yet" }, hse.parts.words(hse.theme.SECOND, hse.theme.DIM))

@@ -135,6 +135,8 @@ test "the notes on show follow the version chosen" {
     s.tab = .Home
     s.turn_page()
     assert if s.page is .Some(p) { p.tag == "v0.7.1" } else { false }
+    update(mut s, .Give { order: .Notes }, mut fx)
+    assert s.tab == .Versions && s.opened(s.entries()) == .Some(0)
 }
 
 test "the button does what is needed to play" {
