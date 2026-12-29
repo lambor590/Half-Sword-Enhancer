@@ -220,7 +220,7 @@ pub fn State.busy(s: State) -> bool { s.work is .Some(_) }
 /// What is being played: its mode, its enemies and for how long.
 pub fn Live.line(l: Live) -> str {
     let out: Vec<str> = []
-    if l.mode.len() > 0 { out.push(if l.mode == "Progression" { "Campaign" } else { l.mode.clone() }) }
+    if l.mode.len() > 0 { out.push(l.mode.clone()) }
     if l.enemies is .Some(n) { out.push(hse.text.plural(n, "enemy", "enemies")) }
     if l.minutes >= 60 { out.push("${l.minutes / 60} h ${l.minutes % 60} min") } else if l.minutes > 0 { out.push("${l.minutes} min") }
     std.text.join(out, " · ")

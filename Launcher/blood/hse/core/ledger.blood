@@ -7,14 +7,14 @@ const MOST_KEPT: f64 = 2000000000.0
 /// The file, the value in it (`/` goes into a struct), its group and name, what it takes, and what the game assumes when the file leaves it out.
 /// It takes: `#` a whole number, `=` any number, `?` a switch, `R` a rank, `D` a time of day.
 const LEDGER: [(str, str, str, str, str, f64); 27] = [
-    ("GameProgress.sav", "Player Funds", "Campaign", "Money", "#", 0.0),
-    ("GameProgress.sav", "Player Tier", "Campaign", "Rank", "R", 1.0),
-    ("GameProgress.sav", "Reputation on Rank", "Campaign", "Reputation", "#", 0.0),
-    ("GameProgress.sav", "Day Count", "Campaign", "Day", "#", 0.0),
-    ("GameProgress.sav", "Day Time", "Campaign", "Time", "D", 0.0),
-    ("GameProgress.sav", "Rounds Won", "Campaign", "Rounds Won", "#", 0.0),
-    ("GameProgress.sav", "Carried Bolt Count", "Campaign", "Bolts", "#", 0.0),
-    ("GameProgress.sav", "Free Mode Activated", "Campaign", "Free Mode", "?", 0.0),
+    ("GameProgress.sav", "Player Funds", "Progression", "Money", "#", 0.0),
+    ("GameProgress.sav", "Player Tier", "Progression", "Rank", "R", 1.0),
+    ("GameProgress.sav", "Reputation on Rank", "Progression", "Reputation", "#", 0.0),
+    ("GameProgress.sav", "Day Count", "Progression", "Day", "#", 0.0),
+    ("GameProgress.sav", "Day Time", "Progression", "Time", "D", 0.0),
+    ("GameProgress.sav", "Rounds Won", "Progression", "Rounds Won", "#", 0.0),
+    ("GameProgress.sav", "Carried Bolt Count", "Progression", "Bolts", "#", 0.0),
+    ("GameProgress.sav", "Free Mode Activated", "Progression", "Free Mode", "?", 0.0),
     ("GameProgress.sav", "Merchant Present", "Tavern", "Merchant", "?", 0.0),
     ("GameProgress.sav", "Weaponsmith Present", "Tavern", "Weaponsmith", "?", 0.0),
     ("GameProgress.sav", "Armorsmith Present", "Tavern", "Armorsmith", "?", 0.0),
