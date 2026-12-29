@@ -134,6 +134,8 @@ private:
     void WaitForDispatches() noexcept;
     [[nodiscard]] bool CanAccessRegistry() const noexcept;
     [[nodiscard]] HookEntry* FindHookEntry(std::uint64_t nameHash) noexcept;
+    /// Actors stop ticking while the game is paused, as on its result screens, but widgets don't.
+    [[nodiscard]] bool IsStalledWidgetTick(std::uint64_t nameHash) noexcept;
     static void DispatchListeners(const ListenerList& listeners, ProcessEventContext& context);
 
     Logger logger{"GameHook", Logger::FlushMode::Immediate};
@@ -149,6 +151,8 @@ private:
     std::vector<QueuedAction> gameThreadQueue;
     std::vector<QueuedAction> nextFrameQueue;
     std::int64_t lastQueueFrame = -1;
+    std::int64_t lastWidgetFrame = -1;
+    std::int64_t stalledSince = -1;
     std::mutex queueMutex;
     std::atomic<bool> hasQueuedActions{false};
     std::atomic<bool> hasImmediateActions{false};

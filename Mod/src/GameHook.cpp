@@ -24,6 +24,7 @@
 
 namespace {
     constexpr std::uint64_t RECEIVE_TICK_HASH = HS::Hash::FNV1A("ReceiveTick");
+    constexpr std::uint64_t WIDGET_TICK_HASH = HS::Hash::FNV1A("Tick");
 
     struct ProcessEventCacheSlot {
         SDK::UFunction* key = nullptr;
@@ -84,7 +85,9 @@ void __stdcall OnProcessEvent(SDK::UObject* object, SDK::UFunction* function, vo
         slot = {.key = function, .nameHash = HS::Hash::FNV1A(functionName)};
     }
 
-    if (queued && slot.nameHash == RECEIVE_TICK_HASH) [[unlikely]] {
+    const bool actorTick = queued && slot.nameHash == RECEIVE_TICK_HASH;
+    if (actorTick) hook.stalledSince = -1;
+    if (actorTick || (queued && hook.IsStalledWidgetTick(slot.nameHash))) [[unlikely]] {
         const ScopedHookSuppression suppressHooks;
         if (const auto threadId = GetCurrentThreadId(); hook.gameThreadId.load(std::memory_order_relaxed) != threadId)
             hook.gameThreadId.store(threadId, std::memory_order_release);
@@ -233,6 +236,8 @@ void GameHook::Unhook() {
         gameThreadQueue.clear();
         nextFrameQueue.clear();
         lastQueueFrame = -1;
+        lastWidgetFrame = -1;
+        stalledSince = -1;
         hasImmediateActions.store(false, std::memory_order_release);
         hasQueuedActions.store(false, std::memory_order_release);
     }
@@ -463,6 +468,14 @@ bool GameHook::IsGameThread() const noexcept {
 
 bool GameHook::IsHooked() const noexcept {
     return ModeOf(dispatchState.load(std::memory_order_acquire)) == DispatchMode::Running;
+}
+
+bool GameHook::IsStalledWidgetTick(std::uint64_t nameHash) noexcept {
+    if (nameHash != WIDGET_TICK_HASH || !IsGameThread()) return false;
+    const auto frame = EngineFrame::Current();
+    if (stalledSince < 0 || frame - lastWidgetFrame > 1) stalledSince = frame;
+    lastWidgetFrame = frame;
+    return frame - stalledSince >= 2;
 }
 
 GameHook::HookEntry* GameHook::FindHookEntry(std::uint64_t nameHash) noexcept {
