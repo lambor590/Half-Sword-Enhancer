@@ -265,3 +265,30 @@ test "what glides stretches on its way, under what it passes" {
         assert it.fill == PICKED.premul(1.0) && it.rect[0] > 0.0 && it.rect[0] < 100.0 && it.rect[2] > 101.0
     }
 }
+
+/// How far a drawing is from the middle of its button, twice over.
+fn stray(k: f32, size: f32, side: f32, at: f32) -> f32 needs { rune.Win } {
+    let u: Ui<Did> = Ui { scene: Scene.new(rune.fonts.Fonts { sans: ["Segoe UI"] }, k) }
+    u.scene.size = [400.0, 300.0]
+    u.scene.calm = true
+    u.begin()
+    u.el(El { wide: 1.0, tall: 1.0, pl: at, pt: at }) { mut u =>
+        u.press(El { key: "tool", w: side, h: side, align: .Center, middle: true, hover: PICKED }, Did.Save) { mut u => u.icon("M0 0 L24 24", size, PICKED, rune.CLEAR) }
+    }
+    u.scene.show()
+    let ends: [f32; 4] = u.scene.out[u.scene.out.len() - 1].radii
+    let box: [f32; 4] = u.scene.drawn[u.scene.drawn.len() - 2].at
+    (ends[0] + ends[2] - box[0] - box[2]).abs().max((ends[1] + ends[3] - box[1] - box[3]).abs())
+}
+
+test "an icon sits in the middle of its button at any scale" {
+    provide { rune.Win, std.sys.SystemFs } {
+        for k in [1.0f32, 1.25, 1.5, 1.75, 2.0] {
+            for size in [11.0f32, 12.0, 13.0, 14.0, 15.0] {
+                for side in [26.0f32, 30.0] {
+                    for at in [0.0f32, 0.3, 0.5, 0.8] { assert stray(k, size, side, at) < 0.01 }
+                }
+            }
+        }
+    }
+}
