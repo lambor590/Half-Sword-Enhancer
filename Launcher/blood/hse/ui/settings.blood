@@ -116,7 +116,7 @@ fn footer(mut u: rune.Ui<hse.Msg>) {
 
 fn account(mut u: rune.Ui<hse.Msg>, s: hse.State) {
     match s.login {
-        .In { account } => signed_in(mut u, s, account)
+        .In { account } => if account.known() { signed_in(mut u, s, account) } else { stranger(mut u, "Closed Test", hse.theme.LABEL, hse.theme.SUCCESS) }
         .Starting => signing_in(mut u, "Starting…", false)
         .Browser { .. } => signing_in(mut u, "Waiting for browser…", true)
         .Activating => signing_in(mut u, "Finishing…", false)
@@ -126,10 +126,14 @@ fn account(mut u: rune.Ui<hse.Msg>, s: hse.State) {
             hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-retry", label: "Retry", icon: hse.icons.LINK }, .SignIn)
             hse.parts.link(mut u, hse.parts.Button { key: "settings-discord-dismiss", label: "Dismiss" }, hse.theme.PARCHMENT_DARK, .DismissSignInError)
         }
-        .Out => u.el(rune.El { wide: 1.0, gap: 12.0, align: .Center }) { mut u =>
-            u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, "Unlocks Closed Test for supporters", hse.parts.wrapped(hse.theme.SECOND, hse.theme.PARCHMENT_DARK))
-            hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-signin", label: "Sign in with Discord", icon: hse.icons.LINK }, .SignIn)
-        }
+        .Out => stranger(mut u, "Unlocks Closed Test for supporters", hse.theme.SECOND, hse.theme.PARCHMENT_DARK)
+    }
+}
+
+fn stranger(mut u: rune.Ui<hse.Msg>, says: str, style: rune.layout.Style, color: rune.Color) {
+    u.el(rune.El { wide: 1.0, gap: 12.0, align: .Center }) { mut u =>
+        u.text_in(rune.El { grow: 1.0, min_w: 0.0 }, says, hse.parts.wrapped(style, color))
+        hse.parts.surface(mut u, hse.parts.Button { key: "settings-discord-signin", label: "Sign in with Discord", icon: hse.icons.LINK }, .SignIn)
     }
 }
 

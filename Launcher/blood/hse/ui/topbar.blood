@@ -43,6 +43,10 @@ fn account(mut u: rune.Ui<hse.Msg>, s: hse.State, small: bool) {
     el.key = "sidebar-discord-account"
     match s.login {
         .In { account } => {
+            if !account.known() {
+                stranger(mut u, move el)
+                return
+            }
             let name: str = if account.name.len() > 0 { "@${account.name}" } else { "Account" }
             let short: str = hse.parts.cut(name, 16)
             el.label = "Signed in as $name"
@@ -69,13 +73,15 @@ fn account(mut u: rune.Ui<hse.Msg>, s: hse.State, small: bool) {
                 if !small { u.text("Sign-in error", hse.parts.lit(hse.theme.LABEL, hse.theme.DANGER)) }
             }
         }
-        .Out => {
-            el.label = "Sign in with Discord (opens Settings)"
-            u.press(el, .OpenAccount) { mut u =>
-                u.icon(hse.icons.USER, 12.0, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT)
-                u.text("Sign in", hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
-            }
-        }
+        .Out => stranger(mut u, move el)
+    }
+}
+
+fn stranger(mut u: rune.Ui<hse.Msg>, move el: rune.El) {
+    el.label = "Sign in with Discord (opens Settings)"
+    u.press(el, .OpenAccount) { mut u =>
+        u.icon(hse.icons.USER, 12.0, hse.theme.PARCHMENT_DARK, hse.theme.PARCHMENT)
+        u.text("Sign in", hse.parts.lit(hse.theme.LABEL, hse.theme.PARCHMENT_DARK))
     }
 }
 

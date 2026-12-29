@@ -39,6 +39,10 @@ fn State.enrolled(mut s: State, device: str) {
 fn State.lapse(mut s: State) {
     let .Some(a) = s.account() else { return }
     if a.closed_test != .Active { return }
+    if !a.known() {
+        s.login = .Out
+        return
+    }
     a.device = ""
     a.closed_test = .Eligible
     s.login = .In { account: a }

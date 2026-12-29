@@ -280,6 +280,23 @@ test "updating the launcher leaves an install alone" {
     assert s.work is .None && s.toast is .Some(_)
 }
 
+test "a PC enrolled by the old closed test client can be used but asks who is there" {
+    let (s, fx): (State, Fx) = (a_state(), Fx {})
+    s.enrolled("d")
+    s.lapse()
+    assert s.login is .Out
+    s.enrolled("d")
+    assert s.closed_test_open() && s.account() is .Some(a) && !a.known()
+    s.open_account(mut fx)
+    assert fx.focus == .Some(("settings-discord-signin", true))
+    s.sign_in(mut fx)
+    s.stop_signing(mut fx)
+    assert s.closed_test_open()
+    s.sign_in(mut fx)
+    s.signed_in(s.knocks, .Ok(Account { name: "Dana", discord: "1", device: "d", closed_test: .Active }), mut fx)
+    assert s.closed_test_open() && s.account() is .Some(b) && b.known()
+}
+
 test "a PC that is no longer enrolled for the closed test asks to sign in" {
     let (s, fx): (State, Fx) = (a_state(), Fx {})
     s.settings.channel = .ClosedTest

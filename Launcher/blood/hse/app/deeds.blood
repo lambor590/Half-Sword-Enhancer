@@ -466,7 +466,7 @@ fn State.do_deed(mut s: State, d: Deed, mut fx: Fx) {
 
 fn State.open_account(mut s: State, mut fx: Fx) {
     s.go(.Settings)
-    fx.focus = .Some((match s.login { .In { .. } => "settings-discord-refresh", .Starting | .Browser { .. } | .Activating => "settings-discord-cancel", .Failed { .. } => "settings-discord-retry", .Out => "settings-discord-signin" }, true))
+    fx.focus = .Some((match s.login { .In { account } => if account.known() { "settings-discord-refresh" } else { "settings-discord-signin" }, .Starting | .Browser { .. } | .Activating => "settings-discord-cancel", .Failed { .. } => "settings-discord-retry", .Out => "settings-discord-signin" }, true))
 }
 
 fn State.join(mut s: State, mut fx: Fx) {

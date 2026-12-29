@@ -55,6 +55,9 @@ fn quoted_all(all: Vec<str>) -> str {
     "[$out]"
 }
 
+/// The closed test client before this launcher enrolled the PC without keeping whose it is.
+pub fn Account.known(a: Account) -> bool { a.name.len() > 0 || a.discord.len() > 0 }
+
 pub fn Account.picture(a: Account) -> str {
     if a.avatar.trim().len() > 0 { return a.avatar.clone() }
     let .Some(id) = hse.text.number(a.discord) else { return "" }
