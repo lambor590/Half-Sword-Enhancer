@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published stable GitHub release tag (for example, v0.0.0)
+        description: Published stable GitHub release tag (for example, v0.0.0 or launcher-v0.0.0)
         required: true
         type: string
 
@@ -18,8 +18,8 @@ concurrency:
 
 jobs:
   publish:
-    # The launcher and the experimental builds are releases too.
-    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+    # The experimental builds are releases too.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$RELEASE_TAG" =~ ^(launcher-)?v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Invalid stable release tag: $RELEASE_TAG" >&2
             exit 1
           fi
@@ -45,27 +45,47 @@ jobs:
             exit 1
           fi
 
-          mkdir -p release_files
-          gh release download "$RELEASE_TAG" \
-            --repo "${{ github.repository }}" \
-            --pattern HSEnhancer-Mod.zip \
-            --dir release_files
+          if [[ "$RELEASE_TAG" == launcher-* ]]; then
+            asset=HSEnhancerLauncher.exe
+            package=HSEnhancerLauncher.zip
+            {
+              echo "NEXUS_FILE=279115"
+              echo "NEXUS_NAME=Half Sword Enhancer - Launcher"
+              echo "NEXUS_DESCRIPTION=Installs and updates HSE, starts the game, and has HSE's options, presets, textures and save backups in one app. For Windows, Linux and Steam Deck."
+              echo "NEXUS_MOD_VERSION=false"
+            } >> "$GITHUB_ENV"
+          else
+            asset=HSEnhancer-Mod.zip
+            package=$asset
+            {
+              echo "NEXUS_FILE=279118"
+              echo "NEXUS_NAME=Half Sword Enhancer - Release"
+              echo "NEXUS_DESCRIPTION=Stable version of Half Sword Enhancer. Recommended for most users."
+              echo "NEXUS_MOD_VERSION=true"
+            } >> "$GITHUB_ENV"
+          fi
 
-          test -s release_files/HSEnhancer-Mod.zip
-          echo "NEXUS_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+          mkdir -p release_files
+          cd release_files
+          gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" --pattern "$asset"
+          if [[ "$package" != "$asset" ]]; then zip "$package" "$asset"; fi
+
+          test -s "$package"
+          echo "NEXUS_PACKAGE=release_files/$package" >> "$GITHUB_ENV"
+          echo "NEXUS_VERSION=${RELEASE_TAG##*v}" >> "$GITHUB_ENV"
 
       - name: Publish to Nexus Mods
         uses: Nexus-Mods/upload-action@19da5c91527877cd0bfedc6e6239c911035846a0 # v1.0.0-beta.9
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
-          file_id: 279118
-          filename: release_files/HSEnhancer-Mod.zip
+          file_id: ${{ env.NEXUS_FILE }}
+          filename: ${{ env.NEXUS_PACKAGE }}
           version: ${{ env.NEXUS_VERSION }}
-          display_name: Half Sword Enhancer - Release
-          description: Stable version of Half Sword Enhancer. Recommended for most users.
+          display_name: ${{ env.NEXUS_NAME }}
+          description: ${{ env.NEXUS_DESCRIPTION }}
           category: main
           archive_existing_version: true
           primary_mod_manager_download: false
           allow_mod_manager_download: false
           show_requirements_pop_up: false
-          update_mod_version: true
+          update_mod_version: ${{ env.NEXUS_MOD_VERSION }}
