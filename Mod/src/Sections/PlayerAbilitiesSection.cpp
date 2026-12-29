@@ -212,6 +212,12 @@ namespace {
         levels->consciousness = willie->Consciousness;
     }
 
+    // The game does this once for each willie, so going back to one leaves the ears on the last possessed.
+    void ListenFrom(SDK::APlayerController* controller, SDK::APawn* pawn) {
+        if (!pawn || !pawn->IsA(SDK::AWillie_BP_C::StaticClass())) return;
+        controller->SetAudioListenerAttenuationOverride(static_cast<SDK::AWillie_BP_C*>(pawn)->First_Person_Camera, {});
+    }
+
     PossessionWillieFlags CapturePossessionWillieFlags(SDK::AWillie_BP_C* willie) {
         if (!willie) return {};
         PossessionWillieFlags flags{.objectIndex = willie->Index};
@@ -825,6 +831,7 @@ void PlayerAbilitiesSection::TogglePossession(const RuntimeContextSnapshot& runt
         }
         nearest->Player = true;
         controller->Possess(nearest);
+        ListenFrom(controller, nearest);
         QueuePossessionCamera(controller, nearest, cameraState);
         PossessState::possessed = nearest;
         return;
@@ -833,6 +840,7 @@ void PlayerAbilitiesSection::TogglePossession(const RuntimeContextSnapshot& runt
     auto* williePawn = static_cast<SDK::AWillie_BP_C*>(currentPawn);
     const auto cameraState = CapturePossessionCamera(controller, williePawn);
     controller->Possess(PossessState::originalPawn);
+    ListenFrom(controller, PossessState::originalPawn);
     williePawn->Player = false;
     if (PossessState::prevController) [[likely]] {
         PossessState::prevController->Possess(williePawn);
