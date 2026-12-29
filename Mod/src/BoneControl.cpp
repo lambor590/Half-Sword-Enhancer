@@ -270,7 +270,7 @@ namespace BoneControl {
 
     void ClearPendingSpawnMass(bool playerScope) {
         std::erase_if(g_pendingSpawnMass, [playerScope](const PendingSpawnMass& pending) {
-            return !pending.willie || pending.willie->Index != pending.objectIndex ||
+            return SDK::UObject::GObjects->GetByIndex(pending.objectIndex) != pending.willie ||
                    MatchesScope(pending.willie, playerScope);
         });
     }
