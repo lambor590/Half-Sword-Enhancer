@@ -78,11 +78,11 @@ HSE saves your settings and presets in `%LOCALAPPDATA%\Half Sword Enhancer\`.
 - Half Sword or Half Sword Demo on Steam, with the matching mod version listed above
 - Windows 10 or 11, 64-bit
 - DirectX 11 or DirectX 12
-- [Microsoft Visual C++ Redistributable for x64](https://aka.ms/vc14/vc_redist.x64.exe)
+- [Microsoft Visual C++ Redistributable for x64](https://aka.ms/vc14/vc_redist.x64.exe), only for the demo
 
 ## Troubleshooting
 
-- If the menu does not appear, press `Insert`, check your mod version, and install the Visual C++ Redistributable. If needed, repeat the [installation steps for your game](#installation).
+- If the menu does not appear, press `Insert` and check your mod version. On the demo, also install the Visual C++ Redistributable. If needed, repeat the [installation steps for your game](#installation).
 - If Windows blocks `HSEnhancer.dll` with Smart App Control (error 4551), clicking "Unblock" in Properties will not bypass it. Turn off Smart App Control in Windows Security > App & browser control > Smart App Control settings.
 - If the game will not start, [uninstall HSE](#uninstalling), then reinstall the correct version using the steps above.
 - If the launcher cannot find the game, right-click Half Sword in Steam and select Manage, then Browse local files. Give the launcher that folder.
