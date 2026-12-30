@@ -36,7 +36,8 @@ namespace {
     std::atomic<bool> stopRequested{false};
     StartedStep startedStep = StartedStep::None;
     std::mutex workerMutex;
-    std::thread startupWorker;
+    // Never destroyed: it still runs when the game closes, and destroying a running std::thread ends in a crash.
+    std::thread& startupWorker = *new std::thread;
     std::mutex maintenanceMutex;
     std::condition_variable maintenanceWake;
 

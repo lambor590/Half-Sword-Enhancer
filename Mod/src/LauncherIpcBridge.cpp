@@ -30,7 +30,8 @@ namespace {
     Logger g_ipcLogger{"LauncherIpcBridge"};
     std::atomic<bool> g_running{false};
     HANDLE g_stopEvent = nullptr;
-    std::thread g_serverThread;
+    // Never destroyed: it still runs when the game closes, and destroying a running std::thread ends in a crash.
+    std::thread& g_serverThread = *new std::thread;
 
     struct Status {
         std::string map;

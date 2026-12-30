@@ -33,6 +33,11 @@ static constexpr std::pair<std::string_view, std::string_view> RENAMED_ASSETS[] 
     {"BP_Barrel_Destructable_Constraits", "Destructible Barrel"},
 };
 
+static constexpr std::pair<std::string_view, std::string_view> MISSPELLED_WEAPONS[] = {
+    {"Baurnwehr", "Bauernwehr"},
+    {"Hulbat", "Hurlbat"},
+};
+
 static std::string DisplayNameFromAsset(std::string_view assetName) {
     for (auto [asset, name] : RENAMED_ASSETS) {
         if (assetName == asset) return std::string(name);
@@ -399,6 +404,10 @@ std::string BlueprintRegistry::CleanDisplayName(std::string_view assetName) {
         name.erase(0, start);
     while (!name.empty() && name.back() == ' ')
         name.pop_back();
+
+    for (auto [misspelled, correct] : MISSPELLED_WEAPONS) {
+        if (const auto at = name.find(misspelled); at != std::string::npos) name.replace(at, misspelled.size(), correct);
+    }
 
     if (name.empty()) name = "Unnamed";
     name.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(name.front())));
