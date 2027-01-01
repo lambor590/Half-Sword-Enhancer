@@ -72,7 +72,9 @@
       <SubSystem>Windows</SubSystem>
       <EnableUAC>false</EnableUAC>
       <AdditionalDependencies>d3d11.lib;d3d12.lib;dxgi.lib;d3dcompiler.lib;winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalOptions>/NOIMPLIB /NOEXP %(AdditionalOptions)</AdditionalOptions>
+      <!-- With identical functions folded, BitDefender's engine and the brands that use it report HSEnhancer.dll as Ulise.
+           WholeProgramOptimization turns EnableCOMDATFolding back on after this file, so only the raw option works. -->
+      <AdditionalOptions>/NOIMPLIB /NOEXP /OPT:NOICF %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <PropertyGroup Condition="'$(ExperimentalBuild)'=='true'">
