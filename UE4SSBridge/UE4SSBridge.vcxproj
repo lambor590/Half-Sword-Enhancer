@@ -36,6 +36,8 @@
       <PreprocessorDefinitions Condition="'$(IsDebugBuild)'=='true'">_DEBUG;_WINDOWS;_USRDLL;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(IsReleaseBuild)'=='true'">NDEBUG;_WINDOWS;_USRDLL;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <!-- The game already needs the DLL runtime. Cynet reports main.dll when it carries its own. -->
+      <RuntimeLibrary Condition="'$(IsReleaseBuild)'=='true'">MultiThreadedDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
