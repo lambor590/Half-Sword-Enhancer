@@ -5,8 +5,8 @@ This package contains the mod files for the full game (not the Demo).
 Recommended: HSE Launcher (Windows)
 
 Download and run HSEnhancerLauncher.exe from GitHub Releases or halfswordenhancer.com.
-It installs itself to your user profile, installs and updates Half Sword Enhancer
-automatically across channels, and manages presets, textures, and saves.
+It needs no installation: keep it wherever you like. It installs and updates
+Half Sword Enhancer across channels, and manages presets, textures, and saves.
 
 Manual installation (Windows)
 

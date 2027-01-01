@@ -32,7 +32,7 @@ The menu has help text and shortcut notifications, and saves your settings. Most
 
 #### With the launcher
 
-Download and run [HSEnhancerLauncher.exe](https://github.com/lambor590/Half-Sword-Enhancer/releases/latest/download/HSEnhancerLauncher.exe). It installs itself for your user, finds the game, and installs the mod with or without UE4SS. It keeps itself and the mod up to date, and lets you choose between stable and experimental builds.
+Download and run [HSEnhancerLauncher.exe](https://github.com/lambor590/Half-Sword-Enhancer/releases/latest/download/HSEnhancerLauncher.exe). It runs from wherever you keep it, finds the game, and installs the mod with or without UE4SS. It keeps itself and the mod up to date, and lets you choose between stable and experimental builds.
 
 #### Manual installation
 
