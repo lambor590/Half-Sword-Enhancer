@@ -39,4 +39,12 @@ try {
     }
     & $Blood\blood.exe build launcher.main -o $Out @flags
     if ($LASTEXITCODE) { throw 'blood build failed.' }
+    if ($Release) {
+        # Blood has the linker put a hash where the date goes, which reads as a year like 2090 and looks forged to an antivirus.
+        $image = [IO.File]::ReadAllBytes((Resolve-Path $Out))
+        [BitConverter]::GetBytes([uint32](git log -1 --format=%ct)).CopyTo($image, [BitConverter]::ToInt32($image, 0x3c) + 8)
+        [IO.File]::WriteAllBytes((Resolve-Path $Out), $image)
+        editbin.exe /nologo /release $Out
+        if ($LASTEXITCODE) { throw 'editbin failed.' }
+    }
 } finally { Pop-Location }
