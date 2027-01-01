@@ -59,12 +59,12 @@ pub fn Host.blind(h: Host, p: hse.Paths, error: u32) needs { hse.Os, std.sys.Fs,
 }
 
 /// The explorer of Wine would keep the prefix, and with it the game in Steam, going for as long as it is open.
-pub fn show(p: hse.Paths, what: str) -> bool needs { hse.Os } { if p.linux is .Some(_) { hse.process.open("winebrowser.exe", "\"$what\"", "", false) } else { hse.process.open(what, "", "", false) } }
+pub fn show(p: hse.Paths, what: str) -> bool needs { hse.Os } { if p.linux is .Some(_) { hse.process.open("winebrowser.exe", "\"$what\"", "") } else { hse.process.open(what, "", "") } }
 
 /// Steam doesn't open a game while something else runs in its prefix, so from in there it is up to us.
 pub fn Host.play(h: Host, e: hse.Edition, bin: str) -> str needs { hse.Os, std.sys.Fs } fails { hse.Trouble } {
     if h.within != .Some(e) {
-        if !hse.process.open("winebrowser.exe", "steam://rungameid/${e.app()}", "", false) { fail hse.Trouble { text: "Couldn't open Steam." } }
+        if !hse.process.open("winebrowser.exe", "steam://rungameid/${e.app()}", "") { fail hse.Trouble { text: "Couldn't open Steam." } }
         return "${e.title()}, through Steam"
     }
     // Wine prefers its own DLLs to those beside the game, which are what loads the mod.
@@ -72,6 +72,6 @@ pub fn Host.play(h: Host, e: hse.Edition, bin: str) -> str needs { hse.Os, std.s
     let root: str = hse.files.parent(hse.files.parent(hse.files.parent(bin)))
     let exe: str = hse.files.join(root, "HalfSwordUE5.exe")
     if !hse.files.is_file(exe) { exe = hse.files.join(bin, hse.GAME_EXE) }
-    if !hse.process.open(exe, "", hse.files.parent(exe), false) { fail hse.Trouble { text: "Couldn't open the game." } }
+    if !hse.process.open(exe, "", hse.files.parent(exe)) { fail hse.Trouble { text: "Couldn't open the game." } }
     exe
 }

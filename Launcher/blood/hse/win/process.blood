@@ -77,8 +77,8 @@ pub fn crash() -> Option<hse.Crash> needs { hse.Os } {
     .None
 }
 
-pub fn open(what: str, args: str, dir: str, hidden: bool) -> bool needs { hse.Os } {
-    hse.Os.ShellExecuteW(0, 0, hse.wide(what), hse.wide(args), hse.wide(dir), if hidden { 0 } else { 1 }) > 32
+pub fn open(what: str, args: str, dir: str) -> bool needs { hse.Os } {
+    hse.Os.ShellExecuteW(0, 0, hse.wide(what), hse.wide(args), hse.wide(dir), 1) > 32
 }
 
 pub fn calm() -> bool needs { hse.Os } {

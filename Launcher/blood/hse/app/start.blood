@@ -38,7 +38,7 @@ pub fn Opened.read() -> Opened needs { std.sys.Env } {
 fn own_id() -> u32 needs { Os } { Os.GetCurrentProcessId() }
 
 /// Up to 1.0.2 the launcher installed itself, and Windows still lists those with this to remove them.
-pub fn uninstall_self(exe: str, p: Paths) needs { Os, Desk, std.sys.Fs } {
+pub fn uninstall_self(exe: str, p: Paths) needs { Os, Desk, std.sys.Fs, std.sys.Clock } {
     let menu: str = shortcut(.StartMenu, "")
     if menu.len() > 0 { hse.files.remove(menu) }
     hse.links.forget()
@@ -48,8 +48,14 @@ pub fn uninstall_self(exe: str, p: Paths) needs { Os, Desk, std.sys.Fs } {
         hse.files.remove_empty(p.app())
         return
     }
-    // A program can't delete itself while it runs.
-    let _ = hse.process.open("cmd.exe", "/C ping 127.0.0.1 -n 2 > NUL & del /F /Q \"$exe\" & rmdir \"${p.app()}\"", "", true)
+    // A program can't delete itself while it runs, but it can be moved within its drive, and Windows clears this folder.
+    let to: str = hse.files.join(hse.files.parent(p.root), "Temp\\$LAUNCHER_EXE.old")
+    hse.files.remove(to)
+    try {
+        hse.files.make_room(to)?
+        hse.files.rename(exe, to)?
+    } catch { std.sys.IoError { .. } => {} }
+    hse.files.remove_empty(p.app())
 }
 
 /// The C++ experimental launcher puts itself back unless what it updated to sets this event.
@@ -60,7 +66,7 @@ fn confirm(event: str) needs { Os } {
     let _ = Os.CloseHandle(handle)
 }
 
-pub fn come_in(o: Opened, exe: str, p: Paths) -> Option<u64> needs { Os, Desk, std.sys.Fs, std.sys.Env } {
+pub fn come_in(o: Opened, exe: str, p: Paths) -> Option<u64> needs { Os, Desk, std.sys.Fs, std.sys.Env, std.sys.Clock } {
     if o.confirm.len() > 0 { confirm(o.confirm) }
     if o.uninstall {
         uninstall_self(exe, p)
@@ -95,7 +101,7 @@ fn replace_self(new: str, exe: str) needs { Os, std.sys.Fs, std.sys.Clock } fail
         hse.files.rename(new, exe)?
         .Ok(())
     } catch { e => .Err(Trouble.of(e)) }
-    if end is .Ok(_) && !hse.process.open(exe, "--wait-pid ${own_id()}", hse.files.parent(exe), false) { end = .Err(Trouble { text: "Couldn't open the new launcher." }) }
+    if end is .Ok(_) && !hse.process.open(exe, "--wait-pid ${own_id()}", hse.files.parent(exe)) { end = .Err(Trouble { text: "Couldn't open the new launcher." }) }
     if end is .Err(e) {
         hse.files.remove(new)
         hse.files.remove(exe)

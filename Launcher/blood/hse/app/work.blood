@@ -220,7 +220,7 @@ fn launch(e: Edition) needs { Os, std.sys.Fs } fails { Trouble } {
     if dir.len() == 0 { fail Trouble { text: "Steam not found." } }
     let exe: str = hse.files.join(dir, "steam.exe")
     if !hse.files.is_file(exe) { fail Trouble { text: "steam.exe not found at $exe" } }
-    if !hse.process.open(exe, "-applaunch ${e.app()}", dir, false) { fail Trouble { text: "Couldn't open Steam." } }
+    if !hse.process.open(exe, "-applaunch ${e.app()}", dir) { fail Trouble { text: "Couldn't open Steam." } }
 }
 
 fn look(b: Base, at: Search) -> Seen needs { Os, std.sys.Fs } {
@@ -302,7 +302,7 @@ fn sign_in(id: u64, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> Account n
     defer (move ear).close()
     let door: hse.oathloom.Door = hse.oathloom.knock(b, ear.port, state)?
     tell(out, b, .SigningIn { id, login: .Browser { url: door.page.clone() } })
-    if !hse.process.open(door.page, "", "", false) { fail Trouble { text: "Couldn't open the browser." } }
+    if !hse.process.open(door.page, "", "") { fail Trouble { text: "Couldn't open the browser." } }
     // Ten minutes, which is as long as the server waits.
     for _ in 0..12_000 {
         if stops.logins.load(std.sync.Ordering.Acquire) >= id { fail Trouble { why: .Cancelled, text: "Cancelled" } }
