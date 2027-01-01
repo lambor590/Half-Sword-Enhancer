@@ -47,5 +47,8 @@
   <ItemGroup>
     <ClCompile Include="src\DllMain.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="resource\UE4SSBridge.rc" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
