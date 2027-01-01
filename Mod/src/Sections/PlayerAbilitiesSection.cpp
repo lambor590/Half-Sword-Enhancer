@@ -155,12 +155,20 @@ namespace {
         bool valid = false;
     };
 
-    struct PossessionCameraState {
-        const PossessionCameraBinding* binding = nullptr;
+    // Where one of a character's cameras sits on it.
+    struct PossessionCameraPlacement {
         SDK::FVector relativeLocation{};
         SDK::FRotator relativeRotation{};
-        SDK::FRotator controlRotation{};
         PossessionSpringArmState springArm;
+        bool valid = false;
+    };
+
+    // The game only sets a character's cameras up when it starts as the player, so a possessed NPC gets every camera
+    // placed as the player's: its first person camera otherwise looks straight down.
+    struct PossessionCameraState {
+        const PossessionCameraBinding* binding = nullptr;
+        std::array<PossessionCameraPlacement, POSSESSION_CAMERA_BINDINGS.size()> placements{};
+        SDK::FRotator controlRotation{};
     };
 
     struct PossessionCameraActivation {
@@ -262,16 +270,18 @@ namespace {
         PossessionCameraState state{};
         if (!controller || !willie || !willie->Active_Camera) return state;
 
-        for (const auto& binding : POSSESSION_CAMERA_BINDINGS) {
-            if (willie->Active_Camera != willie->*binding.camera) continue;
-            state.binding = &binding;
-            if (binding.springArm) state.springArm = CaptureSpringArmState(willie->*binding.springArm);
-            break;
+        for (std::size_t i = 0; i < POSSESSION_CAMERA_BINDINGS.size(); ++i) {
+            const auto& binding = POSSESSION_CAMERA_BINDINGS[i];
+            auto* camera = willie->*binding.camera;
+            if (!camera) continue;
+            if (willie->Active_Camera == camera) state.binding = &binding;
+            state.placements[i] = {
+                .relativeLocation = camera->RelativeLocation,
+                .relativeRotation = camera->RelativeRotation,
+                .springArm = binding.springArm ? CaptureSpringArmState(willie->*binding.springArm) : PossessionSpringArmState{},
+                .valid = true,
+            };
         }
-        if (!state.binding) return state;
-
-        state.relativeLocation = willie->Active_Camera->RelativeLocation;
-        state.relativeRotation = willie->Active_Camera->RelativeRotation;
         state.controlRotation = controller->GetControlRotation();
         return state;
     }
@@ -295,12 +305,15 @@ namespace {
         springArm->CameraLagMaxDistance = state.cameraLagMaxDistance;
     }
 
-    SDK::UCameraComponent* ResolvePossessionCamera(
-        SDK::AWillie_BP_C* willie, const PossessionCameraState& state
-    ) {
-        if (!willie || !state.binding) return nullptr;
-        if (state.binding->springArm) ApplySpringArmState(willie->*state.binding->springArm, state.springArm);
-        return willie->*state.binding->camera;
+    void PlacePossessionCameras(SDK::AWillie_BP_C* willie, const PossessionCameraState& state) {
+        for (std::size_t i = 0; i < POSSESSION_CAMERA_BINDINGS.size(); ++i) {
+            const auto& binding = POSSESSION_CAMERA_BINDINGS[i];
+            const auto& placement = state.placements[i];
+            auto* camera = willie->*binding.camera;
+            if (!camera || !placement.valid) continue;
+            if (binding.springArm) ApplySpringArmState(willie->*binding.springArm, placement.springArm);
+            camera->K2_SetRelativeLocationAndRotation(placement.relativeLocation, placement.relativeRotation, false, nullptr, true);
+        }
     }
 
     void ActivatePossessionCamera(
@@ -310,13 +323,11 @@ namespace {
         if (!controller || !willie) return;
 
         if (initialize) willie->Initialize_Camera_Settings();
-        auto* activeCamera = ResolvePossessionCamera(willie, state);
+        PlacePossessionCameras(willie, state);
+        auto* activeCamera = state.binding ? willie->*state.binding->camera : nullptr;
         if (activeCamera) {
             for (const auto& binding : POSSESSION_CAMERA_BINDINGS)
                 if (auto* camera = willie->*binding.camera) camera->SetActive(false, true);
-            activeCamera->K2_SetRelativeLocationAndRotation(
-                state.relativeLocation, state.relativeRotation, false, nullptr, true
-            );
             activeCamera->SetActive(true, true);
             willie->Active_Camera = activeCamera;
             willie->First_Person = state.binding->firstPerson;
