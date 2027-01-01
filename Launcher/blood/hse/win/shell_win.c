@@ -151,3 +151,7 @@ uint32_t hs_wine(uint8_t *out, size_t cap) {
 #pragma comment(linker, "/include:__imp_CreateDXGIFactory1")
 extern uintptr_t __security_cookie;
 const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used = { .Size = sizeof _load_config_used, .DependentLoadFlags = LOAD_LIBRARY_SEARCH_SYSTEM32, .SecurityCookie = (ULONGLONG)&__security_cookie };
+
+// Microsoft's linker puts these two sections of its C runtime in .rdata. The one Blood uses, lld, leaves them loose,
+// and several antiviruses take the program for a trojan over them. .tls stays: merged by lld, the program doesn't start.
+#pragma comment(linker, "/merge:_RDATA=.rdata /merge:.ltfsmap=.rdata")
