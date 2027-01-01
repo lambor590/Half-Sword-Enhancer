@@ -94,8 +94,8 @@ pub fn work(move job: Job, b: Base, out: std.sync.Sink<Msg>, stops: Stops) needs
             let ours: bool = b.exe.eq_ignore_ascii_case(b.paths.app_exe())
             if ours { hse.links.list(b.exe, VERSION.text(), if hse.files.stat(b.exe) is .Some(s) { s.len } else { 0 }) }
             if hse.files.is_file(b.paths.activation()) { tell(out, b, .Enrolled { device: hse.oathloom.device(b) }) }
-            // A copy that was only being tried leaves the links with the launcher that has them.
-            if links && b.paths.linux is .None && !hse.links.are_ours(b.exe) && (ours || hse.links.taker().len() == 0) { let _ = hse.links.take(b.exe) }
+            // Any copy may be the one that is kept, so the links go to the newest.
+            if links && b.paths.linux is .None && !hse.links.are_ours(b.exe) && is_behind(hse.links.taker()) { let _ = hse.links.take(b.exe) }
         }
         .Open { what } => {
             if !what.starts_with("https://") { try { std.sys.Fs.make_dir_all(what)? } catch { std.sys.IoError { .. } => {} } }
@@ -249,6 +249,9 @@ fn megabytes(n: u64) -> str {
     "${tenths / 10}.${tenths % 10}"
 }
 
+/// So is one that is no longer there.
+fn is_behind(exe: str) -> bool needs { Os } { if hse.process.version(exe) is .Some((v, _)) { v < VERSION } else { true } }
+
 fn is_launcher(exe: str, version: Version) -> bool needs { Os } { if hse.process.version(exe) is .Some((v, product)) { v == version && product == "Half Sword Enhancer Launcher" } else { false } }
 
 fn fetch_launcher(id: u64, r: LauncherRelease, b: Base, out: std.sync.Sink<Msg>, stops: Stops) -> str needs { Os, hse.http.WinHttp, rune.Wake, std.sys.Fs, std.sys.Clock } fails { Trouble } {
@@ -372,4 +375,8 @@ fn install_test(id: u64, s: hse.oath.SignedBuild, bin: str, b: Base, out: std.sy
     for i in 0..files.len() { if files[i] is .Ok(bytes) { try { hse.files.save(hse.files.join(dir, hse.files.name(s.files[i].name)), bytes)? } catch { e => fail Trouble.of(e) } } }
     for i in 0..PROOF.len() { try { hse.files.save(hse.files.join(dir, PROOF[i]), s.proof[i])? } catch { e => fail Trouble.of(e) } }
     install(dir, bin)?
+}
+
+test "a launcher is behind when it is older or gone" {
+    provide { Os } { assert is_behind("C:\\no such launcher.exe") && !is_behind("C:\\Windows\\explorer.exe") }
 }
