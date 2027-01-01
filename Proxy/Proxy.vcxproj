@@ -59,6 +59,8 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(IsReleaseBuild)'=='true'">
     <ClCompile>
+      <!-- The game already needs the DLL runtime. Kaspersky reports the loader as a DLL hijack when it carries its own. -->
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <AdditionalOptions>/Brepro %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
