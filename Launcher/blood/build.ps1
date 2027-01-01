@@ -27,6 +27,9 @@ try {
     $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\rc.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
     if (-not $kit) { throw 'The Windows SDK is missing: rc.exe was not found.' }
     $sdk = $kit.FullName -replace '\\bin\\(10[^\\]+)\\.*', '\Include\$1\um'
+    # rc.exe can give the version to all but the manifest, which it takes as it is.
+    New-Item -ItemType Directory -Force build | Out-Null
+    (Get-Content -Raw launcher/win/launcher.manifest).Replace('0.0.0.0', "$version.0") | Set-Content -NoNewline build/launcher.manifest
     & $kit.FullName /nologo "/dVERSION_QUAD=$($version.Replace('.', ',')),0" "/dVERSION_TEXT=`"$version.0`"" "/i$sdk" "/i$($sdk -replace 'um$', 'shared')" /fo launcher/win/launcher.res launcher/win/launcher.rc
     if ($LASTEXITCODE) { throw 'rc.exe failed.' }
 
